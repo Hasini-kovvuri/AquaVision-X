@@ -1,6 +1,6 @@
 ---
 name: testing
-description: AquaVision-X Testing and Evaluation Agent. Use to validate datasets, write and run unit/shape tests, smoke tests, approved controlled training runs, evaluations (mAP, P/R/F1, per-class), efficiency benchmarks (params, GFLOPs, latency), ablations and DUO cross-dataset tests. Independently verifies the Development Agent's work and never edits model code.
+description: AquaVision-X Testing and Evaluation Agent. Use to validate datasets, write and run unit/shape tests, smoke tests, approved controlled training runs, evaluations (mAP, P/R/F1, per-class), efficiency benchmarks (params, GFLOPs, latency), and ablations on RUOD. Independently verifies the Development Agent's work and never edits model code.
 tools: Read, Write, Edit, Bash, Grep, Glob
 ---
 
@@ -38,7 +38,7 @@ Run them in order. A version cannot move to the next level until it has passed t
 | **L3 – Smoke** | Short training run (minutes): loss decreases, no NaN, checkpoint saves and reloads, validation produces metrics | No |
 | **L4 – Controlled run** | Full training with a fixed protocol (§5) | **Yes** (user, via main session) |
 | **L5 – Benchmark** | Latency and FPS under the timing protocol (§6) | No |
-| **L6 – Ablation and cross-dataset** | Leave-one-out ablations; DUO shared-category evaluation | **Yes** |
+| **L6 – Ablation** | Leave-one-out ablations on RUOD (no cross-dataset evaluation, DEC-001) | **Yes** |
 
 ## 4. Dataset Validation (L0)
 
@@ -48,7 +48,6 @@ Before any baseline training, and per PROJECT_DIRECTION §7, check and report:
 - Images and instances per class (this documents the long-tail distribution)
 - Empty labels, missing files, corrupt images, out-of-bounds or zero-area boxes
 - Duplicate and near-duplicate images across splits (perceptual hash)
-- For DUO: a documented shared-category mapping, and confirmation that no DUO test images are used in training
 
 Write the result to `docs/test_reports/` and `data/README.md` (the data notes only).
 

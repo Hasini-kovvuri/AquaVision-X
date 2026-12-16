@@ -1,0 +1,1 @@
+exp_id,version,description,status,hypothesis_id,git_commit,config_path,dataset,split,class_mapping,input_size,epochs,batch_size,optimizer,lr_schedule,seeds,pretrained,hardware,gpu,vram_gb,cuda,pytorch,start_date,end_date,train_hours,precision,recall,f1,map50,map50_95,params_m,gflops,latency_ms_median,fps_model,checkpoint_path,log_path,test_report,decision_id,notes

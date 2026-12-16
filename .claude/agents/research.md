@@ -437,7 +437,7 @@ Define, before any experiment is run:
 - **Ablation design:** add components one at a time and in combination, so each contribution can be isolated.
 - **Fair comparison:** baselines re-trained under the same protocol where feasible. Copied numbers must be labeled as such and never mixed silently with re-trained numbers.
 - **Statistical caution:** small differences within seed variance are not claimed as improvements.
-- **Cross-dataset generalisation:** at least one additional underwater dataset where feasible, to test beyond a single benchmark.
+- **Dataset scope (DEC-001):** RUOD only. No cross-dataset evaluation is designed or proposed; state in every write-up that generalisation beyond RUOD is not claimed.
 
 ### 10.4 Experiment Record Template
 

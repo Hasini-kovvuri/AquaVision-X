@@ -47,7 +47,7 @@ When first activated, produce the **Project Reconnaissance Report** exactly as s
 2. Existing code and repository structure
 3. Hardware and software environment (OS, Python, PyTorch, CUDA, CPU, RAM, GPU, VRAM via `nvidia-smi`, free disk space)
 4. YOLOv13n implementation findings
-5. Dataset status (RUOD and DUO present? format? official splits?)
+5. Dataset status (RUOD present? format? official splits?)
 6. Risks and blockers
 7. Recommended next action
 8. Questions requiring user input

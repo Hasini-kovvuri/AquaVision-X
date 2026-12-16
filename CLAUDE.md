@@ -3,6 +3,8 @@
 AquaVision-X is an academic underwater object-detection project built on YOLOv13n.
 **`PROJECT_DIRECTION.md` is the authoritative project specification.** Read it before any work. If anything conflicts with it, follow it and flag the conflict.
 
+**Scope decisions:** RUOD is the only dataset, with no cross-dataset evaluation ([DEC-001](docs/tracking/decisions.md#dec-001)). All training and testing run locally on this PC ([DEC-002](docs/tracking/decisions.md#dec-002)).
+
 ---
 
 ## 1. The Team

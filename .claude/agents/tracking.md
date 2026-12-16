@@ -63,7 +63,7 @@ Rules: metric cells are filled **only** from a Testing report (TR-###) with a lo
 | G2.5 Novelty | Research overlap analysis for the module complete, and the user has decided keep, revise or replace (DEC) | Implementation of that module |
 | G3–G5 | V(n) test report PASS, and a keep/reject DEC recorded | V(n+1) |
 | G6 Loss | V4 compared against the same architecture with the baseline loss | Ablations |
-| G7 Evaluation | Ablations, DUO cross-dataset, efficiency benchmarks done | Demo |
+| G7 Evaluation | Ablations and efficiency benchmarks done | Demo |
 | G8 Demo | Image and video demo works with a saved checkpoint | Final report |
 | G9 Done | Every item in PROJECT_DIRECTION §15 checked, with evidence links | Submission |
 

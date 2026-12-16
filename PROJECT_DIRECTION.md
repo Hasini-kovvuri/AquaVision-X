@@ -9,7 +9,8 @@
 **Project name:** AquaVision-X  
 **Full title:** An Adaptive Context and Boundary-Aware Lightweight Framework for Underwater Object Detection  
 **Project level:** Academic/research implementation  
-**Execution constraint:** Develop and train using the computing resources available locally. Do not assume access to a cloud GPU or embedded AUV hardware.  
+**Execution constraint (DEC-002):** All development, training and testing run locally on this PC. Do not assume access to a cloud GPU or embedded AUV hardware.  
+**Dataset scope (DEC-001):** RUOD only. No secondary dataset and no cross-dataset evaluation.  
 **Primary goal:** Improve underwater object-detection quality while maintaining a practical balance between accuracy, model size, computational cost, and inference speed.
 
 AquaVision-X is a proposed architecture inspired by research directions in:
@@ -352,22 +353,13 @@ Before training:
 - Identify empty labels, missing files, corrupt images, and duplicate/near-duplicate images.
 - Preserve the official benchmark protocol where available.
 
-### Secondary dataset: DUO
+### Dataset scope (DEC-001)
 
-Planned role: secondary evaluation and possible cross-dataset generalization test.
-
-Before using it:
-
-- Inspect its official category definitions and annotation format.
-- Define a documented mapping for shared categories only.
-- Do not merge RUOD and DUO blindly.
-- If measuring transfer to an unseen dataset, do not train on the DUO test images.
-- Explain differences in class definitions, image domains, and annotation policy.
+RUOD is the **only** dataset in this project. No secondary dataset is used and no cross-dataset evaluation is performed. Consequently, generalization beyond RUOD cannot be claimed; all results are in-domain RUOD results.
 
 ### Dataset references
 
 - RUOD: https://github.com/dlut-dimt/RUOD
-- DUO: https://github.com/chongweiliu/DUO
 
 **Split rule:** Use official splits when provided. Only create a custom split when necessary, document the method, and prevent duplicate or near-duplicate images from crossing train/validation/test partitions. Do not automatically impose a 70/15/15 split if it conflicts with the benchmark protocol.
 
@@ -620,7 +612,6 @@ Potential starting references:
 
 - YOLOv13 repository: https://github.com/iMoonLab/yolov13
 - RUOD: https://github.com/dlut-dimt/RUOD
-- DUO: https://github.com/chongweiliu/DUO
 
 Verify current repository status, compatibility, license, and instructions before using code.
 
@@ -666,7 +657,7 @@ Build the application only after the model inference pipeline is stable.
 | Week 7 | Implement and test LBAM | V2 experiment completed |
 | Week 8 | Implement and test boundary attention | V3 experiment completed |
 | Week 9 | Investigate category-aware localization objective | V4 candidate evaluated |
-| Week 10 | Ablations, DUO evaluation, efficiency tests | Evaluation evidence collected |
+| Week 10 | Ablations, efficiency tests | Evaluation evidence collected |
 | Week 11 | Local image/video demo and optional export | Demo works with a trained checkpoint |
 | Week 12 | Report, architecture diagram, presentation, viva preparation | Reproducible final submission |
 
@@ -688,7 +679,6 @@ The project is ready for academic submission only when the following are true:
 - [ ] Results are reproducible from documented configurations.
 - [ ] Accuracy and efficiency metrics are reported with hardware details.
 - [ ] Ablation results show the effect of individual components.
-- [ ] DUO evaluation, if completed, uses a documented shared-category protocol.
 - [ ] Image and video demonstration works with a saved checkpoint.
 - [ ] Limitations and unsuccessful experiments are reported honestly.
 - [ ] No paper result is presented as an AquaVision-X result.
@@ -705,7 +695,7 @@ The agent must:
 2. Identify whether a YOLOv13n implementation is already present.
 3. Report OS, Python, PyTorch, CUDA, CPU, RAM, GPU, and VRAM information that can be safely inspected.
 4. Identify the repository's model configuration, backbone outputs, detection head, dataset loader, training loop, loss functions, validation and inference entry points.
-5. Check the available disk space and whether RUOD/DUO data is already present.
+5. Check the available disk space and whether RUOD data is already present.
 6. List blockers, unknowns, and compatibility risks.
 7. Propose the smallest next action to establish the baseline.
 
