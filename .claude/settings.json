@@ -1,0 +1,61 @@
+{
+  "permissions": {
+    "allow": [
+      "Edit(/**)",
+
+      "Bash(git *)",
+      "PowerShell(git *)",
+
+      "Bash(python *)",
+      "Bash(.venv/Scripts/python *)",
+      "Bash(.venv/Scripts/python.exe *)",
+      "PowerShell(python *)",
+      "PowerShell(.venv/Scripts/python *)",
+      "PowerShell(.venv/Scripts/python.exe *)",
+
+      "Bash(.venv/Scripts/pip install *)",
+      "Bash(.venv/Scripts/pip.exe install *)",
+      "PowerShell(.venv/Scripts/pip install *)",
+      "PowerShell(.venv/Scripts/pip.exe install *)",
+
+      "Bash(nvidia-smi)",
+      "Bash(nvidia-smi *)",
+      "PowerShell(nvidia-smi)",
+      "PowerShell(nvidia-smi *)",
+
+      "WebFetch(domain:github.com)",
+      "WebFetch(domain:raw.githubusercontent.com)",
+      "WebFetch(domain:objects.githubusercontent.com)",
+      "WebFetch(domain:arxiv.org)",
+      "WebFetch(domain:pan.dlut.edu.cn)"
+    ],
+    "ask": [
+      "Bash(rm)",
+      "Bash(rm *)",
+      "Bash(rmdir *)",
+      "Bash(del *)",
+      "Bash(git rm *)",
+      "Bash(git clean *)",
+      "PowerShell(Remove-Item *)",
+      "PowerShell(rm *)",
+      "PowerShell(del *)",
+      "PowerShell(rmdir *)",
+      "PowerShell(git rm *)",
+      "PowerShell(git clean *)",
+
+      "Bash(pip *)",
+      "Bash(pip3 *)",
+      "Bash(python -m pip *)",
+      "Bash(python3 -m pip *)",
+      "Bash(conda *)",
+      "Bash(winget *)",
+      "Bash(choco *)",
+      "PowerShell(pip *)",
+      "PowerShell(pip3 *)",
+      "PowerShell(python -m pip *)",
+      "PowerShell(conda *)",
+      "PowerShell(winget *)",
+      "PowerShell(choco *)"
+    ]
+  }
+}
