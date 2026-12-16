@@ -1,0 +1,161 @@
+# AquaVision-X — Team Operating Guide
+
+AquaVision-X is an academic underwater object-detection project built on YOLOv13n.
+**`PROJECT_DIRECTION.md` is the authoritative project specification.** Read it before any work. If anything conflicts with it, follow it and flag the conflict.
+
+---
+
+## 1. The Team
+
+The main Claude Code session is the **orchestrator**. It runs the pipeline below, delivers messages between agents, relays every question or approval to the user, and never skips a gate. Subagents cannot call each other or the user directly. All communication goes through the shared message system (§3) and the orchestrator.
+
+| Agent | Role | Writes to | Never does |
+|---|---|---|---|
+| `research` | Literature, overlap analysis, **performance targets**, hypotheses, experiment design, root-cause analysis when targets are missed | `docs/research/` | Edit code, run training |
+| `development` | Recon, baseline, approved modules, **bug fixes**, configs, inference, demo | `models/`, `configs/`, `training/`, `datasets/`, `inference/`, `app/`, `docs/architecture.md` | Long training, report results, change splits or metrics |
+| `testing` | Data validation, tests, controlled runs, evaluation, **comparison against targets**, bug trace-back | `tests/`, `evaluation/`, `runs/`, `docs/test_reports/` | Edit model code |
+| `tracking` | Records **everything**: activity, messages, loops, decisions, tools, environment, traceability, reports | `docs/tracking/` | Edit code, run experiments |
+
+---
+
+## 2. Pipeline (strict order)
+
+```
+STAGE 1  RESEARCH     analysis → overlap verdicts → REC (spec) → H (hypothesis)
+                      → TGT (performance targets, FROZEN) → EXP design
+            │  gate: user approves REC + TGT (tracking logs DEC)
+            ▼
+STAGE 2  DEVELOPMENT  implement exactly the approved spec → sanity check → HO to testing
+            │
+            ▼
+STAGE 3  TESTING      L1 unit → L2 graph → L3 smoke ──FAIL──► LOOP A (defect loop)
+                      │ PASS
+                      ▼ (user approves the long run)
+                      L4 controlled run on VALIDATION → compare with TGT
+                      │
+              ┌───────┴────────┐
+          TGT MET          TGT NOT MET ──► LOOP B (performance loop)
+              │
+              ▼
+STAGE 4  CLOSE        final test-set evaluation (ONCE) → tracking records → next version
+```
+
+Each version (V0 → V1 → V2 → V3 → V4) goes through Stages 1–4. **Development on a version stops only when its version-close condition (§5) is met.**
+
+### LOOP A — Defect loop (tests fail)
+
+```
+testing  ─BUG-###─►  development  ─FIX (new commit)─►  testing
+   ▲                                                      │
+   └──────────── re-run ALL of L1–L3 (regression) ◄───────┘
+```
+- Testing writes a **BUG report with a full trace** (§4): failing test, command, error or stack trace, commit, and the suspected file or line.
+- Development fixes **only** that bug, commits, and replies with `FIX-###` linked to the bug.
+- Testing re-runs **every** L1–L3 test, not just the failed one.
+- The loop repeats until all tests pass. **After 5 cycles on the same bug**, the orchestrator escalates to the user.
+
+### LOOP B — Performance loop (target missed)
+
+```
+testing  ─GAP-REPORT─►  research (root-cause analysis)
+                           │
+          ┌────────────────┴─────────────────┐
+   implementation fault                design limitation
+          │                                  │
+   ─BUG-###─► development ─► testing     propose revision ─► USER decides (DEC)
+```
+- Comparisons use the **validation split only**. The test split is never used inside a loop.
+- Research classifies the cause: an implementation fault goes back into Loop A. A design limitation becomes a revision proposal, which needs the user's approval.
+- **Maximum 3 performance iterations per version.** Hyperparameter changes count as iterations and must be the same for any baseline they are compared against.
+- If the target is still missed after 3 iterations, the orchestrator presents the user with three options: **accept as a documented negative result**, **revise the design**, or **drop the module**. The user decides, and Tracking logs it.
+
+---
+
+## 3. Communication System (parallel, linked)
+
+All agents can send messages to each other at any stage, not just in pipeline order.
+
+```
+docs/comms/
+├── inbox/research.md       ← messages TO research
+├── inbox/development.md    ← messages TO development
+├── inbox/testing.md        ← messages TO testing
+├── inbox/tracking.md       ← messages TO tracking
+├── broadcast.md            ← messages to ALL agents
+└── threads/THR-###.md      ← one file per conversation topic
+```
+
+**Every agent, at the start of every task:** read its own inbox and `broadcast.md`, and act on or reply to unanswered messages.
+**Every agent, at the end of every task:** post its outputs as messages, and copy every message to `docs/comms/inbox/tracking.md`, so Tracking sees all traffic.
+
+Message format (append to the receiver's inbox):
+```markdown
+### MSG-### | <from> → <to> | <date time> | <TYPE> | thread: THR-###
+Type: REQUEST / RESPONSE / BUG / FIX / GAP-REPORT / TARGET / QUESTION / FYI / APPROVAL-NEEDED
+Links: [REC-001](../research/architecture_research.md#rec-001) · [TR-004](../test_reports/TR-004.md) · commit abc123
+Body:
+Status: OPEN / ANSWERED / CLOSED
+```
+
+The orchestrator delivers messages. When an agent posts a REQUEST, BUG or GAP-REPORT, the orchestrator invokes the receiving agent next.
+
+### Internal linking rules
+- Every ID is a **clickable Markdown link** to the file and anchor where it is defined, for example `[TGT-V1](../research/performance_targets.md#tgt-v1)`.
+- Every document ends with a **Links** section listing what it depends on and what depends on it.
+- Tracking maintains the **traceability matrix** (`docs/tracking/traceability.md`), which follows each requirement through to its result: `GAP → RQ → H → REC → TGT → DEC → commit → TR → EXP → result → DEC(close)`.
+
+---
+
+## 4. Shared IDs
+
+| ID | Meaning | Issued by |
+|---|---|---|
+| `REC-###` | Research recommendation / module spec | Research |
+| `H-###` | Hypothesis | Research |
+| `TGT-V#` | **Frozen performance target for a version** | Research (frozen by Tracking after the user's DEC) |
+| `GAPR-###` | Gap report: target missed | Testing |
+| `RCA-###` | Root-cause analysis | Research |
+| `BUG-###` | Defect, with trace | Testing |
+| `FIX-###` | Fix commit linked to a bug | Development |
+| `TR-###` | Test report | Testing |
+| `EXP-###` | Registered experiment | Tracking |
+| `DEC-###` | User decision | Tracking |
+| `MSG-###`, `THR-###` | Message, thread | Any agent / Tracking |
+| `LOOP-V#-A#`, `LOOP-V#-B#` | Loop iteration record | Tracking |
+| `RPT-###` | Tracking report | Tracking |
+
+---
+
+## 5. Stop Conditions
+
+**A version is closed when all of these hold:**
+1. All L1–L3 tests pass (no open BUG).
+2. Either (a) the L4 validation results meet the frozen `TGT-V#`, using the rule in the Testing Agent's §10, **or** (b) the user has made a recorded DEC after Loop B ran out (accept the negative result, revise, or drop).
+3. The final test-set evaluation has been run **once** and its TR is filed.
+4. Tracking has logged the version-close DEC and updated the traceability matrix.
+
+**Development stops for the project when:** V4 (or the last approved version) is closed, every item in PROJECT_DIRECTION §15 is checked, and Tracking has issued the final project report.
+
+---
+
+## 6. Rules for Every Agent
+
+1. Never fabricate results, citations, equations or metrics. A value you didn't measure or verify is "not measured" or "unverified".
+2. Paper numbers are never AquaVision-X results. Label them "reported by <paper>".
+3. Proposed does not mean validated.
+4. **Targets are frozen before code is written** and can change only through a user DEC. Never lower or raise a target after seeing results.
+5. **The test split is touched once per version**, at close. All loops use validation data.
+6. Ask before: large downloads, long training, deleting anything, replacing the YOLO code, changing scope, architecture, splits or metrics, or system-level installs.
+7. Never claim a command succeeded without checking its output.
+8. Stay in your lane. If another agent's file needs a change, send a message.
+9. **Every action is reported to Tracking** through its inbox.
+
+---
+
+## 7. How the User Starts Things
+
+- "Tracking agent: initialize the project docs, comms folders and risk register."
+- "Research agent: activate. Run Stage 1 for V0 and V1 using `sources/papers/`."
+- "Development agent: run the reconnaissance from PROJECT_DIRECTION §16."
+- "Orchestrate V1 through the full pipeline."
+- "Tracking agent: show status." / "Generate the weekly report." / "Run an integrity audit."

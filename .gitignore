@@ -1,0 +1,29 @@
+# Datasets
+data/raw/
+data/processed/
+
+# Training outputs and model weights
+runs/
+weights/
+*.pt
+*.pth
+*.onnx
+*.engine
+
+# Third-party research papers (copyrighted; kept local only)
+sources/papers/*.pdf
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.ipynb_checkpoints/
+
+# Secrets and local settings
+.claude/settings.local.json
+.env
+
+# OS files
+Thumbs.db
+.DS_Store
