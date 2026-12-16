@@ -1,0 +1,94 @@
+% AquaVision-X — verified bibliography
+% Last updated: 2026-12-16 | Version: 0.1 | Change summary: initial Stage 1 entries (Cycle 1)
+% Rule (research.md §8.4): an entry is added only if the source was verified to exist.
+% Unknown fields are omitted, not guessed.
+%
+% PENDING (NOT ADDED, existence/metadata not verified in this cycle):
+%   - RUOD dataset paper (cited by FEAPN and YOLO-CAB; original metadata not checked)
+%   - BiFPN / EfficientDet, CBAM, FADC (frequency-adaptive dilated conv), FaPN, TOOD
+%   - Any reference mentioned only inside the review (tiwari2026review)
+
+% VERIFIED: 2026-12-16 via arXiv abstract page and v2 HTML (arxiv.org/abs/2506.17733)
+% NOTE: the local PDF in sources/papers/ was not read in full; its arXiv version is unverified.
+@misc{lei2025yolov13,
+  title         = {{YOLOv13}: Real-Time Object Detection with Hypergraph-Enhanced Adaptive Visual Perception},
+  author        = {Lei, Mengqi and Li, Siqi and Wu, Yihong and Hu, Han and Zhou, You and Zheng, Xinhu and Ding, Guiguang and Du, Shaoyi and Wu, Zongze and Gao, Yue},
+  year          = {2025},
+  eprint        = {2506.17733},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.CV},
+  url           = {https://arxiv.org/abs/2506.17733},
+  note          = {arXiv v2 used for this review. Code: https://github.com/iMoonLab/yolov13 (inspected at commit 73289949533efac82bb5f72ec19b746618656bd2)}
+}
+
+% VERIFIED: 2026-12-16 via MDPI article HTML page (DOI 10.3390/math14111927)
+@article{li2026yolocab,
+  title   = {{YOLO-CAB}: An Efficient Deep Learning-Based Underwater Object Detection Method for Autonomous Underwater Vehicles},
+  author  = {Li, Runze and Yu, Changdong and Bao, Shuaiyu and Li, Zijian and Yao, Jinyi},
+  journal = {Mathematics},
+  year    = {2026},
+  volume  = {14},
+  number  = {11},
+  pages   = {1927},
+  doi     = {10.3390/math14111927}
+}
+
+% VERIFIED: 2026-12-16 via local full-text PDF (sources/papers/), DOI printed on the article
+@article{tian2026feapn,
+  title   = {{FEAPN}: Feature Enhancement and Alignment Pyramid Network for Underwater Object Detection},
+  author  = {Tian, Wei and Wu, Guojun},
+  journal = {Journal of Marine Science and Engineering},
+  year    = {2026},
+  volume  = {14},
+  pages   = {671},
+  doi     = {10.3390/jmse14070671}
+}
+
+% VERIFIED: 2026-12-16 via local full-text PDF (sources/papers/), DOI printed on the article
+@article{tiwari2026review,
+  title   = {Recent advancements in underwater object detection with {YOLOv8}--{YOLOv12}: a structured review},
+  author  = {Tiwari, Akanksha and Singh, Pradeep Kumar and Mahajan, Palak},
+  journal = {Discover Computing},
+  year    = {2026},
+  volume  = {29},
+  pages   = {460},
+  doi     = {10.1007/s10791-026-10271-1}
+}
+
+% VERIFIED: 2026-12-16 via arXiv abstract page (arxiv.org/abs/1903.06586); venue from arXiv comments field
+@inproceedings{li2019sknet,
+  title         = {Selective Kernel Networks},
+  author        = {Li, Xiang and Wang, Wenhai and Hu, Xiaolin and Yang, Jian},
+  booktitle     = {Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)},
+  year          = {2019},
+  eprint        = {1903.06586},
+  archivePrefix = {arXiv},
+  url           = {https://arxiv.org/abs/1903.06586},
+  note          = {Venue taken from arXiv comments; proceedings pages and DOI not verified}
+}
+
+% VERIFIED: 2026-12-16 via arXiv abstract page (arxiv.org/abs/2303.09030); publication venue not verified
+@misc{li2023lsknet,
+  title         = {Large Selective Kernel Network for Remote Sensing Object Detection},
+  author        = {Li, Yuxuan and Hou, Qibin and Zheng, Zhaohui and Cheng, Ming-Ming and Yang, Jian and Li, Xiang},
+  year          = {2023},
+  eprint        = {2303.09030},
+  archivePrefix = {arXiv},
+  url           = {https://arxiv.org/abs/2303.09030},
+  note          = {arXiv abstract only; peer-reviewed venue not verified}
+}
+
+% VERIFIED: 2026-12-16 via arXiv abstract page (arxiv.org/abs/2301.10051)
+@misc{tong2023wiou,
+  title         = {Wise-{IoU}: Bounding Box Regression Loss with Dynamic Focusing Mechanism},
+  author        = {Tong, Zanjia and Chen, Yuhang and Xu, Zewei and Yu, Rong},
+  year          = {2023},
+  eprint        = {2301.10051},
+  archivePrefix = {arXiv},
+  url           = {https://arxiv.org/abs/2301.10051},
+  note          = {arXiv abstract only; formula and venue not verified}
+}
+
+% Links
+% Depends on: literature_review.md (source access table, per-paper records)
+% Used by: literature_review.md, architecture_comparison.md, architecture_research.md, performance_targets.md
