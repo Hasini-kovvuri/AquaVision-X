@@ -1,0 +1,7 @@
+# Keep LF everywhere: scripts run in WSL/Linux/Kaggle, and split files are SHA256-checked.
+* text=auto eol=lf
+*.pdf binary
+*.pt binary
+*.jpg binary
+*.png binary
+*.onnx binary
