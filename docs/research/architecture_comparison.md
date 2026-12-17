@@ -1,6 +1,6 @@
 # Architecture Comparison and Overlap Verdicts — AquaVision-X
 
-**Last updated:** 2026-12-16 · **Version:** 0.1 (Cycle 1) · **Change summary:** Initial overlap analysis of the four proposed components (as specified in [PROJECT_DIRECTION.md §5.2–5.5](../../PROJECT_DIRECTION.md)) against YOLO-CAB (CALSK, SBAM, MCAWIoU), FEAPN (AFRM, DFAM), YOLOv13 (HyperACE, FullPAD, DS blocks) and generic mechanisms (SKNet).
+**Last updated:** 2026-12-16 · **Version:** 0.2 (Cycle 2) · **Change summary:** v0.2 adds [§5 Option C components](#option-c) (LACFM-DC, DC-EP, CABW), with verdicts against UADet, DeCoDet, MIP-YOLO11, LSKNet, SBAM and MCAWIoU. The v0.1 verdicts (§1–§4) are unchanged and still describe the PROJECT_DIRECTION-as-written modules. v0.1: initial overlap analysis of the four proposed components (as specified in [PROJECT_DIRECTION.md §5.2–5.5](../../PROJECT_DIRECTION.md)) against YOLO-CAB (CALSK, SBAM, MCAWIoU), FEAPN (AFRM, DFAM), YOLOv13 (HyperACE, FullPAD, DS blocks) and generic mechanisms (SKNet).
 
 > **Status:** These verdicts are research findings, not decisions. The user decides how to respond, and Tracking logs it as a DEC. Nothing here is approved for implementation.
 > **Citation format:** FEAPN and the review are cited with PDF page numbers. YOLOv13 and YOLO-CAB are cited by section, equation and figure only, because their local PDFs could not be read this cycle ([literature_review.md §0](literature_review.md#0-how-the-sources-were-read-access-limitations-important)).
@@ -127,6 +127,20 @@
   - (c) A combination: V1 as (a); later versions revised per (b).
 - This is a recommendation for the user to decide. It changes no scope by itself.
 
+<a id="option-c"></a>
+## 5. Option C components (Cycle 2, after [DEC-003](../tracking/decisions.md#dec-003))
+
+Sources and access levels: [novelty_option_c.md §3](novelty_option_c.md#candidates). Specs: [REC-003](architecture_research.md#rec-003), [REC-004](architecture_research.md#rec-004), [REC-005](architecture_research.md#rec-005).
+
+| AVX component | Closest existing mechanism(s) | Shared idea | Genuine difference | Insertion (AVX vs existing) | Cost comparison | Overlap verdict |
+|---|---|---|---|---|---|---|
+| **DE** (degradation estimator) | UADet η(x) (§3.3, Eqs. 8–12) | Parameter-free image statistics: luminance mean/std, colour cast, edge strength | DE is a **spatial map** at stride 8 (5 ch), not a global 4-vector. It uses the Laplacian, not Sobel. It feeds kernel selection and edge gating, not FiLM | UADet: global, before the RT-DETR encoder. AVX: input → consumers at P3–P5 | Both ≈ 0 params | **SUBSTANTIAL OVERLAP** as a standalone idea. Only its *use* (below) can differ |
+| **LACFM-DC** | LSKNet spatial selection (Eqs. 5–10); SKNet; CALSK; UADet FiLM; DeCoDet depth-conditioned kernels (Eqs. 3–4); DyAqua-YOLO GAP-conditioned dynamic kernels | Input-adaptive receptive field; cue-conditioned modulation | **Per-pixel softmax selection among parallel DW 3/5/7 branches, driven by an explicit degradation map.** LSK/SK/CALSK/DyAqua use generic features. UADet uses a global vector and a channel affine. DeCoDet uses depth (head, generated kernels) | AVX: backbone P3–P5 before HyperACE. LSK: backbone blocks. DeCoDet: detection head | AVX ≈ 0.15 M est. DeCoDet within 34.6 M (VFNet-R50) | **INCREMENTAL** (defensible only if [H-003](research_questions.md#h-003) holds) |
+| **DC-EP** | MIP-YOLO11 MCEA Sobel branch (Eq. 1); SBAM (Eqs. 3–5); CBAM-style SAB | Fixed Sobel edge features; spatial mask σ(conv[avg; max]) at the detection levels | The mask also receives the **degradation embedding**. Edge features come from a fixed operator on the **Detect-input features** with a λ = 0 residual. MIP-YOLO11 is unconditioned; SBAM has learned branches and no fixed operator | AVX: P3/P4 Detect inputs (head-side only). SBAM: P3–P5 before the head. MCEA: inside YOLO11 blocks | AVX ≈ 0.02 M est. MIP-YOLO11 total +1.03 M (reported) | **INCREMENTAL** (defensible only if [H-005](research_questions.md#h-005) holds) |
+| **CABW** (V3 loss) | MCAWIoU (YOLO-CAB §3.4, Eqs. 6–9) | Per-class EMA-IoU difficulty → bounded box-loss weight | Decoupled from WIoU. Ratio-to-mean weight clipped to [1−β, 1+β]. Box/DFL only (classification unchanged) | Loss only | Zero inference cost | **SUBSTANTIAL OVERLAP** → replication-labelled |
+
+**Combined option-C claim `[INTERPRETATION]`:** a recombination of published elements (UADet + DeCoDet + LSK + MIP-YOLO11). The only technical difference is a spatially resolved explicit degradation map that drives receptive-field selection and edge gating. The agent spec §9.4 conditions are met for a **proposed INCREMENTAL** contribution: documented search, ≥ 3 closest mechanisms compared, a technical (not naming) difference, and falsifiable ablations (V1-u, V2-u). It is **not** a novel or DISTINCT contribution, and it is unvalidated.
+
 <a id="could-not-verify"></a>
 ## Could not verify (this document)
 
@@ -140,4 +154,5 @@
 ## Links
 
 - **Depends on:** [literature_review.md](literature_review.md), [PROJECT_DIRECTION.md §5](../../PROJECT_DIRECTION.md), [RISK-001](../tracking/risks.md#risk-001), [DEC-001](../tracking/decisions.md#dec-001)
-- **Used by:** [architecture_research.md](architecture_research.md) ([REC-001](architecture_research.md#rec-001)), [performance_targets.md](performance_targets.md), [research_gap_analysis.md](research_gap_analysis.md), [related_work_matrix.csv](related_work_matrix.csv), Tracking ([traceability.md](../tracking/traceability.md))
+- **Also depends on (v0.2):** [novelty_option_c.md](novelty_option_c.md), [DEC-003](../tracking/decisions.md#dec-003), [DEC-004](../tracking/decisions.md#dec-004)
+- **Used by:** [architecture_research.md](architecture_research.md) ([REC-001](architecture_research.md#rec-001) superseded; [REC-003](architecture_research.md#rec-003), [REC-004](architecture_research.md#rec-004), [REC-005](architecture_research.md#rec-005)), [performance_targets.md](performance_targets.md), [research_gap_analysis.md](research_gap_analysis.md), [related_work_matrix.csv](related_work_matrix.csv), Tracking ([traceability.md](../tracking/traceability.md))

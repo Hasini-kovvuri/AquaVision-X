@@ -1,78 +1,157 @@
 # Performance Targets (TGT-V#)
 
-**Last updated:** 2026-12-16 · **Version:** 0.1 (Cycle 1) · **Change summary:** Initial [TGT-V0](#tgt-v0) sanity range and [TGT-V1](#tgt-v1) draft target.
+**Last updated:** 2026-12-16 · **Version:** 0.2 (Stage 1, Cycle 2) · **Change summary:** Targets re-derived for option C ([novelty_option_c.md](novelty_option_c.md#verdict)) and [DEC-004](../tracking/decisions.md#dec-004) (external GPU training; ONNX/CPU deployment). New: [TGT-V1](#tgt-v1) (LACFM-DC, plus claim test V1-C), [TGT-V2](#tgt-v2) (DC-EP, plus V2-C), [TGT-V3](#tgt-v3) (CABW), [TGT-V4](#tgt-v4) (consolidation/deployment). [TGT-V0](#tgt-v0) is updated with ONNX sanity checks. The v0.1 TGT-V1 (LACFM-v1) text is moved to [Superseded](#superseded).
 
-> # DRAFT — NOT FROZEN
-> Neither target below is frozen. A target becomes FROZEN only after a **user DEC** logged by Tracking, and it must be frozen **before any V0/V1 result is seen** (CLAUDE.md §6 rule 4; agent spec §18.2). Once frozen, it may only change through a new proposal and a new DEC made before further results.
+> # FROZEN 2026-12-16 by Tracking (DEC-004), before any training
+> [TGT-V0](#tgt-v0) to [TGT-V4](#tgt-v4) and the [common comparison rule](#comparison-rule) were frozen by Tracking on 2026-12-16. This applies the [DEC-004](../tracking/decisions.md#dec-004) rule ("Tracking freezes the targets before handover") and the [DEC-003](../tracking/decisions.md#dec-003) direction rule (option C adopted, [novelty_option_c.md](novelty_option_c.md#verdict)). The orchestrator applied the standing rules; no new user decision was made. No AquaVision-X training run or result existed at the time of the freeze. The freeze record, the SHA256 of this file after the freeze, and the frozen training protocol are in [targets_vs_results.md](../tracking/targets_vs_results.md#freeze-2026-12-16). From now on, a target changes only through a new proposal and a new user DEC made before further results are seen (CLAUDE.md §6 rule 4). Any other edit to the target text is an integrity flag.
+> *Pre-freeze text of this banner: "DRAFT — awaiting Tracking freeze (DEC-003/DEC-004). No target below is frozen. Each becomes FROZEN only after a user DEC logged by Tracking, before any training of that version (DEC-003). After that it changes only through a new proposal and a new DEC, made before further results are seen (CLAUDE.md §6 rule 4)."*
 >
-> **All published numbers below are "reported by <paper>". None is an AquaVision-X result.** Targets are relative to **our own measured V0** on **our** validation split, never to paper numbers ([RISK-002](../tracking/risks.md#risk-002)). Dataset scope: RUOD only ([DEC-001](../tracking/decisions.md#dec-001)). No generalisation beyond RUOD is claimed.
+> **All published numbers below are "reported by <paper>". None is an AquaVision-X result.** Targets are relative to **our own measured baseline** on **our** validation split (15% of RUOD train, fixed seed; [DEC-003](../tracking/decisions.md#dec-003)), never to paper numbers ([RISK-002](../tracking/risks.md#risk-002)). RUOD only ([DEC-001](../tracking/decisions.md#dec-001)); no generalisation claimed.
+
+---
+
+<a id="comparison-rule"></a>
+## Common comparison rule (applies to every TGT)
+
+- **Runs:** 3 seeds per configuration (0, 1, 2), the same seeds for every configuration, the identical recipe ([research_methodology.md §1](research_methodology.md#protocol)), and the same validation split file.
+- **Checkpoint for comparison:** `last.pt` (final epoch). This avoids validation-selection bias, because validation is also the comparison set. `best.pt` metrics are reported as secondary only.
+- **Δ** = mean over seeds (new) − mean over seeds (base). **std** = sample standard deviation (n − 1) over the 3 seeds of each configuration.
+- **Tally rule:** a TGT is **MET** if and only if (1) the mean Δ of the primary metric ≥ the target, **and** (2) the mean Δ > 1 × max(std_new, std_base), **and** (3) every cost limit holds. Secondary metrics are always reported. A secondary miss does not fail the TGT by itself, but it is stated in the TR.
+- **Efficiency measurements** are made **on this PC** by Testing (inference only, allowed under DEC-004). Params and GFLOPs come from `model.info()` at 640. CPU latency uses ONNX Runtime CPU EP, FP32, batch 1, 1×3×640×640, fixed thread count, 50 warm-up + 200 timed iterations, reported as the **median**. ONNX size is the file size after simplification. These do not depend on trained weights, so they can be checked **before handover**.
+- Paired per-seed differences are reported descriptively. With n = 3, no significance test is claimed.
 
 ---
 
 <a id="tgt-v0"></a>
-### TGT-V0 : YOLOv13n baseline — sanity range (no improvement target)
+### TGT-V0 : YOLOv13n baseline — sanity band (no improvement target)
 
-- **Purpose:** only to catch a broken baseline (wrong labels or class map, broken LR, leakage). It is **not** a performance goal.
-- **Applies to:** V0 on the **AquaVision-X validation split** (see protocol note), 640×640, the same recipe that V1 will use, mean over seeds.
+- **Purpose:** only to catch a broken baseline (labels, class map, LR, pretrained loading, leakage). It is **not** a performance goal.
+- **Applies to:** V0 ([REC-002](architecture_research.md#rec-002)) on the AVX validation split, 640, `last.pt`, mean of 3 seeds, the recipe of [research_methodology.md §1](research_methodology.md#protocol).
 
 | Metric | Sanity band | Action if outside |
 |---|---|---|
-| mAP@0.50:0.95 (val) | **0.45 – 0.63** | Below: check labels/class mapping, LR, schedule length, pretrained loading, image/label pairing. Above: check train/val leakage and near-duplicates, and that the evaluation is on the val split |
-| mAP@0.50 (val) | **0.70 – 0.89** | Same as above |
-| Per-class AP@0.50 | every class **> 0** | A class at 0 means a class-mapping or label fault |
-| Precision, Recall | both **> 0.5** | Below suggests a training or evaluation fault |
+| mAP@0.50:0.95 (val) | **0.45 – 0.63** | Below: check labels/class map, LR, epochs, COCO weight loading, image/label pairing. Above: check train/val leakage and near-duplicates |
+| mAP@0.50 (val) | **0.70 – 0.89** | Same |
+| Per-class AP@0.50 | every class **> 0** | Class-map or label fault |
+| Precision, Recall | both **> 0.5** | Training or evaluation fault |
+| ONNX (no training needed) | export passes the [op allowlist](architecture_research.md#onnx-policy) without flash-attn; ORT vs PyTorch raw output ≤ 1e-3 | Deployment blocker → Development |
+| Efficiency (descriptive) | params, GFLOPs, CPU median latency, ONNX size **recorded** as the reference for all later Δ | — |
 
-- **Justification** (all numbers *reported by* the cited paper, different protocols):
-  - **YOLOv13n on RUOD, reported by YOLO-CAB** ([li2026yolocab](literature_review.md#li2026yolocab), HTML §4 text): mAP50 **76.3**, mAP50:95 **52.1**, 300 epochs, 640, batch 64, 7:2:1 custom split, RTX 4090. **This is the only published YOLOv13n-on-RUOD figure found.** The band is centred around it.
-  - **Lightweight YOLOv8-family on RUOD, reported by the review** ([tiwari2026review](literature_review.md#tiwari2026review), Table 12 p.38; Table 5 p.28): mAP50 **84.9–87.7**. Ding et al. [12] mAP50:95 **60.8** (with Pro-MSRCR input enhancement). These set the **upper** margin. A vanilla nano baseline clearly above them would be suspicious.
-  - **TOOD (ResNet-50, MMDetection, 1333×800, 12 epochs, official 9,800/4,200 split), reported by FEAPN** ([tian2026feapn](literature_review.md#tian2026feapn), Table 2 p.13): mAP 0.572, mAP50 0.837. A heavier, different-framework reference point inside the band.
-  - **Lower margin** (≈ 7 points below 52.1): local compute may force a shorter schedule than 300 epochs ([DEC-002](../tracking/decisions.md#dec-002), [RISK-003](../tracking/risks.md#risk-003)), and our validation split differs from YOLO-CAB's.
-- **Contradictory evidence** `[CONTRADICTED]`: YOLO-CAB's YOLOv13n mAP50 (76.3) is 8–11 points **below** the YOLOv8-family RUOD mAP50 values in the review (84.9–87.7). Plausible causes, **not resolvable** from the sources: different splits, model sizes (not all nano), input enhancement, epochs. The review's tables also contain internal inconsistencies (p.37–38). The band is therefore deliberately wide.
-- **Uncertainty:** high. If G0 shows that only a short schedule (e.g. ≤ 50 epochs) is feasible, the lower bound may be unrealistic. In that case Research will propose a revised band **before** V0 is run, for a new DEC.
-- **Status:** **DRAFT — NOT FROZEN** (awaiting user DEC).
+- **Justification** (reported numbers, different protocols): YOLOv13n on RUOD **76.3 mAP50 / 52.1 mAP50:95** (reported by YOLO-CAB, 300 epochs, custom 7:2:1 split, single run). This is still the only YOLOv13n-on-RUOD figure found. YOLOv8-family RUOD mAP50 84.9–87.7 and Ding et al. 60.8 mAP50:95 (reported by the review, Tables 5 and 12, heterogeneous protocols) set the upper margin. TOOD-R50 0.572 / 0.837 (reported by FEAPN, Table 2) lies inside the band.
+- **Contradiction `[CONTRADICTED]`:** YOLO-CAB's 76.3 mAP50 sits 8–11 points below the review's YOLOv8 RUOD values. The cause is unresolvable from the sources, so the band is wide.
+- **Uncertainty:** the band assumes ≥ 200 epochs with COCO pretraining. If the external trainer must use < 100 epochs, Research will propose a revised band **before** V0 is trained (new DEC).
+- **Status:** **FROZEN 2026-12-16 by Tracking (DEC-004), before any training.**
 
 ---
 
 <a id="tgt-v1"></a>
-### TGT-V1 : LACFM-v1 ([REC-001](architecture_research.md#rec-001))
+### TGT-V1 : DE + LACFM-DC ([REC-003](architecture_research.md#rec-003))
 
-- **Compared against:** V0, measured under the identical protocol ([EXP-001](research_methodology.md#exp-001) vs [EXP-002](research_methodology.md#exp-002)): same split, recipe, epochs, seeds, input size and hardware.
-- **Primary metric:** mAP@0.50:0.95 (validation), **target Δ ≥ +0.5** (mean over 3 seeds).
-- **Secondary metrics:**
-  - mAP@0.50 (val): Δ ≥ **+0.8**
-  - Recall (val, at the default confidence/NMS of the evaluation script): Δ ≥ **0.0** (no recall loss)
-  - AP_small (val, COCO area definition): Δ ≥ **0.0**, *only if Testing can compute it* (e.g. pycocotools). Otherwise "not measured".
-- **Cost budget** (same device, batch 1, same precision, same warm-up and timing method):
-  - Δparams ≤ **+12%** of measured V0 (estimate ≈ +9.7%)
-  - ΔGFLOPs ≤ **+10%** at 640 (estimate ≈ +7.8%)
-  - Δlatency (model-only) ≤ **+15%**
-- **Tally rule:** TGT-V1 is **met** if, and only if:
-  1. the mean Δ mAP@0.50:0.95 ≥ +0.5, **and**
-  2. the mean Δ > 1 × the larger of the V0 and V1 seed standard deviations, **and**
-  3. all three cost limits hold, **and**
-  4. the secondary metrics are reported. A secondary miss does not fail the target by itself, but it must be stated in the TR.
-- **Justification** (reported numbers, not AVX results):
-  - CALSK (closest mechanism, same baseline and dataset) **+1.9 mAP50** over YOLOv13n (76.3 → 78.2, reported by YOLO-CAB, single run, custom split). Its mAP50:95 delta could not be extracted.
-  - AFRM **+0.8 mAP** (COCO-style mAP50:95) on TOOD-R50, DUO (reported by FEAPN, Table 3 p.14). Quoted for effect size only; no DUO work is planned.
-  - YOLOv13's own tunnel ablation shows component-level effects of **+0.2 to +0.9 AP** on COCO (reported by YOLOv13, HTML Table III).
-  - LACFM partly duplicates what the baseline already has (7×7 DW kernels, HyperACE). The expected gain is therefore **smaller** than CALSK's. +0.5 mAP50:95 / +0.8 mAP50 is a modest but non-trivial threshold. The cost limits are set slightly above the analytical estimates so that the budget binds if the implementation is inefficient.
-- **Uncertainty:** high. (a) Seed variance on RUOD for YOLOv13n is **unknown**. If the V0 seed std is ≥ 0.5 mAP50:95, condition 2 dominates, and a 3-seed design may be under-powered. (b) The most likely outcome per [architecture_comparison.md](architecture_comparison.md#lacfm) is a **null effect**. A miss is a legitimate, reportable result. (c) If the user picks the revised (degradation-conditioned) LACFM, this target must be re-derived **before** it is frozen.
-- **Status:** **DRAFT — NOT FROZEN** (awaiting user DEC on [REC-001](architecture_research.md#rec-001) + TGT-V1).
+**Part A, keep/drop decision: V1 vs V0** ([EXP-002](research_methodology.md#exp-002)).
+- **Primary:** mAP@0.50:0.95 (val), **mean Δ ≥ +0.5**.
+- **Secondary:** mAP@0.50 Δ ≥ +0.8. Recall Δ ≥ 0.0. AP_small (COCO area definition, pycocotools) Δ ≥ 0.0 if Testing can compute it, otherwise "not measured".
+- **Cost budget vs measured V0:** **Δparams ≤ +8%** (estimate +5.9%). **ΔGFLOPs ≤ +10%** (estimate +8.6%). **ΔCPU median latency ≤ +15%**. **ΔONNX size ≤ +8%**.
+
+**Part B, option-C claim test: V1 vs V1-u** ([EXP-003](research_methodology.md#exp-003); identical parameters, `cond: false`).
+- **Primary:** mAP@0.50:0.95 (val), **mean Δ ≥ +0.3**, with the same tally conditions (2). There is no cost condition, because the costs are identical by construction (checked at AC-7).
+
+**Outcome table** (fixed in advance):
+
+| Part A | Part B | Consequence |
+|---|---|---|
+| MET | MET | Keep LACFM-DC. The option-C conditioning claim is **supported** for context |
+| MET | not met | Keep the module, but report that the **conditioning claim is not supported**. The degradation map adds nothing over LSK-style selection. The user decides whether V1 ships as V1 or as V1-u |
+| not met | any | Loop B ([CLAUDE.md §2](../../CLAUDE.md)). After 3 iterations, the user decides (negative result / revise / drop) |
+
+- **Justification:**
+  - Effect size: CALSK (DW 3/5/7 context in YOLOv13n on RUOD) **+1.9 mAP50** (76.3 → 78.2, reported by YOLO-CAB, single run). LACFM-DC partly duplicates the baseline's 7×7 DW kernels and HyperACE, so a smaller gain is expected. +0.5 mAP50:95 / +0.8 mAP50 is modest but larger than plausible seed noise.
+  - Part B: no verified source reports a conditioned-vs-unconditioned ablation for degradation conditioning (UADet's ablation increments were not extracted; [novelty_option_c.md §6](novelty_option_c.md#could-not-verify)). +0.3 is set at the scale of single-component effects in YOLOv13's own ablation (**+0.2 to +0.4 AP** per tunnel type on COCO, reported by YOLOv13, HTML Table III).
+  - Cost: published underwater modules are far heavier. YOLO-CAB **+44% GFLOPs** (6.13 → 8.85, reported by YOLO-CAB). MIP-YOLO11 **3.61 M / 10.7 GFLOPs vs YOLO11n 2.58 M / 6.3** (reported by MIP-YOLO11). AquaYOLO26 **2.46 M vs 2.42 M** (reported by AquaYOLO26). The budget is set just above our analytical estimate so it binds if the implementation is inefficient.
+- **Uncertainty:** high. (a) RUOD seed variance for YOLOv13n is unknown. If std ≥ 0.5, condition (2) dominates and 3 seeds may be under-powered. (b) The most likely outcomes are a null effect vs V0 and V1 ≈ V1-u ([REC-003 risks](architecture_research.md#rec-003)). (c) The CPU latency of DW 7×7 is device-dependent, so the +15% limit may bind before GFLOPs does. (d) If the unresolved novelty leads switch V1 to option A, this TGT must be re-derived before freezing.
+- **Status:** **FROZEN 2026-12-16 by Tracking (DEC-004), before any training.**
 
 ---
 
-## Protocol prerequisites (must be settled before freezing either target)
+<a id="tgt-v2"></a>
+### TGT-V2 : DC-EP edge prior ([REC-004](architecture_research.md#rec-004))
 
-1. **Validation split:** RUOD's official protocol is **train 9,800 / test 4,200** (reported by FEAPN, §4.1 p.11). It has **no validation split**. CLAUDE.md requires loops on validation and a single test evaluation per version. **Recommendation (user decision; split changes need approval):** carve a validation subset from the official train set (e.g. 15% ≈ 1,470 images, fixed seed, with a near-duplicate check so that duplicates do not cross partitions), and keep the **official 4,200 test images** untouched until version close. YOLO-CAB's 7:2:1 split is **not** recommended because it is not the official test set.
-2. **Schedule and initialisation:** epochs and pretrained (COCO `yolov13n.pt`) vs scratch must be fixed **once** for all versions, after G0 hardware is known. Downloading the weights requires user approval.
-3. **Seeds:** 3 per configuration (recommended). If compute forces fewer, condition 2 of the tally rule must be revisited **before** freezing.
+**Base** = the closed V1 configuration if TGT-V1 Part A was met, otherwise V0 + DE (a DEC at V1 close states which).
+
+**Part A: V2 vs base** ([EXP-004](research_methodology.md#exp-004)).
+- **Primary:** mAP@0.50:0.95 (val), **mean Δ ≥ +0.3**.
+- **Secondary:** mAP@0.75 Δ ≥ +0.3 (localisation, which an edge prior should affect most). Precision Δ ≥ −0.5 (false-positive control for seabed texture). AP_small Δ ≥ 0.0 if measured.
+- **Cost budget vs base:** **Δparams ≤ +2%** (estimate +0.9%). **ΔGFLOPs ≤ +4%** (estimate +2.2%). **ΔCPU median latency ≤ +8%**. **ΔONNX size ≤ +2%**.
+
+**Part B: V2 vs V2-u** ([EXP-005](research_methodology.md#exp-005)). **Mean Δ mAP@0.50:0.95 ≥ +0.2**, with tally condition (2). Outcome table as for TGT-V1.
+
+- **Justification:** SBAM (spatial boundary attention at P3–P5 in YOLOv13n, RUOD): the ablation row "+SBAM" gives **78.1 mAP50 / 53.9 mAP50:95** vs the baseline's 76.3 / 52.1 (reported by YOLO-CAB). Whether that row is cumulative with CALSK is **unclear** (tables are images). DC-EP is ~0.02 M params and acts only on P3/P4, so a smaller target (+0.3) than V1 is set. mAP75 is chosen as the secondary metric because the hypothesised mechanism is contour sharpening.
+- **Uncertainty:** high. The effect may lie within seed noise. Edge amplification may cost precision.
+- **Status:** **FROZEN 2026-12-16 by Tracking (DEC-004), before any training.**
+
+---
+
+<a id="tgt-v3"></a>
+### TGT-V3 : CABW category-adaptive box weighting ([REC-005](architecture_research.md#rec-005)), replication
+
+**Comparison:** the same architecture trained with `cabw_beta: 0.5` vs `cabw_beta: 0.0`. The β = 0 runs are the closed base version's runs if commit, environment and recipe are unchanged; otherwise they are re-run ([EXP-006](research_methodology.md#exp-006)).
+- **Hard-class set H₃ (procedural, fixed before V3 training):** the 3 classes with the lowest mean per-class val AP@0.50:0.95 of the β = 0 runs. Tracking records them in the freeze DEC.
+- **Primary:** mean over H₃ of per-class AP@0.50:0.95, **mean Δ ≥ +1.0**, with tally condition (2) applied to that H₃-mean.
+- **Non-inferiority (required):** overall mAP@0.50:0.95 **mean Δ ≥ −0.1**.
+- **Secondary:** mAP@0.50 Δ ≥ 0.0. Per-class AP for all 10 classes is reported.
+- **Cost:** Δparams = 0, ΔGFLOPs = 0, and the ONNX graph is identical (exact). Training wall-time ≤ +5% (trainer-reported).
+- **Justification:** YOLO-CAB reports per-class difficulty concentrated in holothurian and scallop (mean EMA difficulty 0.2831 / 0.2826 vs turtle 0.0648) and that MCAWIoU **alone lowered** mAP50:95 (52.1 → 51.8) while mAP50 rose to 78.0 (reported by YOLO-CAB, text, single run). The target therefore asks for a hard-class gain **without** a strict-localisation loss.
+- **Uncertainty:** with n = 3 and per-class APs, std may be large (rare classes). In that case the TGT will fail condition (2), which is a legitimate outcome.
+- **Status:** **FROZEN 2026-12-16 by Tracking (DEC-004), before any training.**
+
+---
+
+<a id="tgt-v4"></a>
+### TGT-V4 : Consolidation and deployment ([REC-006](architecture_research.md#rec-006))
+
+- **Non-inferiority:** the final configuration's mean mAP@0.50:0.95 ≥ (mean of the best closed version) − 0.2. This applies only if components were removed. If the final configuration equals a closed version, it holds by identity.
+- **Leave-one-out (descriptive, [EXP-007](research_methodology.md#exp-007)):** for each retained component, report Δ when it is removed. A component whose removal **does not** lower mAP@0.50:0.95 by more than 1 std is flagged to the user as a drop candidate (DEC).
+- **Deployment (all required):**
+  - op allowlist passed (no DFT/STFT/DeformConv/GridSample/custom/flash-attn)
+  - ORT vs PyTorch raw-output max abs diff ≤ 1e-3 on 20 fixed val images
+  - ORT-evaluated val mAP@0.50:0.95 within 0.1 of PyTorch
+  - **CPU median latency ≤ 1.25 × V0's** (≈ V1 +15% compounded with V2 +8%)
+  - **ONNX size ≤ 1.10 × V0's**
+- **Raspberry Pi latency:** **not measured** (no device; DEC-004). No real-time or embedded claim may be made.
+- **Status:** **FROZEN 2026-12-16 by Tracking (DEC-004), before any training.**
+
+---
+
+<a id="protocol-prerequisites"></a>
+## Protocol prerequisites (status)
+
+1. **Validation split:** 15% of RUOD official train, fixed seed ([DEC-003](../tracking/decisions.md#dec-003)). The near-duplicate check and committed split files are still required (Testing/Development). The **official 4,200 test images** are used once per version at close.
+2. **Initialisation:** COCO `yolov13n.pt` for all versions ([DEC-003](../tracking/decisions.md#dec-003)). New layers use the identity-at-init scheme of each REC.
+3. **Seeds:** 3 per configuration (relayed by the orchestrator as a user decision; Tracking to log).
+4. **Epochs/batch:** **open**. Research recommends 300 epochs, batch 32 (the same for every run; if memory forces a smaller batch, it is reduced for **all** runs). This must be fixed in a DEC before V0 training ([research_methodology.md §1](research_methodology.md#protocol)).
 
 ## Could not verify (this document)
-- Which split (val or test) YOLO-CAB's 76.3 / 52.1 come from. Tables were images, and only the text was read.
-- Whether YOLO-CAB used pretrained weights (not stated).
-- The review's RUOD rows are secondary citations with protocol heterogeneity and internal inconsistencies.
+- Which split (val or test) YOLO-CAB's 76.3 / 52.1 come from, and whether the "+SBAM" row is cumulative.
 - RUOD seed variance for YOLOv13n (no source reports it).
+- UADet ablation increments (not extracted).
+- How thop counts pooling and elementwise ops in this repo (affects measured ΔGFLOPs vs the estimate).
+
+---
+
+<a id="superseded"></a>
+## Superseded
+
+<a id="tgt-v1-v0-1"></a>
+### TGT-V1 v0.1 : LACFM-v1 ([REC-001](architecture_research.md#rec-001)), SUPERSEDED 2026-12-16
+**Reason:** REC-001 was replaced by REC-003 under the DEC-003 rule (option C). This target was never frozen. Original text (v0.1), unchanged:
+- **Compared against:** V0, measured under the identical protocol (EXP-001 vs EXP-002): same split, recipe, epochs, seeds, input size and hardware.
+- **Primary metric:** mAP@0.50:0.95 (validation), **target Δ ≥ +0.5** (mean over 3 seeds).
+- **Secondary metrics:** mAP@0.50 (val) Δ ≥ **+0.8**. Recall (val, at the default confidence/NMS of the evaluation script) Δ ≥ **0.0** (no recall loss). AP_small (val, COCO area definition) Δ ≥ **0.0**, *only if Testing can compute it* (e.g. pycocotools); otherwise "not measured".
+- **Cost budget** (same device, batch 1, same precision, same warm-up and timing method): Δparams ≤ **+12%** of measured V0 (estimate ≈ +9.7%); ΔGFLOPs ≤ **+10%** at 640 (estimate ≈ +7.8%); Δlatency (model-only) ≤ **+15%**.
+- **Tally rule:** met if, and only if: (1) mean Δ mAP@0.50:0.95 ≥ +0.5, **and** (2) mean Δ > 1 × the larger of the V0 and V1 seed standard deviations, **and** (3) all three cost limits hold, **and** (4) the secondary metrics are reported. A secondary miss does not fail the target by itself, but it must be stated in the TR.
+- **Justification:** CALSK +1.9 mAP50 over YOLOv13n (reported by YOLO-CAB); AFRM +0.8 mAP on TOOD-R50, DUO (reported by FEAPN, Table 3 p.14); YOLOv13 tunnel ablation +0.2 to +0.9 AP on COCO (reported by YOLOv13, HTML Table III). LACFM partly duplicates the baseline, so a smaller gain than CALSK's is expected.
+- **Uncertainty:** high (unknown seed variance; null effect most likely; re-derive if the degradation-conditioned variant is chosen, which has now happened).
+- **Status:** SUPERSEDED (was DRAFT — NOT FROZEN).
 
 ## Links
-- **Depends on:** [literature_review.md](literature_review.md), [architecture_comparison.md](architecture_comparison.md), [architecture_research.md](architecture_research.md#rec-001), [research_methodology.md](research_methodology.md), [RISK-002](../tracking/risks.md#risk-002), [RISK-003](../tracking/risks.md#risk-003), [DEC-001](../tracking/decisions.md#dec-001), [DEC-002](../tracking/decisions.md#dec-002)
-- **Used by:** Tracking ([targets_vs_results.md](../tracking/targets_vs_results.md), [decisions.md](../tracking/decisions.md)), Testing (L4 comparison), Development ([MSG-002](../comms/inbox/development.md#msg-002))
+- **Depends on:** [architecture_research.md](architecture_research.md) (REC-002 to REC-006), [novelty_option_c.md](novelty_option_c.md), [architecture_comparison.md](architecture_comparison.md), [literature_review.md](literature_review.md), [research_methodology.md](research_methodology.md), [DEC-001](../tracking/decisions.md#dec-001), [DEC-003](../tracking/decisions.md#dec-003), [DEC-004](../tracking/decisions.md#dec-004), [RISK-002](../tracking/risks.md#risk-002), [RISK-003](../tracking/risks.md#risk-003)
+- **Used by:** Tracking ([targets_vs_results.md](../tracking/targets_vs_results.md), [decisions.md](../tracking/decisions.md), [MSG-009](../comms/inbox/tracking.md#msg-009)), Testing (L4 comparison, [MSG-011](../comms/inbox/testing.md#msg-011)), Development ([MSG-010](../comms/inbox/development.md#msg-010)), [research_questions.md](research_questions.md)

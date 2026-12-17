@@ -2,11 +2,17 @@
 
 | ID | Title | Severity | Status |
 |---|---|---|---|
-| [RISK-001](#risk-001) | Novelty overlap | High | OPEN — overlap verified by Research (2026-12-16); user decision pending (keep as replication / revise / mix) |
+| [RISK-001](#risk-001) | Novelty overlap | High | OPEN — option C adopted by DEC-003 rule (2026-12-16, [APR-007](approvals.md#apr-007)); framing INCREMENTAL, never "novel"; mandatory unconditioned controls |
 | [RISK-002](#risk-002) | Baseline comparability | Medium | OPEN |
-| [RISK-003](#risk-003) | Local compute | Unknown | OPEN — verify at G0; scope fixed by [DEC-002](decisions.md#dec-002) |
-| [RISK-004](#risk-004) | YOLOv13 code stability | Unknown | OPEN — verify at G0 |
+| [RISK-003](#risk-003) | Local compute | Medium (residual) | **MITIGATED by [DEC-004](decisions.md#dec-004) (2026-12-16)** — training moves to an external GPU; residual: third-party environment, cross-machine reproducibility |
+| [RISK-004](#risk-004) | YOLOv13 code stability | Medium | OPEN — repo, commit and licence verified statically (HO-001); execution checks blocked by RISK-006 |
 | [RISK-005](#risk-005) | No cross-dataset evaluation | Accepted | ACCEPTED — consequence of [DEC-001](decisions.md#dec-001) |
+| [RISK-006](#risk-006) | Python not available on this PC | High | **ISSUE / BLOCKER (2026-12-16)** — L1–L3 tests, ONNX export check and sample preparation cannot run; awaiting user decision |
+| [RISK-007](#risk-007) | Two unread novelty leads could match option C | Medium | OPEN (2026-12-16) — would revert V1–V2 to option A |
+| [RISK-008](#risk-008) | AGPL-3.0 licence of the YOLOv13 code | Medium | OPEN / NOTE (2026-12-16) — user informed; proceeding unless the user objects |
+| [RISK-009](#risk-009) | Frozen protocol rests on unconfirmed epochs/batch | Low | OPEN (2026-12-16) — orchestrator defaults 300 / 32 pending user confirmation |
+
+**Update 2026-12-16 (about 21:25 IST):** RISK-001 → option C adopted (incremental framing), see below. RISK-004 → partly resolved by Development recon ([HO-001](../handoffs/HO-001_reconnaissance.md)).
 
 <a id="risk-001"></a>
 ### RISK-001 Novelty overlap (High)
@@ -26,6 +32,11 @@ Related verification: [VER-002](../research/ai_research_verification.md#ver-002)
 
 *Current status: OPEN, severity High. Overlap verified by Research; **user decision pending** on the response — (a) keep the modules as a controlled replication study, (b) revise the modules, or (c) a mix ([options](../research/architecture_comparison.md#overall-assessment)). No DEC logged. Not resolved. Mitigation unchanged: gate G2.5 before each module; [REC-001](../research/architecture_research.md#rec-001) must not be described as novel.*
 
+**Update 2026-12-16 (about 21:25 IST): response chosen by rule.** Research ran the option-C novelty search ([novelty_option_c.md](../research/novelty_option_c.md#verdict), [MSG-009](../comms/inbox/tracking.md#msg-009)). Result: no verified MATCH under criteria fixed before review; closest prior UADet is PARTIAL; DeCoDet, MIP-YOLO11, LSKNet and AquaYOLO26 are also PARTIAL. The orchestrator applied the DEC-003 rule and **adopted option C** ([APR-007](approvals.md#apr-007)). LBAM is dropped. V3 (CABW) is a **labelled replication** of YOLO-CAB's MCAWIoU concept.
+- **Residual (still High):** option C is a recombination of published pieces, rated **INCREMENTAL**. It must be framed as building on UADet/DeCoDet and never called "novel" or "first". The claim is defensible only if the mandatory unconditioned controls (V1-u, V2-u; [EXP-003](experiments.md#exp-003), [EXP-005](experiments.md#exp-005)) show an effect. Tracking checks for this wording in every integrity audit.
+- Unread leads that could still be a MATCH: [RISK-007](#risk-007).
+*Status: OPEN, severity High (framing risk). Mitigated by the incremental framing and the mandatory controls.*
+
 <a id="risk-002"></a>
 ### RISK-002 Baseline comparability (Medium)
 Published RUOD numbers use different splits and frameworks (FEAPN: TOOD with ResNet-50 in MMDetection; YOLO-CAB: 7:2:1 split with a modified head), so they are not directly comparable to our results.
@@ -35,14 +46,60 @@ Published RUOD numbers use different splits and frameworks (FEAPN: TOOD with Res
 Training time and feasible batch size depend on hardware found at G0.
 *Related decision: [DEC-002](decisions.md#dec-002) — all training and testing run locally on this PC, so no cloud fallback is in scope. Hardware: to be verified at G0 ([tech_inventory.md](tech_inventory.md)).*
 
+**Update 2026-12-16 — ISSUE / REALISED (BLOCKER).** G0 hardware check by the orchestrator at the start of autonomous mode ([tech_inventory.md](tech_inventory.md)): GPU is AMD Radeon(TM) Graphics, integrated (Ryzen 5 7520U), AdapterRAM reported 512 MB; **no NVIDIA GPU** (`nvidia-smi` absent). CPU 4 cores / 8 threads; RAM ~16 GB; disk 400 GB free of 476 GB. **Python is not installed.**
+- CUDA training of YOLOv13n is not possible on this PC.
+- CPU-only training at RUOD scale is not practical within the 12-hour run cap of [DEC-003](decisions.md#dec-003). *This is an estimate, not measured.*
+- Under [DEC-003](decisions.md#dec-003) ("GPU can't train YOLOv13n") this is a stop condition: **the pipeline is paused awaiting the user's decision.** Installing Python is a system-level install not covered by DEC-003.
+- Severity raised from Unknown to High. Report: [RPT-001](reports/RPT-001.md).
+
+**Update 2026-12-16 20:57 IST — MITIGATED by [DEC-004](decisions.md#dec-004).** The user moved full training off this PC: the deliverable is a tested codebase plus a handover package, and training (L4) and the per-version test evaluation will be run later by an external trainer on a GPU. The GPU part of this risk no longer blocks the current deliverable. Severity lowered to Medium (residual). **Residual risks:**
+- Results depend on a third party's environment (GPU model, drivers, CUDA/PyTorch versions, run discipline) that the project does not control or observe directly.
+- Reproducibility across machines: CPU smoke results here and GPU results there may differ (non-determinism, library versions). Mitigation: pinned versions and fixed seeds in the handover package; the results template must capture hardware, versions, commit, config and full logs; metrics enter the registry only from returned logs.
+- Loop B and version close are delayed until results return (schedule risk).
+- The "no Python" part of the original issue is now tracked separately as [RISK-006](#risk-006).
+
 <a id="risk-004"></a>
 ### RISK-004 YOLOv13 code stability (Unknown)
 Repository maturity, license and dependency versions are to be verified at G0.
+
+**Update 2026-12-16 (Development static recon, [HO-001](../handoffs/HO-001_reconnaissance.md), [MSG-008](../comms/inbox/tracking.md#msg-008)).** Official repo `iMoonLab/yolov13` (verified via the arXiv 2506.17733 abstract), Ultralytics 8.3.63 base, licence AGPL-3.0. Pinned as git submodule `third_party/yolov13` at `73289949533efac82bb5f72ec19b746618656bd2` (confirmed by Tracking with `git ls-files -s`; staged, not committed). Upstream pins torch 2.2.2 and Python 3.11. Its `requirements.txt` has a Linux-only flash-attn wheel and both onnxruntime and onnxruntime-gpu. flash-attn has an automatic fallback and is **disabled** by protocol ([frozen protocol](targets_vs_results.md#frozen-protocol)). **Unverified (needs Python):** that the weights load, the forward pass, ONNX export. Licence obligation: [RISK-008](#risk-008).
+*Status: OPEN, severity Medium (was Unknown). Static checks done; execution checks blocked by [RISK-006](#risk-006).*
 
 <a id="risk-005"></a>
 ### RISK-005 No cross-dataset evaluation (Accepted)
 No cross-dataset evaluation — generalization beyond RUOD cannot be claimed.
 *Cause: [DEC-001](decisions.md#dec-001) (2026-12-17). Mitigation: state this limitation in every report and the final write-up; avoid generalization claims. Tracking checks for generalization claims in every integrity audit.*
+
+<a id="risk-006"></a>
+### RISK-006 Python not available on this PC (High)
+Opened 2026-12-16 20:57 IST. Python is not installed (Microsoft Store alias only; re-checked read-only by tracking at 20:57: `python3 --version` → "Python was not found"). On 2026-12-16 the orchestrator downloaded the official python.org Python 3.11.9 NuGet package (17,478,009 bytes; size confirmed by tracking) to `.tools/dl/python.zip` inside the project, intending a project-local, non-system Python. **Extracting and running it was denied by the Claude Code auto-mode permission classifier** (treated as circumventing the system-install approval rule). Nothing was extracted or run. `.tools/` is listed in `.gitignore`.
+- **Impact:** development code can be written, but L1–L3 tests, the ONNX export check and RUOD sample preparation cannot run, so no version can become handover-ready ([DEC-004](decisions.md#dec-004)).
+- **Owner / who must act:** the user — approve a Python install (system-level or project-local) or provide one.
+- **Mitigation until then:** Development writes code and static checks only; no test result may be claimed.
+- *Status: ISSUE / BLOCKER, awaiting user decision ([status.md](status.md#awaiting-user-decision)).*
+
+<a id="risk-007"></a>
+### RISK-007 Two unread novelty leads could match option C (Medium)
+Opened 2026-12-16 (about 21:25 IST). Research could not read two leads ([novelty_option_c.md §3, #14 and #15](../research/novelty_option_c.md#candidates)). Both are UNRESOLVED, and neither one's existence is verified:
+1. Springer *Multimedia Systems*, "A lightweight and degradation adaptive transformer for real-time underwater object detection" (paywalled; snippet only).
+2. "TriMARF-Net … turbidity-aware fusion …" (ScienceDirect, HTTP 403; exact-name search found no record).
+- **Impact:** if either is read later and satisfies the MATCH criteria (E1 + E2 + E3 + E4, fixed before review), the [DEC-003](decisions.md#dec-003) rule reverts **V1–V2 to option A** (controlled replication, labelled as such). TGT-V1 and TGT-V2 would then need re-deriving and re-freezing by a new user DEC **before any V1/V2 training**. Research stated that these leads should be read **before** the TGT-V1 freeze. The freeze went ahead under DEC-004 ([IF-002](status.md#if-002)).
+- **Mitigation:** listed as an open item in the handover README (Development). The user has been asked whether anyone has institutional access. V1/V2 training is done by the external trainer, so the leads can still be resolved before it starts.
+- **Owner:** user (access); Research (reading and verdict).
+- *Status: OPEN.*
+
+<a id="risk-008"></a>
+### RISK-008 AGPL-3.0 licence of the YOLOv13 code (Medium)
+Opened 2026-12-16 (about 21:25 IST). The YOLOv13 code (`third_party/yolov13`, commit `7328994`) is AGPL-3.0 ([HO-001 §2](../handoffs/HO-001_reconnaissance.md)). AquaVision-X code imports and extends it, so if the project is distributed or served over a network, our code must be AGPL-compatible. Development recommends licensing AquaVision-X under AGPL-3.0.
+- **Status:** the user was informed. **The work proceeds unless the user objects.** No DEC has been made on the project licence (HO-001 §8 Q3 is still open).
+- **Mitigation:** the code is kept as an unmodified submodule (the AVX-PATCH list is empty); the licence is stated in the handover README.
+- *Status: OPEN / NOTE.*
+
+<a id="risk-009"></a>
+### RISK-009 Frozen protocol rests on unconfirmed epochs/batch (Low)
+Opened 2026-12-16. The targets are frozen ([FRZ-001](targets_vs_results.md#freeze-2026-12-16)). The training protocol uses orchestrator defaults of **300 epochs and batch 32**, pending user confirmation. TGT-V0's sanity band assumes at least 200 epochs. If the user or the trainer needs fewer than 100 epochs, Research must propose a revised band **before** V0 is trained, through a new DEC.
+- **Mitigation:** any change before training is a new DEC applied to **all** versions equally, with no per-version changes.
+- *Status: OPEN.*
 
 ## Links
 

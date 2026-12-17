@@ -1,6 +1,6 @@
 # Literature Review — AquaVision-X
 
-**Last updated:** 2026-12-16 · **Version:** 0.1 (Workflow Cycle 1) · **Change summary:** Initial creation. Per-paper records for the four supplied papers plus the official YOLOv13 code; search log; Cycle 1 report; Could-not-verify list.
+**Last updated:** 2026-12-16 · **Version:** 0.2 (Workflow Cycle 2) · **Change summary:** Cycle 2 adds the option-C novelty search (searches S9–S24, 15 candidates). Its records live in [novelty_option_c.md §3](novelty_option_c.md#candidates). Short records are added in §1b, the LSKNet mechanism is now verified, and the Cycle 2 report is in Appendix C. v0.1: initial creation; per-paper records for the four supplied papers plus the official YOLOv13 code; search log; Cycle 1 report; Could-not-verify list.
 
 > **Evidence tags** follow the research agent spec §3: `[STATED]`, `[INTERPRETATION]`, `[INFERRED-OPPORTUNITY]`, `[HYPOTHESIS]`, `[UNVERIFIED]`, `[CONTRADICTED]`. No `[AVX-RESULT]` exists yet: no AquaVision-X experiment has been run. Every number below is **reported by the cited paper**, never an AquaVision-X result.
 >
@@ -175,8 +175,27 @@ RUOD ablation. Latency. Seeds/variance. Code.
 | Key | What was verified | Where |
 |---|---|---|
 | <a id="li2019sknet"></a>`li2019sknet` | Selective Kernel Networks, X. Li, W. Wang, X. Hu, J. Yang. arXiv:1903.06586 v2. Comments field: CVPR 2019. Mechanism (abstract): **multiple branches with different kernel sizes fused by softmax attention computed from the branches**, so the receptive field adapts to the input. | arXiv abs page |
-| <a id="li2023lsknet"></a>`li2023lsknet` | Large Selective Kernel Network for Remote Sensing Object Detection, Y. Li et al. arXiv:2303.09030 v2. "Dynamically adjust its large spatial receptive field" (abstract). **Internal mechanism NOT verified** (abstract only). | arXiv abs page |
+| <a id="li2023lsknet"></a>`li2023lsknet` | Large Selective Kernel Network for Remote Sensing Object Detection, Y. Li et al. arXiv:2303.09030 v2. "Dynamically adjust its large spatial receptive field" (abstract). **Cycle 2: mechanism verified from v2 HTML.** A sequential DW kernel decomposition with growing kernel and dilation (Eqs. 1–3). 1×1 conv per branch (Eq. 4). Channel-avg and channel-max pooling (Eq. 6) → conv F^{2→N} → sigmoid gives one spatial mask per kernel (Eqs. 7–8). Masked sum → conv → S, and Y = X ⊙ S (Eqs. 9–10). | arXiv abs page; v2 HTML (Cycle 2) |
 | <a id="tong2023wiou"></a>`tong2023wiou` | Wise-IoU, Z. Tong et al. arXiv:2301.10051 v3. Dynamic non-monotonic focusing based on an "outlier degree" (abstract). **Formula NOT verified.** | arXiv abs page |
+
+---
+
+<a id="cycle2-records"></a>
+### 1b. Cycle 2 sources (degradation-conditioned detection; option-C search)
+
+Short records. The full match analysis (E1–E4 criteria, access level, what matches and what differs) is in [novelty_option_c.md §3](novelty_option_c.md#candidates). All numbers are "reported by <paper>".
+
+| Key | Venue / ID | Access | Key verified content |
+|---|---|---|---|
+| <a id="wang2026uadet"></a>`wang2026uadet` | JMSE 14(16):1532, 2026 | MDPI full-text HTML | **UDFM** (§3.3, Eqs. 8–15): raw-RGB statistics η = [1−μ_Y, σ_Y, κ_C, 1−μ_E] (Sobel edge strength), min–max normalised. Per-scale MLP → bounded γ, β (tanh, 0.2/0.1) → FiLM on P3–P5 (Eq. 15 printed ambiguously). VBDR boundary refinement is training-only (Eqs. 17–22). RT-DETR-L; TrashCan, J-Litter; params/GFLOPs not reported; no code |
+| <a id="zeng2026aquayolo26"></a>`zeng2026aquayolo26` | Symmetry 18(9):1442, 2026 | MDPI full-text HTML | Turbidity scalar τ (GAP → MLP → sigmoid, weak R/B-ratio proxy loss), used **only in training label assignment**. UWBN backbone normalisation. YOLO26n 2.46 M / 6.2 GFLOPs; Jetson Orin NX TensorRT FP16 45.1 FPS; code on GitHub |
+| <a id="qu2026mipyolo11"></a>`qu2026mipyolo11` | JMSE 14(6):572, 2026 | MDPI full-text HTML | MCEA: DW 3×3/5×5 multi-scale branch + **fixed Sobel** branch (Eq. 1) in YOLO11n. DUO main; RUOD generalisation. 3.61 M / 10.7 GFLOPs vs YOLO11n 2.58 M / 6.3. No degradation conditioning |
+| <a id="li2025dyaquayolo"></a>`li2025dyaquayolo` | Front. Mar. Sci. 12, 2025 | Frontiers full-text HTML | Dynamic kernel weighting (GAP → 2-layer MLP → softmax over expert kernels). DUO only; no explicit degradation estimate |
+| <a id="feng2024hazydet"></a>`feng2024hazydet` | arXiv 2409.19833 v2 | arXiv HTML | DeCoDet: predicted depth (Metric3D pseudo-labels, SIRLoss) → Depth-Conditioned Kernel, position-specific K×K×G kernels modulating head features (§4.1, Eqs. 2–4). No haze estimate. VFNet-R50, 34.6 M / 225 GFLOPs |
+| <a id="liu2022iayolo"></a>`liu2022iayolo` | AAAI 2022 (arXiv comments), arXiv 2112.08088 v3 | arXiv abs | CNN-PP predicts DIP filter parameters from the downsampled image (input enhancement), trained jointly with YOLOv3 |
+| <a id="fu2023hdp"></a>`fu2023hdp` | arXiv 2308.12738 v1 | arXiv abs | Heavily-degraded prior learned with a residual feature transference module. Plug-in to CNN feature extractors |
+| <a id="zhang2025unidetd"></a>`zhang2025unidetd` | arXiv 2506.12324 v2 | arXiv HTML | Degradation-representation encoder assists detection via a "degradation-guided fuse" (mechanism not specified). YOLOX-S; VOC-derived weather sets |
+| <a id="becker2026degradationmanifolds"></a>`becker2026degradationmanifolds` | arXiv 2602.18394 v2 (ACCV 2026 per arXiv) | arXiv abs | Contrastive degradation embedding head used for self-awareness scoring, not for modulation |
 
 ---
 
@@ -214,6 +233,19 @@ RUOD ablation. Latency. Seeds/variance. Code.
 - **New risks:** [RISK-001](../tracking/risks.md#risk-001) confirmed by evidence. Additional technical risk: flash-attn Linux wheel vs a Windows host. Protocol risk: RUOD has no official validation split.
 - **Open questions:** see [Could-not-verify](#could-not-verify) and [performance_targets.md](performance_targets.md).
 
+<a id="cycle2-report"></a>
+## Appendix C — Cycle 2 report (2026-12-16)
+
+- **Trigger:** the [DEC-003](../tracking/decisions.md#dec-003) direction rule (option-C novelty search) and the [DEC-004](../tracking/decisions.md#dec-004) constraints (no local training; ONNX-only ops; no flash-attn, FFT or deformable conv).
+- **Searches:** S9–S24, logged in [novelty_option_c.md §5](novelty_option_c.md#search-log) (this review's search log continues there).
+- **New sources:** 9 verified entries added to [references.bib](references.bib). 2 unresolved leads (Multimedia Systems "degradation adaptive transformer"; TriMARF-Net). 1 unread lead (EDFF-YOLO).
+- **Changed conclusions:**
+  - **Degradation-statistics → feature conditioning is already published** (UADet, Aug 2026, with nearly the same statistics). Option C is therefore at most **INCREMENTAL**.
+  - No verified work conditions **receptive-field selection** or a **fixed edge prior** on an explicit degradation estimate, so the DEC-003 verdict is NO VERIFIED MATCH → option C adopted, with framing conditions.
+  - AFRM-style FFT frequency guidance is excluded by DEC-004.
+- **New risks:** the novelty window is closing fast (two degradation-aware underwater detectors were published in Aug 2026). The DE statistics may confound content with degradation. Remapping pretrained weights is required whenever yaml indices shift.
+- **Open questions:** the unresolved leads; UADet's ablation size; whether the YOLOv13 A2C2f attention exports to ONNX without flash-attn.
+
 <a id="could-not-verify"></a>
 ## Could not verify (this document)
 
@@ -226,7 +258,8 @@ RUOD ablation. Latency. Seeds/variance. Code.
 7. YOLOv13n channel counts and spatial sizes at each layer: derived from the yaml, **not measured**.
 8. A WebFetch summary of `block.py` suggested a possible channel mismatch in `FuseModule` when `channel_adjust=True`. **Unverified**; Development should read the code directly.
 9. Whether YOLOv13 runs on Windows without flash-attn (A2C2f attention fallback).
-10. LSKNet internal mechanism and the WIoU formula (abstract-level checks only).
+10. The WIoU formula (abstract-level check only). *(Cycle 2: the LSKNet mechanism is now verified from v2 HTML.)*
+13. *(Cycle 2)* The unresolved/unread novelty leads and the UADet details listed in [novelty_option_c.md §6](novelty_option_c.md#could-not-verify).
 11. Search-result leads S4–S7 (BGLE-YOLO, DyAqua-YOLO, MAS-YOLOv11, MAW-YOLOv11, CAR-YOLO, IFEM-YOLOv13, α-IoU, Unified-IoU): not read.
 12. DOI resolution for FEAPN, YOLO-CAB and the review was not separately tested (FEAPN and the review DOIs are printed in the PDFs; the YOLO-CAB DOI is shown on the publisher page).
 

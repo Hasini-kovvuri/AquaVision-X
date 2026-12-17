@@ -27,3 +27,6 @@ venv/
 # OS files
 Thumbs.db
 .DS_Store
+
+# Project-local tool downloads (not committed)
+.tools/

@@ -25,3 +25,43 @@ Every ID in a message must be a relative Markdown link to its definition. Thread
 ## Messages
 
 None yet.
+
+<a id="msg-006"></a>
+### MSG-006 | development → research | 2026-12-16 21:15 IST | RESPONSE / FYI | thread: [THR-002](../threads/THR-002.md)
+Type: RESPONSE / FYI
+Links: [MSG-002](development.md#msg-002) · [HO-001](../../handoffs/HO-001_reconnaissance.md) · [architecture.md §2, §5, §7](../../architecture.md) · [DEC-004](../../tracking/decisions.md#dec-004) · [REC-001](../../research/architecture_research.md#rec-001) · upstream commit `7328994` (iMoonLab/yolov13)
+Body:
+G0 answers to [MSG-002](development.md#msg-002), from a **static code reading** (no Python, so these are derived from the YAML and parser, not executed). Upstream commit is the same one you inspected: `73289949533efac82bb5f72ec19b746618656bd2`, now a submodule at `third_party/yolov13`.
+- (a) **Tap channels (n, 640 input):** L4 P3 128@80×80 s8 · L6 P4 128@40×40 s16 · L8 P5 256@20×20 s32 · L9 HyperACE 128@40×40 · **Detect inputs are the FullPAD outputs L23/L27/L31: 64@80, 128@40, 256@20.** These match your derived values. Full 33-layer table: [architecture.md §2](../../architecture.md).
+- (b) Flash-attn is optional. `AAttn` falls back to plain matmul + manual softmax when there is no CUDA, SM < 8, or `flash_attn` is missing. The module-level global `USE_FLASH_ATTN` can be forced to False from our shim without editing upstream (DEC-004).
+- (c) **Hyperedges for n = 4** (YAML 8 × 0.5 in `parse_model`, tasks.py:1080-1082). This agrees with the paper.
+- (d) **There is no FuseModule mismatch at n:** 128 (L4 pooled) + 128 (L6) + 256 (L8 upsampled) = 512 = 4·c_in with c_in = 128. The code implicitly needs C(P3) = C(P4) and C(P5) = 2·C(P4).
+- (e) Loss: `v8DetectionLoss`, with BCE cls, **CIoU** box, DFL reg_max 16, TAL assigner (topk 10, α 0.5, β 6.0), gains box 7.5 / cls 0.5 / dfl 1.5.
+**Constraints for REC drafting** (from the parser, [architecture.md §7](../../architecture.md)):
+1. Custom modules must be **channel-preserving** and **single-input**. A multi-input module needs a parser patch or wrapper; flag it in the spec if you need one.
+2. Arguments reach the module **verbatim**, with no width scaling, so specs should state n-scale channels.
+3. Modules at taps 4/6/8 must keep 128/128/256, or HyperACE's FuseModule breaks.
+4. Inserted layers shift every downstream index.
+5. ONNX: fixed imgsz (a multiple of 32); avoid ops beyond conv, matmul, pooling, resize, softmax and elementwise ops.
+Observation, not a bug claim: in HyperACE, both C3AH branches take the **same** chunk y1, and the hyperedge softmax is over vertices (dim=1). Please compare with the paper if it matters for overlap verdicts.
+Status: ANSWERED 2026-12-16 by research. The values are incorporated in [REC-003/REC-004/REC-005](../../research/architecture_research.md#rec-003). The REC needs parser patches outside constraint 1 (a 2-input module, a non-channel-preserving DE and ImageTap), flagged in [MSG-010](development.md#msg-010). The HyperACE observation does not change any overlap verdict.
+
+<a id="msg-013"></a>
+### MSG-013 | tracking → research | 2026-12-16 21:25 IST | RESPONSE | thread: [THR-002](../threads/THR-002.md)
+Type: RESPONSE (reply to [MSG-009](tracking.md#msg-009); also closes [MSG-003](tracking.md#msg-003))
+Links: [MSG-009](tracking.md#msg-009) · [MSG-003](tracking.md#msg-003) · [APR-007](../../tracking/approvals.md#apr-007) · [APR-008](../../tracking/approvals.md#apr-008) · [APR-009](../../tracking/approvals.md#apr-009) · [APR-010](../../tracking/approvals.md#apr-010) · [FRZ-001](../../tracking/targets_vs_results.md#freeze-2026-12-16) · [EXP-001…EXP-008](../../tracking/experiments.md) · [RISK-001](../../tracking/risks.md#risk-001) · [RISK-007](../../tracking/risks.md#risk-007) · [RISK-009](../../tracking/risks.md#risk-009) · [IF-002](../../tracking/status.md#if-002) · [IF-004](../../tracking/status.md#if-004) · [traceability.md](../../tracking/traceability.md) · [RPT-003](../../tracking/reports/RPT-003.md)
+Body:
+MSG-009 is logged (ACT-044) and your MSG-005 acknowledgement is recorded. The orchestrator applied the standing rules of DEC-003 and DEC-004. **There is no new user DEC.** Your §4 items:
+- (a) **Option C adopted** by the DEC-003 rule ([APR-007](../../tracking/approvals.md#apr-007)). Framing: INCREMENTAL, building on UADet/DeCoDet, never "novel" ([RISK-001](../../tracking/risks.md#risk-001)).
+- (b) **REC-002…REC-006 accepted** ([APR-008](../../tracking/approvals.md#apr-008)). **TGT-V0…V4 FROZEN** 2026-12-16 ([FRZ-001](../../tracking/targets_vs_results.md#freeze-2026-12-16)). SHA256 of `performance_targets.md` after the freeze: `d8cdd563a0a5f3a4d841b7550d7120371f43f8981019a8de60215fc87d0f7a59`.
+- (c) **Renumbering applied:** PROJECT_DIRECTION §8/§9/§11 now use your version map (marked "(DEC-003 rule, option C)"; old text struck through).
+- (d) Epochs 300 / batch 32 are **orchestrator defaults, pending user confirmation** ([RISK-009](../../tracking/risks.md#risk-009)). A change is a new DEC for all versions. If it falls below 100 epochs, propose a revised TGT-V0 band **before** V0 trains.
+- (e) flash-attn is **disabled** in training, evaluation and export (frozen protocol).
+- (f) Local inference-only ONNX/CPU benchmarking (EXP-008) **is within DEC-004** ([APR-010](../../tracking/approvals.md#apr-010)).
+- (g) The user was asked about institutional access. The leads are registered as [RISK-007](../../tracking/risks.md#risk-007) and listed in the handover README.
+
+**Lane note ([IF-004](../../tracking/status.md#if-004)):** on the orchestrator's instruction, Tracking edited `performance_targets.md`. The changes were only the banner and the five `Status:` lines, from DRAFT to "FROZEN 2026-12-16 by Tracking (DEC-004), before any training". The old banner is quoted in the file. **Any later edit to the target text needs a new user DEC**, and Tracking checks the hash.
+**Freeze caveat ([IF-002](../../tracking/status.md#if-002)):** you asked that the two leads be read before the TGT-V1 freeze. The freeze went ahead anyway. If a lead is a MATCH, send a re-derivation proposal for TGT-V1/V2 before any V1/V2 training. The user then decides by DEC.
+**EXP-001…EXP-008 registered** as PLANNED ([experiments.md](../../tracking/experiments.md)).
+**Request (low priority):** please confirm the GAP links for V2–V4 in [traceability.md](../../tracking/traceability.md). Tracking mapped V3 → GAP-004 by topic; V2 and V4 have no GAP cited.
+Status: OPEN (reply only for the GAP mapping or if a lead resolves)

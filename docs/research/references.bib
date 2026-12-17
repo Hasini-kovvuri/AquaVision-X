@@ -1,5 +1,5 @@
 % AquaVision-X — verified bibliography
-% Last updated: 2026-12-16 | Version: 0.1 | Change summary: initial Stage 1 entries (Cycle 1)
+% Last updated: 2026-12-16 | Version: 0.2 | Change summary: Cycle 2 added 9 entries from the option-C novelty search; LSKNet mechanism verified. v0.1: initial Stage 1 entries (Cycle 1)
 % Rule (research.md §8.4): an entry is added only if the source was verified to exist.
 % Unknown fields are omitted, not guessed.
 %
@@ -67,7 +67,7 @@
   note          = {Venue taken from arXiv comments; proceedings pages and DOI not verified}
 }
 
-% VERIFIED: 2026-12-16 via arXiv abstract page (arxiv.org/abs/2303.09030); publication venue not verified
+% VERIFIED: 2026-12-16 via arXiv abstract page (arxiv.org/abs/2303.09030); mechanism (Sec. 3.2-3.3, Eqs. 1-10) read from v2 HTML on 2026-12-16 (Cycle 2); publication venue not verified
 @misc{li2023lsknet,
   title         = {Large Selective Kernel Network for Remote Sensing Object Detection},
   author        = {Li, Yuxuan and Hou, Qibin and Zheng, Zhaohui and Cheng, Ming-Ming and Yang, Jian and Li, Xiang},
@@ -75,7 +75,7 @@
   eprint        = {2303.09030},
   archivePrefix = {arXiv},
   url           = {https://arxiv.org/abs/2303.09030},
-  note          = {arXiv abstract only; peer-reviewed venue not verified}
+  note          = {arXiv v2; mechanism read from v2 HTML; peer-reviewed venue not verified}
 }
 
 % VERIFIED: 2026-12-16 via arXiv abstract page (arxiv.org/abs/2301.10051)
@@ -89,6 +89,117 @@
   note          = {arXiv abstract only; formula and venue not verified}
 }
 
+% ---------------------------------------------------------------------------
+% Cycle 2 (2026-12-16): option-C novelty search (docs/research/novelty_option_c.md)
+% PENDING (NOT ADDED, existence or content unverified):
+%   - "A lightweight and degradation adaptive transformer for real-time underwater object detection",
+%     Multimedia Systems, URL path 10.1007/s00530-026-02778-w (search-result title only; page behind login)
+%   - "TriMARF-Net" (ScienceDirect PII S2590123026030136; HTTP 403; no other record found)
+%   - EDFF-YOLO (Digital Signal Processing, PII S1051200425004786; HTTP 403)
+%   - YOLA (arXiv 2410.18398), GDIP (arXiv 2209.14922), ADAM-Dehaze (arXiv 2506.15837): snippet-level only
+
+% VERIFIED: 2026-12-16 via MDPI article HTML (https://www.mdpi.com/2077-1312/14/16/1532; DOI 10.3390/jmse14161532 redirects there)
+@article{wang2026uadet,
+  title   = {{UADet}: Redefining Marine Debris Detection in Degraded Underwater Scenes with Adaptive Feature and Boundary Refinement},
+  author  = {Wang, Yingying and Liu, Jingsi and Zhang, Wenru and Zhang, Qi},
+  journal = {Journal of Marine Science and Engineering},
+  year    = {2026},
+  volume  = {14},
+  number  = {16},
+  pages   = {1532},
+  doi     = {10.3390/jmse14161532}
+}
+
+% VERIFIED: 2026-12-16 via MDPI article HTML (https://www.mdpi.com/2073-8994/18/9/1442)
+@article{zeng2026aquayolo26,
+  title   = {{AquaYOLO26}: A Degradation-Aware {YOLO26} Framework for Underwater Marine Debris Detection and Edge Deployment},
+  author  = {Zeng, Jingwen and Wu, Jiang and Huang, Shuai and Li, Xinchen and Xiang, Shaolong and Yao, Pinquan and Lu, Sitan and Xiong, Yang and Zhang, Tao},
+  journal = {Symmetry},
+  year    = {2026},
+  volume  = {18},
+  number  = {9},
+  pages   = {1442},
+  doi     = {10.3390/sym18091442}
+}
+
+% VERIFIED: 2026-12-16 via MDPI article HTML (https://www.mdpi.com/2077-1312/14/6/572)
+@article{qu2026mipyolo11,
+  title   = {{MIP-YOLO11}: An Underwater Object Detection Model Based on Improved {YOLO11}},
+  author  = {Qu, Xinyu and Shao, Ying and Wang, Zheng and Chang, Man},
+  journal = {Journal of Marine Science and Engineering},
+  year    = {2026},
+  volume  = {14},
+  number  = {6},
+  pages   = {572},
+  doi     = {10.3390/jmse14060572}
+}
+
+% VERIFIED: 2026-12-16 via Frontiers article HTML (DOI 10.3389/fmars.2025.1678417); article number not recorded
+@article{li2025dyaquayolo,
+  title   = {{DyAqua-YOLO}: a high-precision real-time underwater object detection model based on dynamic adaptive architecture},
+  author  = {Li, Shucheng and Peng, Xing},
+  journal = {Frontiers in Marine Science},
+  year    = {2025},
+  volume  = {12},
+  doi     = {10.3389/fmars.2025.1678417}
+}
+
+% VERIFIED: 2026-12-16 via arXiv abstract page (arxiv.org/abs/2112.08088, v3); venue from arXiv comments ("AAAI 2022"); proceedings DOI not verified
+@inproceedings{liu2022iayolo,
+  title         = {Image-Adaptive {YOLO} for Object Detection in Adverse Weather Conditions},
+  author        = {Liu, Wenyu and Ren, Gaofeng and Yu, Runsheng and Guo, Shi and Zhu, Jianke and Zhang, Lei},
+  booktitle     = {Proceedings of the AAAI Conference on Artificial Intelligence},
+  year          = {2022},
+  eprint        = {2112.08088},
+  archivePrefix = {arXiv},
+  url           = {https://arxiv.org/abs/2112.08088},
+  note          = {arXiv v3; venue per arXiv comments}
+}
+
+% VERIFIED: 2026-12-16 via arXiv abstract page (arxiv.org/abs/2308.12738, v1)
+@misc{fu2023hdp,
+  title         = {Learning Heavily-Degraded Prior for Underwater Object Detection},
+  author        = {Fu, Chenping and Fan, Xin and Xiao, Jiewen and Yuan, Wanqi and Liu, Risheng and Luo, Zhongxuan},
+  year          = {2023},
+  eprint        = {2308.12738},
+  archivePrefix = {arXiv},
+  url           = {https://arxiv.org/abs/2308.12738},
+  note          = {arXiv v1; venue not verified; code github.com/xiaoDetection/Learning-Heavily-Degraded-Prior}
+}
+
+% VERIFIED: 2026-12-16 via arXiv abstract page and HTML (arxiv.org/abs/2506.12324, v2)
+@misc{zhang2025unidetd,
+  title         = {{UniDet-D}: A Unified Dynamic Spectral Attention Model for Object Detection under Adverse Weathers},
+  author        = {Zhang, Wei and Wang, Yuantao and Yang, Haowei and Zhuang, Yin and Lu, Shijian and Mao, Xuerui},
+  year          = {2025},
+  eprint        = {2506.12324},
+  archivePrefix = {arXiv},
+  url           = {https://arxiv.org/abs/2506.12324},
+  note          = {arXiv v2; no venue listed}
+}
+
+% VERIFIED: 2026-12-16 via arXiv abstract page and v2 HTML (arxiv.org/abs/2409.19833)
+@misc{feng2024hazydet,
+  title         = {{HazyDet}: Open-Source Benchmark for Drone-View Object Detection with Depth-Cues in Hazy Scenes},
+  author        = {Feng, Changfeng and Chen, Zhenyuan and Li, Xiang and Wang, Chunping and Yang, Jian and Cheng, Ming-Ming and Dai, Yimian and Fu, Qiang},
+  year          = {2024},
+  eprint        = {2409.19833},
+  archivePrefix = {arXiv},
+  url           = {https://arxiv.org/abs/2409.19833},
+  note          = {arXiv v2 (May 2025); proposes DeCoDet; no venue listed}
+}
+
+% VERIFIED: 2026-12-16 via arXiv abstract page (arxiv.org/abs/2602.18394, v2); venue per arXiv page (ACCV 2026)
+@misc{becker2026degradationmanifolds,
+  title         = {Self-Aware Object Detection via Degradation Manifolds},
+  author        = {Becker, Stefan and Weiss, Simon and H{\"u}bner, Wolfgang and Arens, Michael},
+  year          = {2026},
+  eprint        = {2602.18394},
+  archivePrefix = {arXiv},
+  url           = {https://arxiv.org/abs/2602.18394},
+  note          = {arXiv v2; accepted at ACCV 2026 per arXiv page; abstract-level only}
+}
+
 % Links
-% Depends on: literature_review.md (source access table, per-paper records)
-% Used by: literature_review.md, architecture_comparison.md, architecture_research.md, performance_targets.md
+% Depends on: literature_review.md (source access table, per-paper records), novelty_option_c.md (Cycle 2 candidates)
+% Used by: literature_review.md, architecture_comparison.md, architecture_research.md, performance_targets.md, novelty_option_c.md

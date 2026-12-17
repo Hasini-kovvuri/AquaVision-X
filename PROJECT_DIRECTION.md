@@ -9,7 +9,9 @@
 **Project name:** AquaVision-X  
 **Full title:** An Adaptive Context and Boundary-Aware Lightweight Framework for Underwater Object Detection  
 **Project level:** Academic/research implementation  
-**Execution constraint (DEC-002):** All development, training and testing run locally on this PC. Do not assume access to a cloud GPU or embedded AUV hardware.  
+**Execution constraint (DEC-004, replaces DEC-002):** No full training on this PC. Development, unit/graph tests and CPU smoke tests run locally; full training (L4 controlled runs) and the per-version final test-set evaluation are run later by an external trainer on a GPU. Do not assume embedded AUV hardware.  
+**Current deliverable (DEC-004):** a clean, tested codebase plus a training handover package (training guide, data-preparation scripts, train/evaluate/benchmark/ONNX-export scripts, V0–V4 configs with 3 seeds each, results template). L4 and the performance loop (Loop B) are deferred until the trainer returns results.  
+**Edge constraint (DEC-004):** every model version must export to ONNX for a future Raspberry Pi deployment: no flash-attn, no FFT, no deformable convolution.  
 **Dataset scope (DEC-001):** RUOD only. No secondary dataset and no cross-dataset evaluation.  
 **Primary goal:** Improve underwater object-detection quality while maintaining a practical balance between accuracy, model size, computational cost, and inference speed.
 
@@ -160,6 +162,7 @@ Responsibilities:
 - Do not add an FFT/frequency-domain branch in the first implementation.
 - The word “Frequency” in the proposed module name is a research direction, not permission to add a complex frequency transform immediately.
 - Treat frequency-domain processing as an optional later experiment only after the spatial baseline is stable.
+- **(DEC-004)** FFT / frequency-domain operations are now excluded altogether (ONNX / Raspberry Pi constraint), so the "Frequency" part of LACFM cannot be implemented with an FFT. Any frequency-like behaviour must use ONNX-exportable spatial operations; the module name is kept for continuity only.
 - Measure parameter count, FLOPs, memory use, and latency. Depthwise operations are not automatically faster on every device.
 
 ### 5.3 LBAM — Lightweight Bidirectional Alignment Module
@@ -369,13 +372,27 @@ RUOD is the **only** dataset in this project. No secondary dataset is used and n
 
 Build and evaluate one version at a time. Every version must train and run before moving to the next.
 
+**(DEC-004)** For the handover deliverable, V0–V4 are built behind configuration flags and must each pass L1–L3 tests (CPU smoke tests on at most 200 RUOD images) and ONNX export before handover. Training, validation comparison against the frozen targets (L4, Loop B) and the once-per-version test-set evaluation happen after the external trainer returns results; the fields below are then recorded from the returned logs.
+
+**(DEC-003 rule, option C)** Version map adopted 2026-12-16 ([novelty_option_c.md](docs/research/novelty_option_c.md#verdict): no verified match, closest prior UADet PARTIAL, so the contribution is framed as **incremental**, building on UADet/DeCoDet, never "novel"). LBAM is dropped. Specs: [version map](docs/research/architecture_research.md#version-map). Targets: [TGT-V0…V4](docs/research/performance_targets.md), frozen 2026-12-16 (DEC-004). Record: [activity_log.md](docs/tracking/activity_log.md), [approvals.md](docs/tracking/approvals.md).
+
+| Version | Model | Purpose | Spec |
+|---|---|---|---|
+| V0 | Original YOLOv13n (nc = 10, COCO-pretrained) | Establish a reproducible baseline | [REC-002](docs/research/architecture_research.md#rec-002) |
+| V1 | V0 + degradation estimator (DE) + LACFM-DC (degradation-conditioned selective context) at P3/P4/P5; control V1-u (`cond: false`) | Test adaptive multi-scale context, and whether degradation conditioning adds anything | [REC-003](docs/research/architecture_research.md#rec-003) |
+| V2 | V1 (or V0 + DE if V1 is rejected) + DC-EP (degradation-conditioned fixed-Sobel edge prior) at the Detect inputs P3/P4; control V2-u | Test boundary-sensitive refinement | [REC-004](docs/research/architecture_research.md#rec-004) |
+| V3 | Best validated architecture + CABW category-adaptive box weighting (training-only; **labelled replication** of YOLO-CAB's MCAWIoU concept) | Test training-objective improvement | [REC-005](docs/research/architecture_research.md#rec-005) |
+| V4 | Consolidation: final configuration, leave-one-out ablation, ONNX/CPU deployment package | Confirm each retained component contributes; deployability | [REC-006](docs/research/architecture_research.md#rec-006) |
+
+*Superseded version table (pre-2026-12-16, kept for history; replaced under the DEC-003 rule, option C):*
+
 | Version | Model | Purpose |
 |---|---|---|
-| V0 | Original YOLOv13n | Establish a reproducible baseline |
-| V1 | V0 + LACFM | Test adaptive multi-scale context |
-| V2 | V1 + LBAM | Test bidirectional feature alignment |
-| V3 | V2 + Boundary-Preserving Attention | Test boundary-sensitive refinement |
-| V4 | Best validated architecture + category-aware localization experiment | Test training-objective improvement |
+| ~~V0~~ | ~~Original YOLOv13n~~ | ~~Establish a reproducible baseline~~ |
+| ~~V1~~ | ~~V0 + LACFM~~ | ~~Test adaptive multi-scale context~~ |
+| ~~V2~~ | ~~V1 + LBAM~~ | ~~Test bidirectional feature alignment~~ (LBAM dropped: REDUNDANT WITH BASELINE) |
+| ~~V3~~ | ~~V2 + Boundary-Preserving Attention~~ | ~~Test boundary-sensitive refinement~~ (now V2, as DC-EP) |
+| ~~V4~~ | ~~Best validated architecture + category-aware localization experiment~~ | ~~Test training-objective improvement~~ (now V3, as CABW) |
 
 For every version, record:
 
@@ -429,13 +446,17 @@ Do not claim “real-time AUV deployment” based only on a desktop/laptop GPU t
 
 At minimum compare:
 
-1. V0 baseline.
-2. V1 versus V0 (isolates LACFM).
-3. V2 versus V1 (isolates LBAM).
-4. V3 versus V2 (isolates boundary attention).
-5. V4 versus the same architecture trained with the baseline loss.
+**(DEC-003 rule, option C)** Comparisons for the adopted version map ([EXP-001…EXP-008](docs/tracking/experiments.md)):
 
-Where resources allow, test removing one component from the final model to confirm whether it contributes. A larger model is not automatically a better model.
+1. V0 baseline.
+2. V1 versus V0 (isolates DE + LACFM-DC), and V1 versus V1-u (isolates the degradation conditioning; mandatory).
+3. V2 versus its base (isolates DC-EP), and V2 versus V2-u (isolates the degradation conditioning; mandatory).
+4. V3 versus the same architecture trained with the baseline loss (`cabw_beta` 0.5 vs 0.0).
+5. V4: remove one retained component at a time from the final model (leave-one-out).
+
+*Superseded list (pre-2026-12-16, kept for history):* ~~2. V1 versus V0 (isolates LACFM). 3. V2 versus V1 (isolates LBAM). 4. V3 versus V2 (isolates boundary attention). 5. V4 versus the same architecture trained with the baseline loss.~~
+
+Where resources allow, test removing one component from the final model to confirm whether it contributes (now required as V4, above). A larger model is not automatically a better model.
 
 ---
 
@@ -534,6 +555,8 @@ Ask the user before:
 
 Adapt this structure to the existing repository rather than forcing a rewrite.
 
+**(DEC-003 rule, option C)** The file names below predate the option-C version map (§8). LBAM files (`aquavision_v2_lacfm_lbam.yaml`, `lbam.py`, `test_lbam.py`) are no longer planned. Config and module names for V1–V4 (for example `aquavision_v1_lacfm_dc.yaml`, `aquavision_v1u_lacfm_dc_uncond.yaml`, `aquavision_v2u_dcep_uncond.yaml`) follow the specs in [REC-002…REC-006](docs/research/architecture_research.md#version-map); Development chooses the final names. `evaluation/cross_dataset.py` is not planned (DEC-001). The YOLOv13 code lives in the `third_party/yolov13` git submodule.
+
 ```text
 AquaVision-X/
 ├── README.md
@@ -605,7 +628,7 @@ Use only what the chosen YOLOv13n implementation actually requires.
 - Matplotlib
 - PyYAML
 - TensorBoard or another consistent experiment logger
-- ONNX Runtime only if export/inference optimization is required
+- ONNX Runtime only if export/inference optimization is required. **(DEC-004)** ONNX export is now required for every version (future Raspberry Pi deployment); flash-attn, FFT and deformable convolution are not allowed.
 - Streamlit for the local demonstration interface
 
 Potential starting references:
@@ -663,6 +686,8 @@ Build the application only after the model inference pipeline is stable.
 
 This is a planning target, not a promise. Adjust it based on hardware, dataset readiness, and experiment duration.
 
+**(DEC-004)** Training-dependent exit conditions (V0 baseline results, V1–V4 experiments, ablations, demo with a trained checkpoint) now depend on the external GPU trainer returning results; the immediate milestone is the tested codebase and handover package.
+
 ---
 
 ## 15. Definition of Done
@@ -717,6 +742,8 @@ AQUAVISION-X — PROJECT RECONNAISSANCE
 ```
 
 After approval, proceed to the baseline phase. Do not implement LACFM, LBAM, boundary attention, or the category-aware loss until V0 is verified.
+
+**(DEC-004)** Because training is deferred to an external GPU, "V0 verified" for the handover phase means V0 passes L1–L3 and ONNX export; modules may then be built behind config flags once their REC is approved and their TGT is frozen. Training-based verification follows when results return.
 
 ---
 

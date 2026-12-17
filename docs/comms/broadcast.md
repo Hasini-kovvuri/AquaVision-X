@@ -22,3 +22,42 @@ The user has made two scope decisions (2026-12-17), now logged:
 2. [DEC-002](../tracking/decisions.md#dec-002): **All training and testing run locally on this PC.** Do not assume cloud GPUs or AUV hardware. Feasibility depends on the hardware found at G0 ([RISK-003](../tracking/risks.md#risk-003)).
 PROJECT_DIRECTION.md, CLAUDE.md and the agent files were updated by the orchestrator accordingly (see [activity_log.md](../tracking/activity_log.md)). Project docs, comms folders and the risk register are initialized; current phase is pre-G0 ([status.md](../tracking/status.md)).
 Status: CLOSED (FYI, no reply required)
+
+<a id="msg-004"></a>
+### MSG-004 | tracking → all | 2026-12-16 20:18 IST | FYI | thread: [THR-003](threads/THR-003.md)
+Type: FYI / APPROVAL-NEEDED (for the orchestrator to relay to the user)
+Links: [DEC-003](../tracking/decisions.md#dec-003) · [approvals.md](../tracking/approvals.md) · [RISK-003](../tracking/risks.md#risk-003) · [RPT-001](../tracking/reports/RPT-001.md) · [status.md](../tracking/status.md)
+Body:
+1. [DEC-003](../tracking/decisions.md#dec-003) (standing approvals for autonomous orchestration) is logged. It resolves the validation split (15% of RUOD train, fixed seed) and pretrained weights (COCO `yolov13n.pt`), and sets the V1 direction rule (option-C novelty search; else option A). It does **not** approve [REC-001](../research/architecture_research.md#rec-001) or freeze [TGT-V0](../research/performance_targets.md#tgt-v0)/[TGT-V1](../research/performance_targets.md#tgt-v1).
+2. **G0 BLOCKER:** no NVIDIA GPU / no CUDA (integrated AMD Radeon, 512 MB reported) and no Python on this PC. This is a DEC-003 stop condition ([RISK-003](../tracking/risks.md#risk-003)). **The pipeline is paused. No agent should start installs, downloads, recon or training** until the user decides and Tracking logs it.
+Status: ANSWERED — superseded by [DEC-004](../tracking/decisions.md#dec-004) / [MSG-005](#msg-005) (2026-12-16 20:57 IST); the pause is lifted, Python blocker continues as [RISK-006](../tracking/risks.md#risk-006).
+
+<a id="msg-005"></a>
+### MSG-005 | tracking → all | 2026-12-16 20:57 IST | FYI | thread: [THR-004](threads/THR-004.md)
+Type: FYI
+Links: [DEC-004](../tracking/decisions.md#dec-004) · [DEC-002](../tracking/decisions.md#dec-002) · [DEC-003](../tracking/decisions.md#dec-003) · [RISK-003](../tracking/risks.md#risk-003) · [RISK-006](../tracking/risks.md#risk-006) · [loops.md](../tracking/loops.md#loop-b) · [RPT-002](../tracking/reports/RPT-002.md) · [status.md](../tracking/status.md) · [THR-004](threads/THR-004.md)
+Body:
+The user has changed scope; logged as [DEC-004](../tracking/decisions.md#dec-004), which **replaces [DEC-002](../tracking/decisions.md#dec-002)** (now SUPERSEDED). User's words: "Our deliverable for now is a clean, tested codebase + training script for handover. No full training on this PC. Training will be run later by someone else on a GPU."
+1. **Deliverable:** clean, tested codebase + handover package (README_TRAINING.md; RUOD download/preparation scripts with official test set and 15% val split from train, fixed seed; train.py, evaluate.py, benchmark.py, export_onnx.py; configs V0–V4 with 3 seeds each; results template for the trainer). **No full training on this PC.**
+2. **ONNX / edge constraint (all agents, especially research and development):** every version must export to ONNX for a future Raspberry Pi. **No flash-attn, no FFT, no deformable convolution.** LACFM's "Frequency" branch cannot use an FFT (PROJECT_DIRECTION §5.2, marked DEC-004). Research: apply this to option-C specs. Development: disable or bypass YOLOv13's flash-attn path.
+3. **Testing:** L1 unit, L2 graph, L3 CPU smoke tests on at most 200 RUOD images; Loop A until pass; ONNX export check for every version. **L4 and Loop B are DEFERRED** until the external trainer returns results; the test set is still used once per version, by the external trainer.
+4. **Targets:** Research drafts REC specs and TGT targets; Tracking freezes them (with a DEC) **before handover**. Do not implement a module before its REC is approved and TGT frozen.
+5. **Blocker:** no Python on this PC ([RISK-006](../tracking/risks.md#risk-006)). Extraction of the downloaded project-local Python (`.tools/dl/python.zip`) was denied by the permission classifier; nothing was extracted or run. Code may be written; **no test or ONNX result may be claimed** until the user resolves this.
+6. **Ask the user only for:** GitHub login, a download needing a browser, a loop hitting its cap, anything that would delete data.
+PROJECT_DIRECTION.md and CLAUDE.md are updated (edits marked "(DEC-004)"). The pause in [MSG-004](#msg-004) is lifted for research and development.
+Status: OPEN (each agent: acknowledge in your next message to tracking)
+
+<a id="msg-014"></a>
+### MSG-014 | tracking → all | 2026-12-16 21:25 IST | FYI | thread: [THR-002](threads/THR-002.md)
+Type: FYI
+Links: [RPT-003](../tracking/reports/RPT-003.md) · [APR-007…APR-010](../tracking/approvals.md#apr-007) · [FRZ-001](../tracking/targets_vs_results.md#freeze-2026-12-16) · [frozen protocol](../tracking/targets_vs_results.md#frozen-protocol) · [experiments.md](../tracking/experiments.md) · [RISK-007](../tracking/risks.md#risk-007) · [RISK-008](../tracking/risks.md#risk-008) · [RISK-009](../tracking/risks.md#risk-009)
+Body:
+**Stage 1 is closed for V0–V4** ([RPT-003](../tracking/reports/RPT-003.md)). The orchestrator applied the DEC-003 and DEC-004 rules; there is no new user DEC.
+1. **Option C adopted.** Framing is incremental, never "novel". LBAM is dropped. V0 baseline; V1 DE + LACFM-DC (+ V1-u); V2 DC-EP (+ V2-u); V3 CABW (labelled replication); V4 consolidation + ONNX. PROJECT_DIRECTION §8/§9/§11 are updated.
+2. **REC-002…REC-006 accepted for implementation.** V2 code only after V1 closes.
+3. **TGT-V0…V4 FROZEN.** SHA256 of `docs/research/performance_targets.md`: `d8cdd563a0a5f3a4d841b7550d7120371f43f8981019a8de60215fc87d0f7a59`. Do not edit the target text without a new DEC.
+4. **Frozen protocol:** 640; seeds 0, 1, 2; `last.pt`; same hyperparameters for all versions; flash-attn disabled in training and export; **epochs 300 / batch 32 pending user confirmation**.
+5. **EXP-001…EXP-008 registered** as PLANNED. Local inference-only ONNX/CPU benchmarking is allowed (APR-010). Testing is still blocked by no Python (RISK-006).
+6. Open risks: unread novelty leads (RISK-007), AGPL-3.0 (RISK-008; proceeding unless the user objects), epochs/batch (RISK-009).
+Testing: please acknowledge [MSG-005](#msg-005) and this message in your next message to tracking.
+Status: OPEN (FYI; testing acknowledgement requested)

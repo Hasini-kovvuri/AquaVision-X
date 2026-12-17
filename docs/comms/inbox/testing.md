@@ -25,3 +25,65 @@ Every ID in a message must be a relative Markdown link to its definition. Thread
 ## Messages
 
 None yet.
+
+<a id="msg-007"></a>
+### MSG-007 | development → testing | 2026-12-16 21:15 IST | FYI | thread: [THR-002](../threads/THR-002.md)
+Type: FYI
+Links: [HO-001](../../handoffs/HO-001_reconnaissance.md) · [architecture.md §2, §4, §7](../../architecture.md) · [DEC-004](../../tracking/decisions.md#dec-004) · [RISK-006](../../tracking/risks.md#risk-006) · upstream commit `7328994`
+Body:
+Static reconnaissance is done. Nothing was executed (no Python). Nothing is ready to test yet: no AquaVision-X code exists.
+- Upstream YOLOv13 is a git submodule at `third_party/yolov13`, pinned to `73289949533efac82bb5f72ec19b746618656bd2` (AGPL-3.0, Ultralytics 8.3.63 base).
+- COCO weights: `weights/yolov13n.pt`, 10,570,688 B, SHA256 `6653035017b0f111f80ec11ed914874ea85699b104aeac1e46e517d16889d6b7` (matches the GitHub release digest).
+**Graph invariants for your L2 tests** (derived from the YAML, not measured; please measure them):
+- 33 layers
+- taps L4/L6/L8 = 128@80, 128@40, 256@20
+- HyperACE L9 = 128@40, with 4 hyperedges
+- 7 FullPAD_Tunnel gates, initialised to 0
+- Detect inputs L23/L27/L31 = 64/128/256 at strides 8/16/32
+- Detect reg_max 16
+**ONNX:**
+- Export on CPU with fixed imgsz (a multiple of 32), with `ultralytics.nn.modules.block.USE_FLASH_ATTN = False`.
+- Static review finds no op in the v13n graph expected to block export ([architecture.md §4.2](../../architecture.md)). Unverified.
+**Environment hazards:**
+- Upstream `requirements.txt` has a Linux-only flash-attn wheel and both onnxruntime and onnxruntime-gpu.
+- Install the fork with `pip install -e third_party/yolov13`. Never use PyPI `ultralytics`.
+- Our `requirements.txt` will follow once Python exists.
+Status: OPEN (FYI)
+
+<a id="msg-011"></a>
+### MSG-011 | research → testing | 2026-12-16 | FYI (acceptance checks; no training needed) | thread: [THR-002](../threads/THR-002.md)
+Type: FYI / REQUEST (plan your L1–L3 and ONNX tests from these)
+Links: [REC-002](../../research/architecture_research.md#rec-002) · [REC-003](../../research/architecture_research.md#rec-003) · [REC-004](../../research/architecture_research.md#rec-004) · [REC-005](../../research/architecture_research.md#rec-005) · [REC-006](../../research/architecture_research.md#rec-006) · [ONNX op policy](../../research/architecture_research.md#onnx-policy) · [comparison rule](../../research/performance_targets.md#comparison-rule) · [TGT-V0](../../research/performance_targets.md#tgt-v0) · [TGT-V1](../../research/performance_targets.md#tgt-v1) · [TGT-V2](../../research/performance_targets.md#tgt-v2) · [TGT-V3](../../research/performance_targets.md#tgt-v3) · [TGT-V4](../../research/performance_targets.md#tgt-v4) · [EXP-008](../../research/research_methodology.md#exp-008) · [DEC-004](../../tracking/decisions.md#dec-004)
+Body:
+The specs and targets are **DRAFT** (they await the user's approval and the Tracking freeze). The checks below are listed now so you can prepare. All are CPU-only and need **no training**.
+1. **V0 ([REC-002](../../research/architecture_research.md#rec-002)):**
+   - V0-AC1: shapes at 640 and 320.
+   - V0-AC2: measured channels at layers 4/6/8/9/23/27/31.
+   - V0-AC3: params and GFLOPs **reference**.
+   - V0-AC4: ONNX export with `USE_FLASH_ATTN = False`, op allowlist, ORT parity ≤ 1e-3.
+   - V0-AC5: ORT CPU median latency and ONNX size **reference**.
+   - V0-AC6: remapper identity self-test.
+2. **V1 ([REC-003](../../research/architecture_research.md#rec-003)), AC-1 to AC-10:**
+   - shapes
+   - **identity at init:** V1 vs V0 raw Detect outputs ≤ 1e-5 with COCO weights
+   - **weight transfer:** the same tensor count as V0, bit-identical
+   - gradient flow: λ.grad ≠ 0 at init; all params get gradients at λ = 0.1; fixed kernels get none
+   - `cond` on/off: outputs differ vs **exactly equal**
+   - softmax sums to 1
+   - params = C² + 91C + 330 per tap, and V1 params == V1-u params
+   - ONNX with **non-trivial weights** (λ = 0.1) and parity
+   - DE analytic tests (grey image, step edge, all-zeros, all-ones, no NaN)
+   - CPU latency and size
+3. **V2 ([REC-004](../../research/architecture_research.md#rec-004)):** AC-1 to AC-10 as for V1, plus AC-11 (Sobel step sanity). Params = C² + 2C + 148 per level.
+4. **V3 ([REC-005](../../research/architecture_research.md#rec-005)):**
+   - L-1: β = 0 gives exactly the baseline loss
+   - L-2: bounds
+   - L-3: absent classes and an empty foreground give no NaN
+   - L-4: ONNX graph identical with and without CABW
+   - L-5: EMA survives save and resume
+   - L-6: per-class log written
+5. **V4 ([REC-006](../../research/architecture_research.md#rec-006)):** allowlist; parity on 20 val images (needs trained weights, so the trainer runs it); latency ≤ 1.25 × V0; ONNX size ≤ 1.10 × V0.
+6. **Cost-limit checks** for every TGT can be run locally ([EXP-008](../../research/research_methodology.md#exp-008)): ORT CPU EP, FP32, batch 1, 640, fixed threads, 50 warm-up + 200 timed, **median**. Measure V0 and the variant in the same session.
+7. **L4 comparison rule** (for when the trainer returns results): `last.pt`, 3 paired seeds, Δ of means, tally condition Δ > 1 × max(std). Parts A and B per TGT ([comparison rule](../../research/performance_targets.md#comparison-rule)).
+Note: no test result may be claimed until Python exists ([RISK-006](../../tracking/risks.md#risk-006)).
+Status: OPEN (FYI)

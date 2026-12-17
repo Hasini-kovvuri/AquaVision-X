@@ -1,10 +1,61 @@
 # Experiment Log (EXP-###)
 
-One section per registered experiment. Machine-readable copy: [experiment_registry.csv](experiment_registry.csv). Metrics are filled only from a Testing report (TR-###) with a log path; unknown values are `NR`. Failed and abandoned runs are kept.
+One section per registered experiment. Machine-readable copy: [experiment_registry.csv](experiment_registry.csv). Metrics are filled in only from a Testing report (TR-###) with a log path. Unknown values are `NR`. Failed and abandoned runs are kept.
 
-None yet.
+**Registered 2026-12-16 by Tracking** from Research's designs ([research_methodology.md](../research/research_methodology.md), v0.2; provisional IDs requested in [MSG-009](../comms/inbox/tracking.md#msg-009)). All are **PLANNED**. None has run. No result exists.
+
+- EXP-001 to EXP-007 are full training runs for the **external GPU trainer**. Under [DEC-004](decisions.md#dec-004), no full training happens on this PC.
+- EXP-008 is local and inference-only. It is allowed under DEC-004 ([APR-010](approvals.md#apr-010)), but it is blocked until Python is available ([RISK-006](risks.md#risk-006)).
+
+Common protocol for EXP-001 to EXP-007: the [frozen training protocol](targets_vs_results.md#frozen-protocol). That is 640 input; 300 epochs and batch 32 (orchestrator defaults, pending user confirmation); seeds 0, 1, 2; `last.pt` compared; flash-attn disabled; COCO `yolov13n.pt`; 15% val split; RUOD only. Targets are frozen ([FRZ-001](targets_vs_results.md#freeze-2026-12-16)).
+
+Planned budget: 24–27 full training runs, plus 1 test-set evaluation per closed version ([run budget](../research/research_methodology.md#run-budget)). Sequencing: V0 + V1 + V1-u are handed over first. V2 code follows only after V1 closes.
+
+<a id="exp-001"></a>
+## EXP-001 — V0: YOLOv13n baseline on RUOD
+- **Status:** PLANNED (external trainer) · **Design:** [EXP-001](../research/research_methodology.md#exp-001) · **Spec:** [REC-002](../research/architecture_research.md#rec-002) · **Tests:** [RQ-001](../research/research_questions.md#rq-001), sanity vs [TGT-V0](../research/performance_targets.md#tgt-v0)
+- **Runs:** 3 (seeds 0, 1, 2). Seed std feeds every later tally rule.
+- **Results:** none. **TR:** none.
+
+<a id="exp-002"></a>
+## EXP-002 — V1: V0 + DE + LACFM-DC vs V0
+- **Status:** PLANNED (external trainer) · **Design:** [EXP-002](../research/research_methodology.md#exp-002) · **Spec:** [REC-003](../research/architecture_research.md#rec-003) · **Tests:** [H-002](../research/research_questions.md#h-002) vs [TGT-V1](../research/performance_targets.md#tgt-v1) Part A
+- **Runs:** 3, plus 3 more if V0 must be re-run. **Results:** none.
+
+<a id="exp-003"></a>
+## EXP-003 — V1-u: unconditioned control (`cond: false`), mandatory
+- **Status:** PLANNED (external trainer) · **Design:** [EXP-003](../research/research_methodology.md#exp-003) · **Tests:** [H-003](../research/research_questions.md#h-003) vs [TGT-V1](../research/performance_targets.md#tgt-v1) Part B. This is the option-C claim test.
+- **Runs:** 3. **Results:** none.
+
+<a id="exp-004"></a>
+## EXP-004 — V2: base + DC-EP vs base
+- **Status:** PLANNED (external trainer; after V1 closes) · **Design:** [EXP-004](../research/research_methodology.md#exp-004) · **Spec:** [REC-004](../research/architecture_research.md#rec-004) · **Tests:** [H-004](../research/research_questions.md#h-004) vs [TGT-V2](../research/performance_targets.md#tgt-v2) Part A
+- **Base:** the closed V1, or V0 + DE. The V1-close DEC decides which.
+- **Runs:** 3, plus 3 more if the base is V0 + DE. **Results:** none.
+
+<a id="exp-005"></a>
+## EXP-005 — V2-u: unconditioned edge-gate control, mandatory
+- **Status:** PLANNED (external trainer) · **Design:** [EXP-005](../research/research_methodology.md#exp-005) · **Tests:** [H-005](../research/research_questions.md#h-005) vs [TGT-V2](../research/performance_targets.md#tgt-v2) Part B
+- **Runs:** 3. **Results:** none.
+
+<a id="exp-006"></a>
+## EXP-006 — V3: CABW (β = 0.5) vs baseline loss (β = 0), same architecture (replication-labelled)
+- **Status:** PLANNED (external trainer) · **Design:** [EXP-006](../research/research_methodology.md#exp-006) · **Spec:** [REC-005](../research/architecture_research.md#rec-005) · **Tests:** [H-006](../research/research_questions.md#h-006) vs [TGT-V3](../research/performance_targets.md#tgt-v3)
+- **Pre-step:** Tracking records H₃ in [targets_vs_results.md](targets_vs_results.md#v3-h3) before any β = 0.5 run.
+- **Runs:** 3. The β = 0 runs are reused if unchanged. **Results:** none.
+
+<a id="exp-007"></a>
+## EXP-007 — V4: leave-one-out ablation of the final configuration
+- **Status:** PLANNED (external trainer) · **Design:** [EXP-007](../research/research_methodology.md#exp-007) · **Spec:** [REC-006](../research/architecture_research.md#rec-006) · **Tests:** [H-007](../research/research_questions.md#h-007) vs [TGT-V4](../research/performance_targets.md#tgt-v4)
+- **Runs:** up to 6 new. **Results:** none.
+
+<a id="exp-008"></a>
+## EXP-008 — Local efficiency and ONNX benchmark (every version; no training)
+- **Status:** PLANNED (local, Testing, CPU only; blocked by [RISK-006](risks.md#risk-006)) · **Design:** [EXP-008](../research/research_methodology.md#exp-008) · **Tests:** the cost limits of TGT-V1 to TGT-V4, and the deployment part of [TGT-V4](../research/performance_targets.md#tgt-v4)
+- **Authorisation:** inference-only ONNX export and CPU latency benchmarking on this PC are within DEC-004 ([APR-010](approvals.md#apr-010)).
+- **Configs:** V0, V1, V1-u, V2, V2-u, V4. **Results:** none.
 
 ## Links
 
-- Depends on: [decisions.md](decisions.md), Research experiment designs (`docs/research/`, not yet created), Testing reports (`docs/test_reports/`, not yet created)
-- Used by: [experiment_registry.csv](experiment_registry.csv), [traceability.md](traceability.md), [targets_vs_results.md](targets_vs_results.md), [reports/](reports/README.md)
+- Depends on: [research_methodology.md](../research/research_methodology.md), [performance_targets.md](../research/performance_targets.md), [targets_vs_results.md](targets_vs_results.md), [decisions.md](decisions.md), [approvals.md](approvals.md), Testing reports (`docs/test_reports/`, none yet)
+- Used by: [experiment_registry.csv](experiment_registry.csv), [traceability.md](traceability.md), [targets_vs_results.md](targets_vs_results.md), [reports/](reports/README.md), the handover package

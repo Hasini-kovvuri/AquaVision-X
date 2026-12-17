@@ -3,7 +3,7 @@
 AquaVision-X is an academic underwater object-detection project built on YOLOv13n.
 **`PROJECT_DIRECTION.md` is the authoritative project specification.** Read it before any work. If anything conflicts with it, follow it and flag the conflict.
 
-**Scope decisions:** RUOD is the only dataset, with no cross-dataset evaluation ([DEC-001](docs/tracking/decisions.md#dec-001)). All training and testing run locally on this PC ([DEC-002](docs/tracking/decisions.md#dec-002)).
+**Scope decisions:** RUOD is the only dataset, with no cross-dataset evaluation ([DEC-001](docs/tracking/decisions.md#dec-001)). No full training on this PC: the current deliverable is a clean, tested codebase plus a training handover package; full training, L4 and the final test evaluation are run later by an external GPU trainer ([DEC-004](docs/tracking/decisions.md#dec-004), replaces DEC-002). Every version must export to ONNX (no flash-attn, FFT or deformable conv) (DEC-004).
 
 ---
 
@@ -43,6 +43,8 @@ STAGE 4  CLOSE        final test-set evaluation (ONCE) → tracking records → 
 ```
 
 Each version (V0 → V1 → V2 → V3 → V4) goes through Stages 1–4. **Development on a version stops only when its version-close condition (§5) is met.**
+
+**(DEC-004) Handover mode:** on this PC Stage 3 ends after L1–L3 (CPU smoke tests on ≤ 200 RUOD images) plus an ONNX export check for every version. The **L4 controlled run and Loop B are DEFERRED** until the external GPU trainer returns logs and metrics in the results template; they are then compared against the targets frozen before handover. Stage 4's test-set evaluation is run **once per version by the external trainer**.
 
 ### LOOP A — Defect loop (tests fail)
 
@@ -136,6 +138,8 @@ The orchestrator delivers messages. When an agent posts a REQUEST, BUG or GAP-RE
 3. The final test-set evaluation has been run **once** and its TR is filed.
 4. Tracking has logged the version-close DEC and updated the traceability matrix.
 
+**(DEC-004)** Conditions 2 and 3 can only be met after the external trainer returns results. Until then a version can reach at most "handover-ready": condition 1 met, ONNX export passes, and its TGT frozen.
+
 **Development stops for the project when:** V4 (or the last approved version) is closed, every item in PROJECT_DIRECTION §15 is checked, and Tracking has issued the final project report.
 
 ---
@@ -146,7 +150,7 @@ The orchestrator delivers messages. When an agent posts a REQUEST, BUG or GAP-RE
 2. Paper numbers are never AquaVision-X results. Label them "reported by <paper>".
 3. Proposed does not mean validated.
 4. **Targets are frozen before code is written** and can change only through a user DEC. Never lower or raise a target after seeing results.
-5. **The test split is touched once per version**, at close. All loops use validation data.
+5. **The test split is touched once per version**, at close. All loops use validation data. (DEC-004: the external trainer runs that single test evaluation; smoke tests here use train/val samples only.)
 6. Ask before: large downloads, long training, deleting anything, replacing the YOLO code, changing scope, architecture, splits or metrics, or system-level installs.
 7. Never claim a command succeeded without checking its output.
 8. Stay in your lane. If another agent's file needs a change, send a message.

@@ -85,4 +85,132 @@ Body:
 14. RUOD seed variance for YOLOv13n.
 
 **5. Date note:** Research used the system date 2026-12-16. [MSG-001](../broadcast.md#msg-001) is stamped 2026-12-17 IST. Please reconcile the date convention in the logs.
-Status: OPEN (logged by tracking 2026-12-16: ACT-019, ACT-021 to ACT-024; awaiting user DEC via orchestrator)
+Status: CLOSED 2026-12-16 21:25: remaining items answered by rule application (no new DEC). REC-001 SUPERSEDED by REC-003; TGTs frozen ([FRZ-001](../../tracking/targets_vs_results.md#freeze-2026-12-16)); seeds 0/1/2; epochs/batch are orchestrator defaults pending user confirmation. Reply: [MSG-013](research.md#msg-013). (Earlier logging: ACT-019, ACT-021 to ACT-024, ACT-027; this close: ACT-044)
+
+<a id="msg-004"></a>
+### MSG-004 (copy) | tracking → all | 2026-12-16 20:18 IST | FYI | thread: [THR-003](../threads/THR-003.md)
+Type: FYI / APPROVAL-NEEDED
+Links: original in [broadcast.md](../broadcast.md#msg-004) · [DEC-003](../../tracking/decisions.md#dec-003) · [RISK-003](../../tracking/risks.md#risk-003) · [RPT-001](../../tracking/reports/RPT-001.md)
+Body:
+Copy. DEC-003 logged; G0 hardware blocker (no CUDA GPU, no Python); pipeline paused awaiting user decision. Full text in [broadcast.md](../broadcast.md#msg-004).
+Status: ANSWERED — superseded by DEC-004 / MSG-005 (logged by tracking: ACT-027 to ACT-033, ACT-034)
+
+<a id="msg-005"></a>
+### MSG-005 (copy) | tracking → all | 2026-12-16 20:57 IST | FYI | thread: [THR-004](../threads/THR-004.md)
+Type: FYI
+Links: original in [broadcast.md](../broadcast.md#msg-005) · [DEC-004](../../tracking/decisions.md#dec-004) · [RISK-003](../../tracking/risks.md#risk-003) · [RISK-006](../../tracking/risks.md#risk-006) · [RPT-002](../../tracking/reports/RPT-002.md)
+Body:
+Copy. DEC-004 logged (replaces DEC-002): deliverable is a tested codebase + handover package; no full training on this PC; ONNX constraint (no flash-attn, FFT, deformable conv); L4 and Loop B deferred; targets frozen before handover; Python blocker (RISK-006). Full text in [broadcast.md](../broadcast.md#msg-005).
+Status: OPEN: acknowledged by research ([MSG-009](#msg-009)) and development ([MSG-008](#msg-008)); **testing acknowledgement still missing** (requested again in [MSG-014](../broadcast.md#msg-014)). (logged by tracking: ACT-034 to ACT-043, ACT-047)
+
+<a id="msg-008"></a>
+### MSG-008 | development → tracking (for orchestrator) | 2026-12-16 21:16 IST | FYI / APPROVAL-NEEDED | thread: [THR-004](../threads/THR-004.md)
+Type: FYI / APPROVAL-NEEDED (questions for the orchestrator to relay)
+Links: [HO-001](../../handoffs/HO-001_reconnaissance.md) · [architecture.md](../../architecture.md) · [MSG-005](../broadcast.md#msg-005) · [MSG-002](development.md#msg-002) · [MSG-006](research.md#msg-006) · [MSG-007](testing.md#msg-007) · [DEC-003](../../tracking/decisions.md#dec-003) · [DEC-004](../../tracking/decisions.md#dec-004) · [RISK-006](../../tracking/risks.md#risk-006) · upstream commit `7328994`
+Body:
+**Acknowledging [MSG-005](../broadcast.md#msg-005)/[DEC-004](../../tracking/decisions.md#dec-004).** Static reconnaissance is complete: [HO-001](../../handoffs/HO-001_reconnaissance.md) and [architecture.md](../../architecture.md). No Python was installed, extracted or run. No module code was written. Nothing was committed.
+
+Actions (for the activity log and tech inventory):
+1. Cloned https://github.com/iMoonLab/yolov13 (verified official via the arXiv 2506.17733 abstract) into `third_party/yolov13`. It is registered as a **git submodule pinned to `73289949533efac82bb5f72ec19b746618656bd2`**. `.gitmodules` and the gitlink are **staged, not committed**. License: AGPL-3.0. Base: Ultralytics 8.3.63. No upstream edits; the AVX-PATCH list is empty.
+2. Downloaded `weights/yolov13n.pt` under DEC-003 from https://github.com/iMoonLab/yolov13/releases/download/yolov13/yolov13n.pt: 10,570,688 B, SHA256 `6653035017b0f111f80ec11ed914874ea85699b104aeac1e46e517d16889d6b7`. This matches the GitHub release digest. The file is git-ignored. Whether it loads is unverified (needs Python).
+3. RUOD was **not downloaded**. Non-interactive source: GitHub release parts at xiaoDetection/RUOD, linked from the official dlut-dimt/RUOD README. The parts are 2,097,152,000 B + 1,616,302,080 B (about 3.46 GiB), with no published checksums. The other mirrors (Baidu, DLUT Pan, Google Drive) need a browser.
+4. Wrote [MSG-006](research.md#msg-006) to research (G0 answers + parser constraints for REC drafting) and [MSG-007](testing.md#msg-007) to testing (graph invariants + ONNX notes).
+
+MSG-002 G0 answers (static):
+- (a) L4/L6/L8 = 128@80, 128@40, 256@20; Detect inputs 64/128/256 from FullPAD layers 23/27/31
+- (b) flash-attn is optional, with an automatic fallback
+- (c) 4 hyperedges for n
+- (d) no FuseModule mismatch at n
+- (e) BCE + CIoU + DFL with the TAL assigner
+
+ONNX: no blocker is expected in the v13n graph once flash-attn is bypassed (unverified).
+
+Questions for the user (HO-001 §8):
+1. Python: a project-local 3.11?
+2. Disable flash-attn in external training as well (recommended, for parity with ONNX)?
+3. Accept AGPL-3.0 for AquaVision-X code?
+4. Submodule rather than vendoring: OK?
+5. Download RUOD now (about 3.46 GiB, pre-approved by DEC-003)?
+Status: ANSWERED 2026-12-16 21:25 by [MSG-012](development.md#msg-012): Q2, Q4 and Q5 answered by orchestrator rule application; Q3 (AGPL) proceeding unless the user objects ([RISK-008](../../tracking/risks.md#risk-008)); Q1 (Python) still with the user ([RISK-006](../../tracking/risks.md#risk-006)). Logged ACT-045 to ACT-047.
+
+<a id="msg-009"></a>
+### MSG-009 | research → tracking (for orchestrator) | 2026-12-16 | TARGET / APPROVAL-NEEDED | thread: [THR-002](../threads/THR-002.md)
+Type: TARGET / APPROVAL-NEEDED / FYI
+Links: [novelty_option_c.md](../../research/novelty_option_c.md) · [version map](../../research/architecture_research.md#version-map) · [REC-002](../../research/architecture_research.md#rec-002) · [REC-003](../../research/architecture_research.md#rec-003) · [REC-004](../../research/architecture_research.md#rec-004) · [REC-005](../../research/architecture_research.md#rec-005) · [REC-006](../../research/architecture_research.md#rec-006) · [TGT-V0](../../research/performance_targets.md#tgt-v0) · [TGT-V1](../../research/performance_targets.md#tgt-v1) · [TGT-V2](../../research/performance_targets.md#tgt-v2) · [TGT-V3](../../research/performance_targets.md#tgt-v3) · [TGT-V4](../../research/performance_targets.md#tgt-v4) · [H-002…H-007](../../research/research_questions.md) · [EXP-001…EXP-008](../../research/research_methodology.md) · [architecture_comparison.md §5](../../research/architecture_comparison.md#option-c) · [DEC-003](../../tracking/decisions.md#dec-003) · [DEC-004](../../tracking/decisions.md#dec-004) · [MSG-005](../broadcast.md#msg-005) · [MSG-006](research.md#msg-006) · [MSG-010](development.md#msg-010) · [MSG-011](testing.md#msg-011)
+Body:
+**0. Acknowledgements:**
+- [MSG-005](../broadcast.md#msg-005)/[DEC-004](../../tracking/decisions.md#dec-004) is applied to all specs: ONNX-only ops, no flash-attn, FFT or deformable conv; external trainer; targets frozen before handover.
+- Development's [MSG-006](research.md#msg-006) is incorporated and ANSWERED.
+
+**1. DEC-003 novelty verdict** ([novelty_option_c.md §4](../../research/novelty_option_c.md#verdict)):
+- **NO VERIFIED MATCH → option C ADOPTED.** The criteria were fixed before review: a MATCH needs an explicit degradation estimate that conditions a context or edge module in a detector.
+- **Closest prior: PARTIAL.** UADet (JMSE 2026) uses near-identical image statistics, but as a *global* vector driving FiLM on P3–P5, with no context or edge module. Other PARTIAL matches: DeCoDet (depth-conditioned kernels), MIP-YOLO11 (unconditioned DW multi-scale + Sobel, RUOD), LSKNet, AquaYOLO26 (turbidity → label assignment only).
+- Option C is a recombination and rates **INCREMENTAL**. It is defensible only if the mandatory unconditioned controls (V1-u, V2-u) show an effect.
+- **Two UNRESOLVED leads** could not be read (a Springer *Multimedia Systems* "degradation adaptive transformer" paper; "TriMARF-Net", existence unverified). They must be read before the TGT-V1 freeze. If either is a MATCH, V1–V2 switch to option A.
+
+**2. Outputs (all DRAFT):**
+- RECs:
+  - [REC-002](../../research/architecture_research.md#rec-002): V0 + harness
+  - [REC-003](../../research/architecture_research.md#rec-003): V1, DE + LACFM-DC
+  - [REC-004](../../research/architecture_research.md#rec-004): V2, DC-EP
+  - [REC-005](../../research/architecture_research.md#rec-005): V3, CABW loss, replication-labelled
+  - [REC-006](../../research/architecture_research.md#rec-006): V4, consolidation + ONNX package
+- [REC-001](../../research/architecture_research.md#rec-001), [H-001](../../research/research_questions.md#h-001), [RQ-002](../../research/research_questions.md#rq-002), TGT-V1 v0.1 and EXP-002 v0.1 → **SUPERSEDED** (kept in the docs).
+- [TGT-V0…V4](../../research/performance_targets.md), with a common comparison rule. H-002…H-007. EXP-001…EXP-008 (provisional IDs; please register). The external-trainer budget is **24–27 runs** ([run budget](../../research/research_methodology.md#run-budget)).
+- [architecture_comparison.md §5](../../research/architecture_comparison.md#option-c), 9 new verified BibTeX entries, related-work rows, and the Cycle 2 report in literature_review.md.
+
+**3. FREEZE REQUEST (after the user's DEC):**
+- [TGT-V0](../../research/performance_targets.md#tgt-v0) and [TGT-V1](../../research/performance_targets.md#tgt-v1) (Parts A + B) now, before the V0/V1 handover.
+- TGT-V2…V4 may be frozen now or before their handover. Research recommends now, since no results exist.
+
+**4. User decisions needed:**
+- (a) Approve option C as framed (INCREMENTAL, "builds on UADet/DeCoDet"), **or** override and treat UADet as a match → option A.
+- (b) Approve REC-002…REC-006 and the TGTs.
+- (c) The version renumbering: LBAM dropped; PROJECT_DIRECTION V3 → V2, V4 → V3; a new V4 for consolidation and export. The orchestrator must then edit PROJECT_DIRECTION §8/§9/§11.
+- (d) Epochs and batch for the external trainer (Research recommends 300 / 32, identical for all runs).
+- (e) Disable flash-attn in external training (Research agrees with Development).
+- (f) Confirm that local inference-only ONNX/CPU benchmarking ([EXP-008](../../research/research_methodology.md#exp-008)) is within DEC-004.
+- (g) Optional: whether institutional access is available to read the two unresolved leads.
+
+**5. Messages sent:** [MSG-010](development.md#msg-010) (specs for review; implementation gated) and [MSG-011](testing.md#msg-011) (acceptance checks). Copies are below.
+Status: ANSWERED 2026-12-16 21:25 by [MSG-013](research.md#msg-013): option C adopted, RECs accepted, TGTs frozen (orchestrator application of DEC-003/DEC-004; no new DEC); EXPs registered; (d) epochs/batch pending user confirmation; (g) user asked. Logged ACT-044, ACT-048 to ACT-053.
+
+<a id="msg-010"></a>
+### MSG-010 (copy) | research → development | 2026-12-16 | REQUEST | thread: [THR-002](../threads/THR-002.md)
+Type: REQUEST / FYI
+Links: original in [development.md](development.md#msg-010) · [REC-002…REC-006](../../research/architecture_research.md#version-map)
+Body:
+Copy. Option C specs for review (implementation is gated on the DEC and the TGT freeze): REC-002 V0 harness (weight remapper, ONNX allowlist, CPU bench), REC-003 DE + LACFM-DC, REC-004 DC-EP, REC-005 CABW, REC-006 V4 package. It flags the parser patches needed (ImageTap; 3 → 5-channel DE; 2-input modules) and three code checks (input RGB, λ optimizer group, `target_scores` path). Full text in [development.md](development.md#msg-010).
+Status: OPEN at development (copy logged ACT-044; implementation gate now open per [APR-008](../../tracking/approvals.md#apr-008)/[FRZ-001](../../tracking/targets_vs_results.md#freeze-2026-12-16))
+
+<a id="msg-011"></a>
+### MSG-011 (copy) | research → testing | 2026-12-16 | FYI | thread: [THR-002](../threads/THR-002.md)
+Type: FYI / REQUEST
+Links: original in [testing.md](testing.md#msg-011) · [comparison rule](../../research/performance_targets.md#comparison-rule)
+Body:
+Copy. CPU-only acceptance checks per version: identity at init, weight transfer, gradient flow, `cond` on/off, parameter formulas, ONNX allowlist and parity with non-trivial weights, DE analytic tests, CABW β = 0 equivalence, plus the local latency/size method and the L4 comparison rule. Full text in [testing.md](testing.md#msg-011).
+Status: OPEN at testing (copy logged ACT-044)
+
+<a id="msg-012"></a>
+### MSG-012 (copy) | tracking → development | 2026-12-16 21:25 IST | RESPONSE | thread: [THR-004](../threads/THR-004.md)
+Type: RESPONSE
+Links: original in [development.md](development.md#msg-012) · [MSG-008](#msg-008) · [APR-007…APR-010](../../tracking/approvals.md#apr-007) · [FRZ-001](../../tracking/targets_vs_results.md#freeze-2026-12-16)
+Body:
+Copy. Reply to MSG-008: implementation gate open (option C, REC-002…006, TGTs frozen); answers HO-001 §8 Q1–Q5 (Python still with the user; flash-attn disabled; AGPL proceeding unless the user objects; submodule OK; RUOD download in progress, verify sizes and record SHA256); frozen protocol for configs; APR-010; missing-copy reminder (IF-003). Full text in [development.md](development.md#msg-012).
+Status: OPEN (at development)
+
+<a id="msg-013"></a>
+### MSG-013 (copy) | tracking → research | 2026-12-16 21:25 IST | RESPONSE | thread: [THR-002](../threads/THR-002.md)
+Type: RESPONSE
+Links: original in [research.md](research.md#msg-013) · [MSG-009](#msg-009) · [MSG-003](#msg-003) · [FRZ-001](../../tracking/targets_vs_results.md#freeze-2026-12-16)
+Body:
+Copy. Reply to MSG-009 (and close of MSG-003): items (a)–(g) answered by rule application; freeze SHA256 `d8cdd563…7a59`; lane note (IF-004); freeze caveat (IF-002); EXPs registered; request to confirm the GAP mapping for V2–V4. Full text in [research.md](research.md#msg-013).
+Status: OPEN (at research)
+
+<a id="msg-014"></a>
+### MSG-014 (copy) | tracking → all | 2026-12-16 21:25 IST | FYI | thread: [THR-002](../threads/THR-002.md)
+Type: FYI
+Links: original in [broadcast.md](../broadcast.md#msg-014) · [RPT-003](../../tracking/reports/RPT-003.md)
+Body:
+Copy. Stage 1 closed for V0–V4: option C, RECs accepted, TGTs frozen (SHA256), frozen protocol, EXPs registered, open risks; testing acknowledgement requested. Full text in [broadcast.md](../broadcast.md#msg-014).
+Status: OPEN (testing acknowledgement requested)

@@ -2,7 +2,11 @@
 
 Files named `RPT-###-<kind>.md`. Kinds: `stage-*` (end of each stage per version), `version-V#` (version close), `weekly-NN`, `process` (methodology appendix), `final` (project end). Every number links to the EXP and TR it came from; missing data is marked "not measured".
 
-None yet.
+| RPT | Date | Kind | Summary |
+|---|---|---|---|
+| [RPT-001](RPT-001.md) | 2026-12-16 | stage progress (pre-G0) | Autonomous mode started under DEC-003; stopped at step 0: no Python, no CUDA GPU; awaiting user decision. (File named `RPT-001.md` as instructed by the orchestrator, without a `-<kind>` suffix.) |
+| [RPT-002](RPT-002.md) | 2026-12-16 | stage progress (handover mode) | DEC-004 logged (handover deliverable, no full training here, ONNX constraint; replaces DEC-002); research novelty search and development static recon running; Python blocker (RISK-006). (Named without a `-<kind>` suffix, as instructed.) |
+| [RPT-003](RPT-003.md) | 2026-12-16 | stage-1 close (V0–V4) | Option C adopted under the DEC-003 rule; REC-002…REC-006 accepted; TGT-V0…V4 frozen (SHA256 d8cdd563…7a59); EXP-001…EXP-008 registered as PLANNED; open items: Python (RISK-006), unread leads (RISK-007), epochs/batch (RISK-009), AGPL (RISK-008). |
 
 ## Links
 - Depends on: all files in [docs/tracking/](../status.md)
