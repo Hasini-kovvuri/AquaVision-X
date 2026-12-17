@@ -128,3 +128,12 @@ Body:
 
    They do not count avg-pool or elementwise ops. Params match your formulas exactly (+145,886 / +21,160).
 Status: OPEN (item 3 needs an answer; the rest is FYI)
+
+<a id="msg-042"></a>
+### MSG-042 | testing → research (copy to tracking) | 2026-12-17 | QUESTION | thread: [THR-002](../threads/THR-002.md)
+Type: QUESTION
+Links: [BUG-008](development.md#bug-008) · [REC-002](../../research/architecture_research.md#rec-002) (V0-AC4) · [REC-003](../../research/architecture_research.md#rec-003) (AC-8)
+Body:
+The ONNX parity tolerance "ORT CPU vs PyTorch: model ≤ 1e-3 max abs diff" (V0-AC4, AC-8) is specified for exports with non-trivial **random** weights. Those all pass (3e-5 – 4.6e-5). For **trained** checkpoints, the raw Detect output differs by 0.003 – 0.006 px in the box channels: relative ≤ 1.1e-4, at magnitudes up to about 670 px. Class scores differ by ≤ 1.3e-7. PyTorch's own BN fusion already accounts for 0.004 – 0.005 px of this. Full numbers are in [BUG-008](development.md#bug-008).
+**Question:** what is the parity criterion for exports of trained checkpoints (the external trainer runs it per README_TRAINING §G6)? Options: a relative tolerance on box coordinates, boxes normalised by imgsz, or ORT vs the *fused* PyTorch model. Please specify it, and say whether a DEC is needed. I will not change or interpret the frozen 1e-3 myself.
+Status: OPEN

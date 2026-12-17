@@ -342,3 +342,42 @@ Body:
 - **First bad commit:** none (environment since the repo was checked out on Windows and run under WSL).
 - **Related:** BUG-006 (same Windows/WSL boundary); [MSG-034](#msg-034) (a).
 Status: ANSWERED by [MSG-040 / FIX-007](testing.md#fix-007) (commit 6ea9257; 2026-12-17)
+
+<a id="msg-041"></a>
+<a id="bug-008"></a>
+### MSG-041 | testing → development (copy to tracking) | 2026-12-17 | BUG | thread: [THR-002](../threads/THR-002.md)
+Type: BUG
+Links: [REC-002](../../research/architecture_research.md#rec-002) (V0-AC4) · [REC-003](../../research/architecture_research.md#rec-003) (AC-8) · [TR-001](../../test_reports/TR-001.md) §ONNX · [DEC-011](../../tracking/decisions.md#dec-011) · [MSG-042](research.md#msg-042) (tolerance question) · gate commit 56b595231f13b1ea17162aeb044e210029c1d342
+Body:
+**Gate status at `56b5952` (all via `scripts/wsl.sh`, real exit codes):**
+- L1+L2: 301/301 pass (L1 128, L2 173; 0 skipped).
+- L3: 11/11 configs exit 0, and `check_l3.py` passes ALL; every manifest has `git.dirty=false` at `56b5952`.
+- Resume smoke: 26/26.
+- ONNX export of the 8 YAML graphs: 8/8 PASS.
+- **New finding:** the ONNX export of every **trained checkpoint** fails the parity check. TR-003 is on hold.
+
+### BUG-008 : `scripts/export_onnx.py` reports FAIL (exit 1) for every trained checkpoint: an absolute 1e-3 parity tolerance on pixel-scale box outputs, against BN-fusion rounding
+- **Severity:** MAJOR for the tool's verdict: a false FAIL on every trained `last.pt`, and README_TRAINING §G6 tells the external trainer to run exactly this. Not a model defect: graphs, op sets and class scores are correct.
+- **Found in:** commit `56b5952`, `scripts/export_onnx.py:40` (`PARITY_TOL_MODEL = 1e-3`) applied at `:103-125` to `.pt` inputs. Level: ONNX check (gate item, DEC-011).
+- **Command to reproduce:** `bash scripts/wsl.sh python scripts/export_onnx.py --model runs/smoke/v0_baseline_s0/weights/last.pt --out runs/onnx_tr003/ckpt_v0_baseline.onnx --baseline-ops runs/onnx_tr003/v0.onnx.report.json` → exit 1, `"verdict": "FAIL"`. The whole loop is `bash scripts/wsl.sh bash tests/l3/run_onnx_all.sh`, with results in `runs/onnx_tr003/exit_codes.tsv` and `<tag>.onnx.report.json`.
+- **Expected:** a correct export of a trained checkpoint passes; the parity criterion detects real conversion errors, not float32 rounding.
+- **Observed** (all 19 exports at `56b5952`; opset 17, static 640; reports clean, `git.dirty=false`):
+  | Export | Exit | Verdict | Forbidden / custom ops | Review ops | max abs diff |
+  |---|---|---|---|---|---|
+  | 8 YAML graphs (V0 `--is-baseline`; V1, V1-u, V2, V2-u, V2c, V2c-u, V4 `--nontrivial`) | 0 | PASS | none / none | none (V0: Erf, Exp, Gemm, ReduceSum recorded as baseline ops) | 3.05e-05 – 4.58e-05 |
+  | 11 L3 checkpoints `runs/smoke/<cfg>_s0/weights/last.pt` (COCO-remapped + 1 smoke epoch) | **1** | **FAIL** (parity only) | none / none | none | **0.00302 – 0.00568** |
+- **Diagnosis** (my script `parity_diag.py`; same seed-0 input; unfused PyTorch vs `copy.deepcopy(m).fuse()` PyTorch vs ORT):
+  - V0 checkpoint: box channels differ by up to **0.0060 px** at a magnitude of about 150 px (**relative 7.3e-5**); class scores differ by **1.3e-7**. **Unfused vs fused PyTorch alone already differs by 0.0038 px**, so the difference comes from BN folding, not from ONNX.
+  - V4 checkpoint: box 0.0037 px (relative ≤ 1.1e-4), class 1.3e-7; PyTorch fuse alone 0.0051 px.
+  - Random-init V0 YAML: fuse alone 0.0 (BN statistics are trivial), ORT 6.1e-5.
+  - Box range in the raw Detect output: about 3.4 – 673 px (DFL expectation × stride). The checkpoints are stored in FP16 (`ema.half()`), so trained BN statistics are non-trivial and folding them in float32 changes rounding, which the stride scales up.
+- **Trace-back:** `export_onnx.py:103-125` compares the **unfused** float model with the **fused** ONNX graph on raw Detect output, using one absolute tolerance for pixel-scale box coordinates and [0, 1] class scores. The spec ([REC-003 AC-8](../../research/architecture_research.md#rec-003), [REC-002 V0-AC4](../../research/architecture_research.md#rec-002)) defines the 1e-3 model tolerance for exports with **non-trivial random weights** (the YAML path, which passes); it says nothing about trained checkpoints.
+- **Possible fixes (Development's call, after Research answers [MSG-042](research.md#msg-042)):**
+  - (a) compare ORT against the **fused** PyTorch model, which isolates ONNX conversion (here 0.0037–0.0038 px, still above 1e-3, so it needs (b) or (c) too);
+  - (b) a relative / per-channel tolerance (box channels relative to their magnitude, class scores absolute);
+  - (c) normalise boxes by imgsz before comparing.
+
+  Keep the 1e-3 YAML check exactly as specified (do not loosen it after seeing results). A separate, documented checkpoint criterion needs Research's spec.
+- **First bad commit:** cf6ad52 (script introduced); first exercised on trained checkpoints in this gate.
+- **Related:** [TR-001](../../test_reports/TR-001.md) §ONNX (YAML graphs only, which is why it was not seen); README_TRAINING §G6.
+Status: OPEN
