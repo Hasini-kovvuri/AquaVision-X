@@ -12,7 +12,8 @@ Hooks used (upstream engine/trainer.py and models/yolo/detect/train.py at 732899
     restored on resume (REC-005 L-5). Resuming with ``cabw.beta > 0`` and no side-car is
     refused with ``FileNotFoundError`` (Research MSG-018, D5).
   * callbacks: CABW epoch counter; per-epoch CSV logs of AVX ``lam`` values
-    (``avx_lambda_log.csv``) and CABW ``m_c``/``w_c`` (``cabw_log.csv``).
+    (``avx_lambda_log.csv``) and CABW ``m_c``/``w_c`` (``cabw_log.csv``), written on
+    ``on_train_epoch_end`` with one row per epoch index (FIX-005, see ``_cb_train_epoch_end``).
 
 Single GPU only: Ultralytics DDP re-launches a generated script that would drop the AVX
 options; train.py refuses multi-device runs.
@@ -70,7 +71,8 @@ class AVXDetectionTrainer(DetectionTrainer):
                 )
         disable_flash_attn()
         self.add_callback("on_train_epoch_start", _cb_epoch_start)
-        self.add_callback("on_fit_epoch_end", _cb_log_epoch)
+        # FIX-005 (BUG-005): not on_fit_epoch_end, which upstream fires a second time in final_eval
+        self.add_callback("on_train_epoch_end", _cb_train_epoch_end)
 
     # ---- model -------------------------------------------------------------------------
     def get_model(self, cfg=None, weights=None, verbose=True):
@@ -139,7 +141,48 @@ def _append_csv(path: Path, row: dict[str, Any]) -> None:
         w.writerow(row)
 
 
+def _drop_rows_from_epoch(path: Path, epoch: int) -> None:
+    """Remove rows with ``epoch >= epoch`` from a per-epoch CSV (header kept); no-op if none."""
+    if not path.exists():
+        return
+    with open(path, newline="", encoding="utf-8") as f:
+        reader = csv.DictReader(f)
+        fields = reader.fieldnames
+        rows = list(reader)
+    keep = [r for r in rows if int(r["epoch"]) < epoch]
+    if fields is None or len(keep) == len(rows):
+        return
+    with open(path, "w", newline="", encoding="utf-8") as f:
+        w = csv.DictWriter(f, fieldnames=fields)
+        w.writeheader()
+        w.writerows(keep)
+
+
+def _cb_train_epoch_end(trainer: AVXDetectionTrainer) -> None:
+    """Write the per-epoch AVX logs exactly once per epoch index (FIX-005 for BUG-005).
+
+    Hook choice: ``on_train_epoch_end`` fires once per epoch in the upstream ``_do_train`` loop,
+    after the epoch's last optimizer step, and is never fired by ``final_eval`` (which re-fires
+    ``on_fit_epoch_end`` after validating best.pt and caused the duplicate row). Nothing between
+    this hook and ``on_fit_epoch_end`` changes the training model's ``lam`` or the CABW state
+    (validation runs on the EMA copy with the stock criterion; save_model only copies), so the
+    logged values are the same end-of-epoch training-model values as before.
+
+    Resume: rows for ``trainer.epoch`` and later are dropped before writing. Normally there are
+    none (a resume starts at the checkpoint epoch + 1). They exist only if a previous attempt
+    logged an epoch but died before its checkpoint was saved; that epoch is re-trained and its
+    stale row is replaced, so every epoch keeps exactly one row and no completed epoch loses one.
+    """
+    if RANK not in {-1, 0}:
+        return
+    ep = int(trainer.epoch)
+    for name in ("avx_lambda_log.csv", "cabw_log.csv"):
+        _drop_rows_from_epoch(Path(trainer.save_dir) / name, ep)
+    _cb_log_epoch(trainer)
+
+
 def _cb_log_epoch(trainer: AVXDetectionTrainer) -> None:
+    """Append one row (current ``trainer.epoch``) to each applicable per-epoch CSV."""
     if RANK not in {-1, 0}:
         return
     model = de_parallel(trainer.model)
