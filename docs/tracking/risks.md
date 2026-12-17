@@ -10,7 +10,7 @@
 | [RISK-006](#risk-006) | Python not available on this PC | Closed | **RESOLVED 2026-12-17** — WSL2 Ubuntu (user) + uv Python 3.11.18 + `.venv-linux` (CPU torch 2.2.2); import check passed |
 | [RISK-007](#risk-007) | Two unread novelty leads could match option C | Medium | OPEN (2026-12-16) — would revert V1–V2 to option A |
 | [RISK-008](#risk-008) | AGPL-3.0 licence of the YOLOv13 code | Closed | **CLOSED 2026-12-17** — project licence AGPL-3.0 by user decision [DEC-010](decisions.md#dec-010) |
-| [RISK-009](#risk-009) | Frozen protocol rests on unconfirmed epochs/batch | Low | OPEN (2026-12-16) — orchestrator defaults 300 / 32 pending user confirmation |
+| [RISK-009](#risk-009) | Frozen protocol rests on unconfirmed epochs/batch | Low | OPEN (2026-12-16) — orchestrator defaults 300 / 32; **decision DEFERRED by [DEC-011](decisions.md#dec-011)** (2026-12-17) |
 | [RISK-010](#risk-010) | OneDrive syncing venv and dataset | Closed | **RESOLVED 2026-12-17** — repo moved out of OneDrive to `C:\Projects\Aquvision-X`; `.venv-linux` rebuilt there |
 | [RISK-011](#risk-011) | albumentations presence changes the augmentation recipe | Medium | OPEN (2026-12-17) — must be settled before V0 seed 0 |
 | [RISK-012](#risk-012) | Train/test near-duplicate leakage in the official RUOD split | Medium | OPEN (2026-12-17) — 887 / 4,200 test images have a train near-duplicate; reported as a limitation, split unchanged |
@@ -109,6 +109,7 @@ Opened 2026-12-16 (about 21:25 IST). The YOLOv13 code (`third_party/yolov13`, co
 Opened 2026-12-16. The targets are frozen ([FRZ-001](targets_vs_results.md#freeze-2026-12-16)). The training protocol uses orchestrator defaults of **300 epochs and batch 32**, pending user confirmation. TGT-V0's sanity band assumes at least 200 epochs. If the user or the trainer needs fewer than 100 epochs, Research must propose a revised band **before** V0 is trained, through a new DEC.
 - **Mitigation:** any change before training is a new DEC applied to **all** versions equally, with no per-version changes.
 - *Status: OPEN.*
+- *Status note 2026-12-17:* the epochs/batch decision is **DEFERRED** by user decision [DEC-011](decisions.md#dec-011) (all Kaggle work paused). The risk stays OPEN; the mitigation (any change is one DEC applied to all versions, settled before V0 training) is unchanged. Not a blocker for the current gate (model build & test).
 
 <a id="risk-010"></a>
 ### RISK-010 OneDrive syncing venv and dataset (Medium)
@@ -124,6 +125,7 @@ Opened 2026-12-17. The project folder is inside OneDrive. `.venv-linux/` (about 
 Opened 2026-12-17 ([MSG-019](../comms/inbox/tracking.md#msg-019-copy), [MSG-021](../comms/inbox/tracking.md#msg-021)). Ultralytics silently adds albumentations transforms when the package is installed. It is not installed in `.venv-linux`; the frozen protocol does not say whether it is excluded or pinned (2.0.4). If the external trainer's environment differs, V0–V4 recipes could differ from what was smoke-tested.
 - **Owner:** Research ruling (asked in MSG-019); a user DEC if the ruling changes the frozen recipe. Must be settled **before V0 seed 0**.
 - *Status: OPEN.*
+- *Status note 2026-12-17:* **not deferred** by [DEC-011](decisions.md#dec-011); still open (Research ruling pending). Not a gate item for "model build & test complete" (smoke tests run without albumentations); must still be settled before V0 seed 0.
 
 <a id="risk-012"></a>
 ### RISK-012 Train/test near-duplicate leakage in the official RUOD split (Medium)

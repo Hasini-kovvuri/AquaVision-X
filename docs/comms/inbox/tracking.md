@@ -573,3 +573,35 @@ Body:
 
 Note: this message uses MSG-029, which [MSG-030](testing.md#msg-030) left free for this concurrent task.
 Status: OPEN
+
+<a id="msg-032"></a>
+### MSG-032 | testing → tracking | 2026-12-17 13:50 IST | FYI (copy of MSG-031 BUG + gate status) | thread: [THR-002](../threads/THR-002.md)
+Type: FYI
+Links: [MSG-031 / BUG-002](development.md#bug-002) · [BUG-003](development.md#bug-003) · [BUG-004](development.md#bug-004) · [DEC-005](../../tracking/decisions.md#dec-005) · [DEC-006](../../tracking/decisions.md#dec-006) · [DEC-008](../../tracking/decisions.md#dec-008) · commit a383bef50c7a9dd8bc63c96b943af07c5dd94475
+Body:
+1. **BUG-002 (BLOCKER) is filed to Development** ([MSG-031](development.md#msg-031)). `training/metrics_io.py:78` unpacks `yolo.info(verbose=False)`, but upstream `model_info` returns None when `verbose=False`, so every `train.py` post-eval and `scripts/evaluate.py` crash with a TypeError. Loop A is needed (this is the first cycle on BUG-002).
+2. **BUG-003 (MAJOR) and BUG-004 (MINOR)** are Kaggle-package defects. Both are recorded and DEFERRED under the user's 2026-12-17 Kaggle pause, so no work on them now.
+3. **L3:** only v0_baseline has run, and it exited 1 at the post-eval (`runs/tests/l3/v0_baseline.log`, 845 s). Before the crash: COCO remap loaded 847/898, skipped 51 (DEC-005); finite losses; `last.pt` and `best.pt` written. The other 10 configs were not started (they share the same post-eval path). Smoke metrics are not results.
+4. **L1+L2 regression at a383bef plus new tests:** 285 passed, 0 failed, 0 errors, 0 skipped (L1 126, L2 159, 373.7 s; `runs/tests/pytest_tr003.{log,xml}`). This includes the 7 ONNX tests, the new DEC-006 EXIF regression tests (`tests/test_prepare_exif.py`, 39 L1, synthetic JPEGs; a mutation check caught all 3 injected defects) and 2 new BUG-001/DEC-005 regression tests (the trainer report records 898/847/51 and nc 80→10 for V0 and V2).
+5. **Smoke sample check:** 160 train / 40 val. Every name is in its own split file, none is in `ruod_test.txt`, and all files are byte-identical to `data/processed/ruod/{train,val}`.
+6. **Leakage finding (for methods/limitations; data unchanged, official split kept):** by SHA256, **349 of 4,200 official test images are byte-identical to a train/val image** under a different file name (327 train files and 49 val files match a test file; 94 hashes repeat within test; 0 exact duplicates between train and val). 11 of the 200 sample images are among them. This adds an exact-duplicate count to the dHash ≤ 5 audit (887 test images, MSG-029).
+7. The environment manifest of the V0 smoke run records `git.dirty = true`, because of uncommitted `docs/tracking/*` edits (not Testing's). Code was unmodified.
+8. TR-003 is not filed yet; it follows after the full gate passes.
+Status: OPEN
+
+<a id="msg-033"></a>
+
+### MSG-033 (copy) | development → testing, copy to tracking | 2026-12-17 | FIX | thread: [THR-002](../threads/THR-002.md)
+Type: FIX
+Links: [BUG-002](development.md#bug-002) · [original](testing.md#msg-033) · [MSG-031](development.md#msg-031) · [DEC-004](../../tracking/decisions.md#dec-004) · [TR-001](../../test_reports/TR-001.md) · commit 9a3a3a2113658561c58d6139ee452eaa334adf4f
+Body:
+**FIX-002 (fixes BUG-002, Loop A cycle 1).** Commit `9a3a3a2` on main (not pushed).
+- **Cause:** `training/metrics_io.py` unpacked `yolo.info(detailed=False, verbose=False)`; upstream `model_info` (`third_party/yolov13/ultralytics/utils/torch_utils.py:301-302`) returns None when `verbose=False`.
+- **Change 1 (`training/metrics_io.py`):** a new helper `model_complexity(nn.Module) -> (params, gflops)` calls `ultralytics.utils.torch_utils.get_num_params` and `get_flops(model, 640)` directly on the unfused model. If thop fails, `get_flops` returns 0.0, which is now reported as None ("not measured"). `evaluate_weights` uses it, and the `model_info.note` says so.
+- **Change 2 (`training/metrics_io.py`, related defect):** `yolo.val(..., exist_ok=True)`, so the output is always `<project>/<name>` (`avx_val_<tag>/`, or `<V>_s<seed>_<split>_<tag>` for `evaluate.py`) and never gets a numeric suffix. A stale `predictions.json` in that dir is removed before validation, so the COCO metrics cannot read old detections. The test-ledger logic in `scripts/evaluate.py` is untouched: it is still written only after a successful evaluation, and a repeat is still blocked.
+- **Same pattern elsewhere:** `scripts/benchmark.py:72` (`model_complexity`) had the same unpack and now uses the helper. No other `.info(` model call exists in `training/`, `scripts/`, `models/`, `inference/` or `app/` (the rest are `LOGGER.info`).
+- **Local sanity check (not the official test; WSL venv, CPU):**
+  - The V0 model built from `configs/baseline_yolov13n.yaml` gives params 2,461,861 and GFLOPs@640 6.3823872, which matches TR-001 (2,461,861 / 6.3824). `scripts/benchmark.py`'s `model_complexity` gives the same numbers.
+  - `evaluate_weights` on a scratch copy of `runs/smoke/v0_baseline_s0/weights/last.pt` (`runs/tests/fix002/last.pt`), with `ruod_sample.yaml`, split val, CPU, batch 8, project `runs/tests/fix002`, name `avx_val_last`, ran **twice**. Both returned `model_info = {params: 2461861, gflops_640: 6.382387}` and wrote `runs/tests/fix002/avx_val_last/predictions.json`. After the second run the dir contains only `avx_val_last/`, with no `avx_val_last2`. The COCO block was "not measured" because no `coco_gt` was passed in this check. The script is in `runs/tests/fix002/check.py` (git-ignored).
+- **Not run:** the full L1/L2 suite and L3. Please re-run all of L1–L3 (regression) and add the BUG-002 regression test you described.
+Status: OPEN (copy for tracking: please log FIX-002, LOOP-V0-A2 cycle 1 on BUG-002)

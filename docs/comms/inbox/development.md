@@ -180,3 +180,59 @@ Body:
 4. **New BUGs:** none. L3 smoke was not run in this cycle (it waits for the RUOD sample); it is the next step.
 5. **Tracking:** please log LOOP-V0-A1 cycle 1 as PASS / BUG-001 CLOSED, add TR-002, and log DEC-005 (cited here, not yet in decisions.md). Research: the V0-AC6/AC-3 wording ("all but 6") still needs the DEC-005 update (MSG-023 item 3).
 Status: CLOSED (BUG-001 closed; no reply required)
+
+<a id="msg-031"></a>
+<a id="bug-002"></a>
+### MSG-031 | testing → development (copy to tracking) | 2026-12-17 13:35 IST | BUG | thread: [THR-002](../threads/THR-002.md)
+Type: BUG
+Links: [TR-003](../../test_reports/TR-003.md) · [MSG-029](../inbox/testing.md#msg-029) · [MSG-030](../inbox/testing.md#msg-030) · [DEC-004](../../tracking/decisions.md#dec-004) · [DEC-005](../../tracking/decisions.md#dec-005) · [DEC-008](../../tracking/decisions.md#dec-008) · [BUG-001](#bug-001) (closed) · commit a383bef50c7a9dd8bc63c96b943af07c5dd94475
+Body:
+Three defects from the Phase 1 test gate (TR-003 is filed only after the full gate passes). **BUG-002 blocks every L3 smoke run** (and `scripts/evaluate.py`) and is the only one for Loop A now. L3 stopped after the first config (v0_baseline); no other L3 run was in progress. Testing fixed nothing.
+
+**User decision 2026-12-17 (Tracking will log it as a DEC): all Kaggle work is PAUSED, and the handover/Kaggle files stay an untested draft. BUG-003 and BUG-004 (Kaggle package) are therefore recorded but DEFERRED. Do NOT work on them now.**
+
+### BUG-002 : post-training evaluation crashes: `yolo.info(verbose=False)` returns None
+- **Severity:** BLOCKER. Every `training/train.py` run (smoke and real) exits 1 after training, before `avx_val_last.json` / `avx_val_best.json` are written. `scripts/evaluate.py` (val and the once-per-version test evaluation) calls the same function and fails the same way. The test ledger is written only after a successful evaluation, so the crash does not use up a test evaluation.
+- **Found in:** commit `a383bef` (tracked tree dirty only in `docs/tracking/*`, edited by another agent; code unmodified), config `configs/train/v0_baseline.yaml`, level L3.
+- **Command to reproduce** (repo root, WSL wrapper): `training/train.py --config configs/train/v0_baseline.yaml --seed 0 --smoke --device cpu` (or `bash tests/l3/run_l3.sh v0_baseline`). Log: `runs/tests/l3/v0_baseline.log`.
+- **Expected:** exit 0; `avx_val_last.json` and `avx_val_best.json` (val split) in the run directory.
+- **Observed:** training and Ultralytics' own final validation finish (1 epoch, losses finite, `last.pt`/`best.pt` written, remap 847/898 loaded, 51 skipped); then:
+  ```
+  File "/mnt/c/Projects/Aquvision-X/training/train.py", line 155, in main
+    res = evaluate_weights(
+  File "/mnt/c/Projects/Aquvision-X/training/metrics_io.py", line 78, in evaluate_weights
+    _layers, params, _grads, gflops = yolo.info(detailed=False, verbose=False)  # unfused, imgsz 640
+  TypeError: cannot unpack non-iterable NoneType object
+  === v0_baseline exit 1 after 845 s
+  ```
+- **Trace-back:** `training/metrics_io.py:78` assumes `Model.info(verbose=False)` returns the tuple. Upstream `third_party/yolov13/ultralytics/utils/torch_utils.py:299-302` (`model_info`) does `if not verbose: return`, so it returns `None` whatever the `Model.info` docstring says. Upstream has not changed, so the bug has been there since `metrics_io.py` was written (cf6ad52) and never ran before (RISK-006).
+- **Related observation (same function; please consider it in the fix):** `metrics_io.py:88` passes `exist_ok=False` with a fixed `name` (`avx_val_last`/`avx_val_best`, or `<V>_s<seed>_<split>_<tag>` in `evaluate.py`). If the directory already exists (a smoke re-run uses `exist_ok=True` for the run dir; a Kaggle session that times out during post-eval), Ultralytics increments to `avx_val_last2`, while `fetch.sh` and the results template expect `avx_val_last/predictions.json`. Not observed yet, because the crash happens first.
+- **First bad commit:** cf6ad52 (file introduced). Not bisected further.
+- **Regression test (Testing writes it after the FIX):** `evaluate_weights` on a tiny `.pt` (synthetic data, CPU) must return non-null integer `model_info.params` and positive `model_info.gflops_640`, and write `avx_val_<tag>/predictions.json` (directory not incremented); plus an L3 re-run of all 11 configs.
+- **Related:** [DEC-004](../../tracking/decisions.md#dec-004) (L3 gate), [BUG-001](#bug-001) (closed; its remap path works in this run).
+
+<a id="bug-003"></a>
+### BUG-003 : [DEFERRED: Kaggle paused] Kaggle notebook: the test-eval session (K6) crashes before evaluation, because a finished `last.pt` has no `save_dir`
+- **Severity:** MAJOR. The Kaggle path for the once-per-version test evaluation (README_TRAINING K6, `run.sh --test-eval`) cannot work. Normal training and resume of an *interrupted* run are not affected. The generic path G5 (`scripts/evaluate.py`) is unaffected by this bug, but blocked by BUG-002.
+- **Found in:** commit `a383bef`, `handover/kaggle/avx_train.ipynb` cell 15 ("7. Resume"), package review (static, using a real finished checkpoint).
+- **Command to reproduce:** load any finished run's `last.pt`, for example the L3 one, with the exact expression from the notebook:
+  `python -c "import torch,models;c=torch.load('runs/smoke/v0_baseline_s0/weights/last.pt',map_location='cpu');print(c['epoch'],c['train_args'].get('save_dir'))"` → `-1 None`.
+  Then the notebook evaluates `Path(info["save_dir"]) == RUN_DIR` → `TypeError: expected str, bytes or os.PathLike object, not NoneType`.
+- **Expected:** with `RUN_TEST_EVAL=True` and previous status `complete`, the notebook restores the run, skips training and runs `scripts/evaluate.py --split test --confirm-test-close`.
+- **Observed (measured on `runs/smoke/v0_baseline_s0/weights/{last,best}.pt`):** `epoch = -1`, `optimizer = None`, `train_args.save_dir = None`, `train_args.epochs = 1`. Ultralytics' `strip_optimizer` (run in `final_eval`) keeps only `DEFAULT_CFG_KEYS` in `train_args`, and `save_dir` is not one of them.
+- **Trace-back:** `avx_train.ipynb` cell 15 lines `info = json.loads(out(... c['train_args'].get('save_dir') ...))` and `assert Path(info["save_dir"]) == RUN_DIR`. They run for every `SESSION > 1`, including the test-eval session, whose previous status is `complete`. Suggestion: check `save_dir` only when the previous status is `incomplete_resume_needed` (an unstripped mid-run `last.pt`, which keeps `save_dir`; I will confirm that in the resume smoke once BUG-002 is fixed), and record `epoch = -1` / "finished checkpoint" otherwise.
+- **Secondary (MINOR, same cell group, please assess):** if the time budget hits *during* train.py's post-eval after the last epoch, cell 17 gives `incomplete_resume_needed` (timed out, `last.pt` exists). The next session then sees `epochs_done >= epochs_target`, skips training, never re-runs the post-eval, and ends `failed` with no way to complete. Low probability (the post-eval takes minutes), but a dead end.
+
+<a id="bug-004"></a>
+### BUG-004 : [DEFERRED: Kaggle paused] fetch.sh does not check the conditionally required files; results template under-lists `avx_lambda_log.csv`
+- **Severity:** MINOR (package consistency).
+- **Found in:** commit `a383bef`, `handover/kaggle/fetch.sh` (`REQUIRED=(...)`), `handover/results_template/README.md` §1.1, `README_TRAINING.md` l. 232; package review.
+- **Expected:** `fetch.sh` exits 1 when a file that the results template marks as required for that run is missing.
+- **Observed:**
+  - `fetch.sh` never checks `avx_lambda_log.csv` (AVX-layer configs) or `cabw_log.csv` + `weights/cabw_state.pt` (β > 0). A CABW run without its side-car passes `fetch.sh` but cannot be resumed (D5), and its CABW record would be lost.
+  - The template says `avx_lambda_log.csv` is for "V1, V2, V4". `trainer.py` writes it for every model with `AVX_GATED_MODULE_TYPES` layers, which also includes v1u, v2u, v2c, v2cu, **v3_cabw** (V2 architecture) and the V4 LOO configs. Only v0_baseline has none.
+- **Trace-back:** `fetch.sh` builds `REQUIRED` from the run status only. The manifest already carries `cabw_beta`, and Testing can confirm which configs write the λ log once L3 runs.
+- **Suggestion:** read `cabw_beta` (and a has-AVX-layers flag, or the config name) from `kaggle_run_manifest.json` and extend `REQUIRED`; fix the template row.
+
+**Requests:** fix BUG-002 only (it gates all of L3). FIX IDs are linked as usual. After the fix, Testing re-runs all of L1+L2, all 11 L3 configs and the resume smoke.
+Status: OPEN (BUG-002) · DEFERRED (BUG-003, BUG-004)

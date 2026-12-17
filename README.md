@@ -4,7 +4,7 @@
 
 AquaVision-X is an academic research project. It asks whether a few lightweight, degradation-aware modules improve the YOLOv13n detector on underwater images without making it much larger or slower. Each idea is tested as a separate version against the unmodified baseline, with matched control models and 3 seeds per configuration.
 
-> **Status (2026-12-17): Phase 1. The code, tests and training handover package are ready. No model has been trained yet, so this repository contains no accuracy results.** Training runs on Kaggle GPUs by an external trainer ([README_TRAINING.md](README_TRAINING.md)). Any figure from a published paper is "reported by" that paper and is not an AquaVision-X result.
+> **Status (2026-12-17): model build and testing.** The code and its CPU test suite (unit, graph, 1-epoch smoke and ONNX-export tests) are the current focus; see [docs/test_reports/](docs/test_reports/). **No model has been trained yet, so this repository contains no accuracy results.** The GPU training handover (Kaggle notebook and scripts) is an **untested draft** and Kaggle work is paused ([DEC-011](docs/tracking/decisions.md#dec-011)). Any figure from a published paper is "reported by" that paper and is not an AquaVision-X result.
 
 ## Versions
 
@@ -29,7 +29,7 @@ The research basis, the overlap analysis against prior work, and the frozen perf
 | `training/` | `train.py` entry point, trainer subclass (remapped init, CABW), losses, run manifests |
 | `scripts/` | RUOD download and preparation, smoke-sample builder, evaluation, ONNX export with op policy, CPU benchmark |
 | `tests/` | pytest suite: L1 unit tests and L2 graph tests (CPU, synthetic data) |
-| `handover/` | Training handover package: Kaggle notebook and run/status/fetch scripts (`kaggle/`), results template, guide PDFs ([handover/README.md](handover/README.md)) |
+| `handover/` | Training handover package (draft, untested): Kaggle notebook and run/status/fetch scripts (`kaggle/`), results template, guide PDFs ([handover/README.md](handover/README.md)) |
 | `third_party/yolov13` | Upstream YOLOv13 as a git submodule pinned at `7328994`, **unmodified** |
 | `docs/` | Architecture notes, research, test reports, decision and experiment tracking, paper-ready records, agent message log |
 | `PROJECT_DIRECTION.md` | The authoritative project specification |
@@ -71,7 +71,7 @@ Test reports are in [docs/test_reports/](docs/test_reports/).
 
 ## Training
 
-Full training needs a GPU and is not run in this repository. The complete recipe is in **[README_TRAINING.md](README_TRAINING.md)**. It covers environment pins, RUOD preparation with the frozen split, the Kaggle notebook and scripts, the run plan with version gating, resuming across sessions, and what to return in the results template.
+Full training needs a GPU and is not run in this repository. The recipe is in **[README_TRAINING.md](README_TRAINING.md)**; its Kaggle path is an untested draft, and epochs/batch size, Kaggle accounts and the Kaggle RUOD dataset are still to be decided. It covers environment pins, RUOD preparation with the frozen split, the Kaggle notebook and scripts, the run plan with version gating, resuming across sessions, and what to return in the results template.
 
 ## Licence
 

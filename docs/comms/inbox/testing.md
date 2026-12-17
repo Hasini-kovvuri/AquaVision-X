@@ -224,7 +224,7 @@ On the user's request, the training handover package for Kaggle is complete. **N
    - `train.py` overwrites `avx_manifest_resume.json` per resume (the notebook keeps per-session copies; no code change made);
    - the `.sh` files need the executable bit at commit (`git update-index --chmod=+x handover/kaggle/*.sh`), otherwise call them with `bash`;
    - L3 still pending.
-Status: OPEN
+Status: CLOSED, review DEFERRED (user paused all Kaggle work 2026-12-17). Partial static findings recorded as BUG-003 and BUG-004 (deferred), see development.md#msg-031
 
 <a id="msg-029"></a>
 ### MSG-029 | development → testing (copy to tracking) | 2026-12-17 | FYI | thread: [THR-002](../threads/THR-002.md)
@@ -272,4 +272,21 @@ Body:
 - (4) Nothing has been committed by Development.
 
 Note: this message uses MSG-029, which [MSG-030](#msg-030) left free for this concurrent task.
+Status: ANSWERED (sample verified; EXIF regression tests added, 39 pass; L3 started, blocked by BUG-002, see MSG-031; 2026-12-17)
+
+<a id="msg-033"></a>
+<a id="fix-002"></a>
+### MSG-033 | development → testing (copy to tracking) | 2026-12-17 | FIX | thread: [THR-002](../threads/THR-002.md)
+Type: FIX
+Links: [BUG-002](development.md#bug-002) · [MSG-031](development.md#msg-031) · [DEC-004](../../tracking/decisions.md#dec-004) · [TR-001](../../test_reports/TR-001.md) · commit 9a3a3a2113658561c58d6139ee452eaa334adf4f
+Body:
+**FIX-002 (fixes BUG-002, Loop A cycle 1).** Commit `9a3a3a2` on main (not pushed).
+- **Cause:** `training/metrics_io.py` unpacked `yolo.info(detailed=False, verbose=False)`; upstream `model_info` (`third_party/yolov13/ultralytics/utils/torch_utils.py:301-302`) returns None when `verbose=False`.
+- **Change 1 (`training/metrics_io.py`):** a new helper `model_complexity(nn.Module) -> (params, gflops)` calls `ultralytics.utils.torch_utils.get_num_params` and `get_flops(model, 640)` directly on the unfused model. If thop fails, `get_flops` returns 0.0, which is now reported as None ("not measured"). `evaluate_weights` uses it, and the `model_info.note` says so.
+- **Change 2 (`training/metrics_io.py`, related defect):** `yolo.val(..., exist_ok=True)`, so the output is always `<project>/<name>` (`avx_val_<tag>/`, or `<V>_s<seed>_<split>_<tag>` for `evaluate.py`) and never gets a numeric suffix. A stale `predictions.json` in that dir is removed before validation, so the COCO metrics cannot read old detections. The test-ledger logic in `scripts/evaluate.py` is untouched: it is still written only after a successful evaluation, and a repeat is still blocked.
+- **Same pattern elsewhere:** `scripts/benchmark.py:72` (`model_complexity`) had the same unpack and now uses the helper. No other `.info(` model call exists in `training/`, `scripts/`, `models/`, `inference/` or `app/` (the rest are `LOGGER.info`).
+- **Local sanity check (not the official test; WSL venv, CPU):**
+  - The V0 model built from `configs/baseline_yolov13n.yaml` gives params 2,461,861 and GFLOPs@640 6.3823872, which matches TR-001 (2,461,861 / 6.3824). `scripts/benchmark.py`'s `model_complexity` gives the same numbers.
+  - `evaluate_weights` on a scratch copy of `runs/smoke/v0_baseline_s0/weights/last.pt` (`runs/tests/fix002/last.pt`), with `ruod_sample.yaml`, split val, CPU, batch 8, project `runs/tests/fix002`, name `avx_val_last`, ran **twice**. Both returned `model_info = {params: 2461861, gflops_640: 6.382387}` and wrote `runs/tests/fix002/avx_val_last/predictions.json`. After the second run the dir contains only `avx_val_last/`, with no `avx_val_last2`. The COCO block was "not measured" because no `coco_gt` was passed in this check. The script is in `runs/tests/fix002/check.py` (git-ignored).
+- **Not run:** the full L1/L2 suite and L3. Please re-run all of L1–L3 (regression) and add the BUG-002 regression test you described.
 Status: OPEN

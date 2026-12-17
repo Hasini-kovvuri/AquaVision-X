@@ -41,8 +41,10 @@ Note: the THR-001 date (2026-12-17) is later than the system date used for THR-0
 | [MSG-026](../comms/inbox/testing.md#msg-026) | development → testing | 2026-12-17 | FIX | [THR-002](../comms/threads/THR-002.md) | FIX-001 for BUG-001 (DEC-005) | [yes](../comms/inbox/tracking.md) | ANSWERED (MSG-028) |
 | [MSG-027](../comms/inbox/tracking.md#msg-027) | research → tracking | 2026-12-17 | FYI | [THR-002](../comms/threads/THR-002.md) | RESEARCH_SUMMARY for the guide; Δ-unit question | n/a | CLOSED (logged ACT-073; Δ-unit question carried in status) |
 | [MSG-028](../comms/inbox/development.md#msg-028) | testing → development | 2026-12-17 | RESPONSE | [THR-002](../comms/threads/THR-002.md) | LOOP-V0-A1 PASS; BUG-001 CLOSED; TR-002 | [yes](../comms/inbox/tracking.md#msg-028) | CLOSED (logged ACT-071, loops.md) |
+| [MSG-029](../comms/inbox/testing.md#msg-029) | development → testing | 2026-12-17 | FYI / REQUEST | [THR-002](../comms/threads/THR-002.md) | DEC-006 implemented; prepare_ruod re-run; 200-image L3 sample; asks for EXIF regression test + L3 | [yes](../comms/inbox/tracking.md#msg-029) | OPEN (Testing running, TR-003 pending; logged ACT-078) |
+| [MSG-030](../comms/inbox/testing.md#msg-030) | development → testing | 2026-12-17 12:25 IST | REQUEST / FYI | [THR-004](../comms/threads/THR-004.md) | Handover package complete; review a–f requested | [yes](../comms/inbox/tracking.md) | OPEN (Testing review in TR-003; logged ACT-079) |
 
-**Next free IDs:** MSG-029, THR-005 (updated 2026-12-17) (check the inboxes first: other agents may have issued IDs in parallel).
+**Next free IDs:** MSG-031, THR-005 (updated 2026-12-17 13:30) (check the inboxes first: other agents may have issued IDs in parallel).
 
 Locations: [broadcast](../comms/broadcast.md) · inboxes: [research](../comms/inbox/research.md), [development](../comms/inbox/development.md), [testing](../comms/inbox/testing.md), [tracking](../comms/inbox/tracking.md) · [threads](../comms/threads/README.md)
 

@@ -137,3 +137,28 @@ def test_trainer_get_model_coco_remap_nc10(tmp_path, synth_data):
     model = tr.get_model(cfg=str(MODEL_CONFIGS["V2"]), weights=None, verbose=False)
     assert (tr.save_dir / "avx_remap_report.json").exists()
     _assert_v2_wiring(model)
+
+
+@pytest.mark.skipif(not COCO_WEIGHTS.exists(), reason="weights/yolov13n.pt missing")
+@pytest.mark.parametrize("name", ["V0", "V2"])
+def test_trainer_get_model_writes_remap_counts(tmp_path, synth_data, name):
+    """BUG-001 / DEC-005 regression (TR-003): the trainer's report carries the loaded/skipped counts and keys.
+
+    Expected values come from DEC-005 (847 loaded / 51 skipped of 898, COCO nc=80 -> nc=10) and must match
+    the model actually returned (the skipped tensors are exactly the report's key list).
+    """
+    import json
+
+    tr = _trainer(tmp_path, f"coco_counts_{name}", synth_data, beta=0.0, pretrained=COCO_WEIGHTS)
+    model = tr.get_model(cfg=str(MODEL_CONFIGS[name]), weights=None, verbose=False)
+    rep = json.loads((tr.save_dir / "avx_remap_report.json").read_text(encoding="utf-8"))
+    assert (rep["source_tensors"], rep["loaded_tensors"], rep["skipped_tensors"]) == (898, 847, 51)
+    assert rep["transferred_tensors"] == rep["loaded_tensors"]
+    assert (rep["source_nc"], rep["target_nc"]) == (80, 10)
+    assert len(rep["skipped_nc_dependent"]) == len(set(rep["skipped_nc_dependent"])) == 51
+    sd = model.state_dict()
+    assert all(k in sd for k in rep["skipped_nc_dependent"])
+    if name == "V0":
+        assert rep["avx_layers_left_at_init"] == {}  # V0 has no AVX layers
+    else:
+        assert rep["avx_layers_left_at_init"]  # V2's new layers have no COCO source and stay at init

@@ -124,7 +124,10 @@ User decisions only. Issued and recorded by Tracking. A decision changes only th
 | User's words | "Current goal = Phase 1 complete: all code, tests and the training handover ready on GitHub." |
 | Decision — Phase 1 definition | Phase 1 is complete only when **all** hold, each with linked evidence: (1) L1–L3 pass for every version (no open BUG); (2) the ONNX export check passes for every version; (3) TGT-V0…V4 frozen ([FRZ-001](targets_vs_results.md#freeze-2026-12-16)) — together (1)–(3) are "handover-ready" per CLAUDE.md §5; (4) the handover package is complete in `handover/` plus `README_TRAINING.md` (Kaggle notebook, run/status/fetch scripts, results template, training-plan table); (5) the root `README.md` is cleaned; (6) RESEARCH_SUMMARY and the guide PDFs are updated with the latest decisions and test status; (7) everything is committed and pushed, and GitHub matches local. |
 | Consequences | Tracking will not mark Phase 1 complete without evidence for each item; the Phase 1 completion report is written last. Phase 2 (external training, L4, Loop B, test evaluation) follows [DEC-004](#dec-004). |
-| Status | ACTIVE (Phase 1 in progress) |
+| Status | ACTIVE (Phase 1 in progress) → **AMENDED by [DEC-011](#dec-011) 2026-12-17** (see note below) |
+
+<a id="dec-008-amendment"></a>
+**Amendment note (2026-12-17, per [DEC-011](#dec-011); the original definition above is kept unchanged as history).** The current gate is **"model build & test complete"**, which consists of: DEC-008 items **(1)–(3)** — L1–L3 pass for every version and every training config (11 configs, 1-epoch CPU smoke) with no open BUG, the resume test passes, the ONNX export check passes for every version, TGT-V0…V4 frozen — **plus (7)** everything committed and pushed with GitHub matching local. Item **(4)** (handover package) is kept as-is as an **UNTESTED DRAFT** and is not a gate item; all Kaggle-related work is paused/deferred. Items **(5)** (root README) and **(6)** (RESEARCH_SUMMARY / guide PDFs refresh) are **not gate items now**; the orchestrator keeps the root README wording accurate. The "Phase 1 complete" label in the original wording is not claimed by passing this gate.
 
 <a id="dec-009"></a>
 ### DEC-009 — Tracking keeps paper-ready records and drafts the paper at the end
@@ -152,6 +155,22 @@ User decisions only. Issued and recorded by Tracking. A decision changes only th
 | Consequences | Root README states AGPL-3.0 (Development). A `LICENSE` file exists at the repo root (presence checked by Tracking 2026-12-17; content not reviewed). |
 | Status | ACTIVE |
 
+<a id="dec-011"></a>
+### DEC-011 — Pause all Kaggle work; focus on building and testing the model ("model build & test complete" gate)
+
+| Field | Value |
+|---|---|
+| Date | 2026-12-17 (logged by Tracking 2026-12-17) |
+| Decided by | User |
+| Source | User instruction in chat (relayed by the orchestrator) |
+| User's words | "PAUSE all Kaggle work. Keep the Kaggle package files as they are (draft, untested), and don't create Kaggle datasets, push kernels or use any Kaggle API. Decisions about epochs/batch, Kaggle accounts and the RUOD Kaggle dataset are DEFERRED. FOCUS: building and testing the model. 1. Testing files BUG-002 → Loop A with Development until fixed, plus a regression test. 2. Finish the L3 gate: 1-epoch CPU smoke runs for all 11 configs, the resume test, ONNX checks, and a full regression run (L1+L2+L3). 3. Any further defects → Loop A until every test passes. 4. Commit and push after the gate passes; verify GitHub matches local. 5. Tracking: write the 'model build & test complete' report, listing what is tested, what remains untested (anything needing a GPU), and the deferred decisions." |
+| Decision | (a) **Kaggle work PAUSED**: no Kaggle dataset creation, no kernel push, no Kaggle API use by any agent. The files in `handover/kaggle/`, `handover/results_template/` and `README_TRAINING.md` (commit `a8a967e`) stay **as they are, labelled draft / untested**. (b) **DEFERRED decisions:** epochs/batch ([RISK-009](risks.md#risk-009)); Kaggle team accounts (names, N, split); creation of the private RUOD Kaggle dataset (who, from which archive). (c) **Current gate = "model build & test complete"**: BUG-002 fixed through Loop A with a regression test; L3 1-epoch CPU smoke for all 11 training configs; resume test; ONNX checks; full L1+L2+L3 regression; any further defect through Loop A until every test passes; then commit, push and verify GitHub == local. (d) Tracking writes the "model build & test complete" report (tested / untested incl. everything needing a GPU / deferred decisions). |
+| Options considered | Not recorded as alternatives by the user. Implied alternative: continue DEC-008 as written (handover package review, Kaggle facts verification, README/RESEARCH_SUMMARY refresh as gate items) — not taken. |
+| Amends | [DEC-008](#dec-008) Phase 1 definition — see the [amendment note](#dec-008-amendment) (history kept). Does **not** change [DEC-004](#dec-004) (no full training here; L4/Loop B/test evaluation deferred to an external GPU trainer), the frozen targets ([FRZ-001](targets_vs_results.md#freeze-2026-12-16)) or the Loop A cap (5 cycles per bug). |
+| Not deferred (still open) | albumentations exclude/pin ([RISK-011](risks.md#risk-011), Research ruling pending); Δ-target unit question ([MSG-027](../comms/inbox/tracking.md#msg-027)). |
+| Consequences | The gate can pass without the handover package being reviewed; the package must not be described as tested or ready. Kaggle-specific claims stay "VERIFY / unverified". Hardware for full training becomes "deferred" in [methods_log.md](../paper/methods_log.md). Testing's package review (MSG-030 a–f) is no longer required for the gate. Known blocker at logging time: BUG-002 (v0_baseline L3 smoke, `training/metrics_io.py:78`, see [status.md](status.md#blocked)). |
+| Status | ACTIVE |
+
 <a id="applications"></a>
 ## Applications of standing rules (not new decisions)
 
@@ -164,7 +183,7 @@ These are records of the orchestrator applying an existing DEC's rule. They are 
 | 2026-12-16 | [DEC-004](#dec-004) ("freeze the targets before handover"); [DEC-003](#dec-003) | TGT-V0…TGT-V4 frozen; SHA256 recorded | [APR-009](approvals.md#apr-009), [FRZ-001](targets_vs_results.md#freeze-2026-12-16) |
 | 2026-12-16 | [DEC-004](#dec-004) (forbids only full training here) | Inference-only ONNX export and CPU benchmarking on this PC allowed | [APR-010](approvals.md#apr-010) |
 
-Still open for the user (not decided by any DEC): epochs and batch (orchestrator defaults 300 / 32), Python on this PC ([RISK-006](risks.md#risk-006)), AGPL-3.0 objection, if any ([RISK-008](risks.md#risk-008)), and institutional access to the two unread leads ([RISK-007](risks.md#risk-007)).
+Still open for the user (not decided by any DEC), updated 2026-12-17: **deferred by [DEC-011](#dec-011)**: epochs and batch (orchestrator defaults 300 / 32, [RISK-009](risks.md#risk-009)), Kaggle team accounts, creation of the private RUOD Kaggle dataset. **Open, not deferred:** albumentations exclude/pin ([RISK-011](risks.md#risk-011)), Δ-target unit ([MSG-027](../comms/inbox/tracking.md#msg-027)), institutional access to the two unread leads ([RISK-007](risks.md#risk-007)), optional RISK-012 secondary analysis. (Earlier items RISK-006 and RISK-008 are closed.)
 
 ## Links
 
@@ -172,4 +191,5 @@ Still open for the user (not decided by any DEC): epochs and batch (orchestrator
 - Used by (DEC-004): [PROJECT_DIRECTION.md](../../PROJECT_DIRECTION.md), [CLAUDE.md](../../CLAUDE.md), [risks.md](risks.md#risk-003), [loops.md](loops.md), [status.md](status.md), [MSG-005](../comms/broadcast.md#msg-005), [THR-004](../comms/threads/THR-004.md), [RPT-002](reports/RPT-002.md)
 - Depends on (DEC-005, DEC-006): user instructions in chat 2026-12-17; [MSG-022](../comms/inbox/development.md#msg-022)…[MSG-028](../comms/inbox/tracking.md#msg-028); [TR-002](../test_reports/TR-002.md); `runs/prepare_ruod_2026-12-17.log`; [architecture.md §8, §11](../architecture.md)
 - Used by (DEC-005, DEC-006): [loops.md](loops.md#loop-v0-a1), [traceability.md](traceability.md), [experiments.md](experiments.md#data-ruod-split), [experiment_registry.csv](experiment_registry.csv), [status.md](status.md), [activity_log.md](activity_log.md)
+- Depends on (DEC-011): user instruction in chat 2026-12-17; `runs/tests/l3/v0_baseline.log`, `runs/tests/l3/exit_codes.tsv` (BUG-002 context). Used by (DEC-011): [status.md](status.md), [risks.md](risks.md#risk-009), [loops.md](loops.md), [traceability.md](traceability.md), [activity_log.md](activity_log.md), [methods_log.md](../paper/methods_log.md), [CLAUDE.md §5](../../CLAUDE.md), [PROJECT_DIRECTION.md §1](../../PROJECT_DIRECTION.md)
 - Used by: [CLAUDE.md](../../CLAUDE.md), [risks.md](risks.md), [approvals.md](approvals.md), [status.md](status.md), [activity_log.md](activity_log.md), [traceability.md](traceability.md), [tech_inventory.md](tech_inventory.md), [MSG-001](../comms/broadcast.md#msg-001), [THR-001](../comms/threads/THR-001.md), [MSG-004](../comms/broadcast.md#msg-004), [THR-003](../comms/threads/THR-003.md), [RPT-001](reports/RPT-001.md)

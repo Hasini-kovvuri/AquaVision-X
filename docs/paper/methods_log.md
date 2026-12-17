@@ -20,7 +20,7 @@ The exact experimental setup as known now. "Pending" items must be fixed before 
 |---|---|---|
 | Input size | 640 (L3 smoke: 320, 1 epoch, ≤ 200 images) | [frozen protocol](../tracking/targets_vs_results.md#frozen-protocol) |
 | Seeds | 0, 1, 2 (mean ± std) | [frozen protocol](../tracking/targets_vs_results.md#frozen-protocol) |
-| Epochs / batch | 300 / 32 — **orchestrator defaults, pending user confirmation** | [RISK-009](../tracking/risks.md#risk-009) |
+| Epochs / batch | 300 / 32 — **orchestrator defaults; decision DEFERRED by [DEC-011](../tracking/decisions.md#dec-011)** (not fixed; must be one DEC for all versions before V0 training) | [RISK-009](../tracking/risks.md#risk-009) |
 | Optimizer / schedule | repo default (SGD; lr0 0.01; close_mosaic 10; AMP; deterministic) — as registered | [experiment_registry.csv](../tracking/experiment_registry.csv) |
 | Checkpoint compared | `last.pt` | [frozen protocol](../tracking/targets_vs_results.md#frozen-protocol) |
 | Initialisation | COCO `yolov13n.pt` (SHA256 `66530350…d6b7`); nc = 10 → 847/898 tensors loaded, 51 nc-dependent Detect cv3 tensors at random init | [DEC-005](../tracking/decisions.md#dec-005), [TR-002](../test_reports/TR-002.md) |
@@ -33,7 +33,7 @@ The exact experimental setup as known now. "Pending" items must be fixed before 
 | Use | Hardware | Evidence |
 |---|---|---|
 | Development, L1–L3 CPU smoke, ONNX export, CPU latency | AMD Ryzen 5 7520U (4C/8T), ~16 GB RAM, no NVIDIA GPU; WSL2 Ubuntu 26.04.1 | [tech_inventory.md](../tracking/tech_inventory.md) |
-| Full training, test evaluation | External GPU trainer — **planned: Kaggle T4** (per the user's handover plan); actual hardware to be captured in the returned results template | [DEC-004](../tracking/decisions.md#dec-004); not yet verified |
+| Full training, test evaluation | **Deferred** ([DEC-011](../tracking/decisions.md#dec-011), 2026-12-17: all Kaggle work paused; Kaggle accounts and the RUOD Kaggle dataset are deferred decisions). Earlier plan: external GPU trainer on Kaggle T4 (handover package `a8a967e`, untested draft). Actual hardware: not yet known; to be captured in the returned results template | [DEC-004](../tracking/decisions.md#dec-004), [DEC-011](../tracking/decisions.md#dec-011) |
 
 ## Software (this PC)
 | Item | Version | Evidence |
@@ -45,5 +45,5 @@ The exact experimental setup as known now. "Pending" items must be fixed before 
 | ONNX | opset 17, static 640, parity ≤ 1e-3 | [TR-001](../test_reports/TR-001.md) |
 
 ## Links
-- Depends on: [tech_inventory.md](../tracking/tech_inventory.md), [experiments.md](../tracking/experiments.md), [targets_vs_results.md](../tracking/targets_vs_results.md), [decisions.md](../tracking/decisions.md), [risks.md](../tracking/risks.md), [TR-001](../test_reports/TR-001.md), [TR-002](../test_reports/TR-002.md)
+- Depends on: [DEC-011](../tracking/decisions.md#dec-011), [tech_inventory.md](../tracking/tech_inventory.md), [experiments.md](../tracking/experiments.md), [targets_vs_results.md](../tracking/targets_vs_results.md), [decisions.md](../tracking/decisions.md), [risks.md](../tracking/risks.md), [TR-001](../test_reports/TR-001.md), [TR-002](../test_reports/TR-002.md)
 - Used by: [paper_ledger.md](paper_ledger.md#experimental-setup), [figures_tables.md](figures_tables.md) (TAB-1, TAB-2), the future `draft.md`
