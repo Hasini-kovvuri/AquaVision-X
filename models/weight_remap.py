@@ -16,10 +16,24 @@ Ultralytics parser):
 Checks (all must hold, else ``RemapError``):
   * every source layer index is mapped, and the mapped target layer has the same type name;
   * every source tensor lands on an existing target key with the same shape, except the
-    nc-dependent Detect classification outputs (``cv3.<i>.2.*``; COCO nc = 80 vs RUOD 10);
+    nc-dependent tensors of the Detect classification branch (DEC-005, fixes BUG-001; see below);
   * every target layer that is not an image of the map is an AVX module (so no stock layer
-    is left at random init);
+    is left at random init), and every target tensor in a mapped layer is filled, except the
+    skipped nc-dependent keys;
   * after ``load_state_dict`` every transferred tensor is bit-identical in the target.
+
+nc-dependent skip (DEC-005, FIX-001 for BUG-001). Upstream ``Detect`` (head.py:42) sets the cls-branch
+width ``c3 = max(ch[0], min(nc, 100))``: 80 for COCO (nc = 80) but 64 for RUOD (nc = 10). So
+``cv3.<i>.0.1.*`` (Conv x->c3), ``cv3.<i>.1.*`` (DWConv c3 + Conv c3->c3) and ``cv3.<i>.2.*``
+(Conv2d c3->nc) change shape with nc; only ``cv3.<i>.0.0.*`` (DWConv on ch[i]) does not.
+A source tensor is skipped (left at the target's fresh init) only if ALL hold:
+  * its shape differs from the target's;
+  * it is in the target ``Detect`` layer and matches ``_NC_DEPENDENT_RE`` (the keys above);
+  * source and target ``Detect.nc`` differ.
+Everything with a matching shape is loaded, including shape-matching tensors inside the cv3
+branch (e.g. ``cv3.<i>.0.0.*`` and the scalar BN ``num_batches_tracked``). With equal nc (V0 -> V1,
+V1 -> V2, or nc = 80) no skip is allowed and every tensor must transfer. Loaded and skipped
+counts and the skipped keys are logged to the console and returned in the report.
 
 Status: written, not executed (RISK-006).
 
@@ -43,7 +57,9 @@ import models  # noqa: F401  (registers AVX modules)
 from models.modules import AVX_MODULE_TYPES
 
 _KEY_RE = re.compile(r"^model\.(\d+)\.(.+)$")
-_NC_DEPENDENT_RE = re.compile(r"^cv3\.\d+\.2\.(weight|bias)$")  # Detect cls output conv
+# Detect cls-branch tensors whose shape depends on nc through c3 (head.py:42) or nc itself:
+# cv3.<i>.0.1.* (Conv x->c3), cv3.<i>.1.* (DWConv c3, Conv c3->c3), cv3.<i>.2.* (Conv2d c3->nc).
+_NC_DEPENDENT_RE = re.compile(r"^cv3\.\d+\.(0\.1|1|2)\.")
 
 
 class RemapError(RuntimeError):
@@ -93,11 +109,18 @@ def _layer_type(model: nn.Module, i: int) -> str:
     return type(model.model[i]).__name__
 
 
+def _detect_nc(model: nn.Module) -> int | None:
+    """``nc`` of the model's last layer if it is a Detect head, else None."""
+    head = model.model[-1]
+    return int(head.nc) if type(head).__name__ == "Detect" and hasattr(head, "nc") else None
+
+
 def load_remapped(
     dst: nn.Module,
     src: str | Path | nn.Module,
     source_layout: str | None = None,
     index_map: dict[int, int] | None = None,
+    verbose: bool = True,
 ) -> dict[str, Any]:
     """Transfer all source tensors into ``dst`` via the index map. Returns a report dict.
 
@@ -106,6 +129,7 @@ def load_remapped(
         src: path to a ``.pt`` checkpoint or a source ``DetectionModel``.
         source_layout: key into ``dst.yaml['avx_remap']`` (ignored if ``index_map`` given).
         index_map: explicit ``{old: new}`` map.
+        verbose: log the loaded/skipped summary (and the skipped keys) to the console.
     """
     if index_map is None:
         if source_layout is None:
@@ -115,6 +139,8 @@ def load_remapped(
     src_sd = src_model.float().state_dict()
     dst_sd = dst.state_dict()
     n_src_layers, n_dst_layers = len(src_model.model), len(dst.model)
+    src_nc, dst_nc = _detect_nc(src_model), _detect_nc(dst)
+    nc_differs = src_nc is not None and dst_nc is not None and src_nc != dst_nc
 
     errors: list[str] = []
     # 1) layer coverage and type correspondence
@@ -151,10 +177,18 @@ def load_remapped(
             errors.append(f"{key} -> {new_key}: target key missing")
             continue
         if dst_sd[new_key].shape != val.shape:
-            if _NC_DEPENDENT_RE.match(rest) and _layer_type(dst, index_map[old]) == "Detect":
+            if (
+                nc_differs
+                and _NC_DEPENDENT_RE.match(rest)
+                and _layer_type(dst, index_map[old]) == "Detect"
+                and index_map[old] == n_dst_layers - 1
+            ):
                 skipped_nc.append(new_key)
                 continue
-            errors.append(f"{key} -> {new_key}: shape {tuple(val.shape)} vs {tuple(dst_sd[new_key].shape)}")
+            errors.append(
+                f"{key} -> {new_key}: shape {tuple(val.shape)} vs {tuple(dst_sd[new_key].shape)}"
+                f" (source nc={src_nc}, target nc={dst_nc})"
+            )
             continue
         new_sd[new_key] = val
 
@@ -181,11 +215,24 @@ def load_remapped(
         raise RemapError(f"{len(not_identical)} tensors not bit-identical after load, e.g. {not_identical[:5]}")
 
     avx_layers = sorted(set(range(n_dst_layers)) - image)
+    if verbose:
+        from ultralytics.utils import LOGGER
+
+        LOGGER.info(
+            f"AVX remap: loaded {len(new_sd)}/{len(src_sd)} source tensors, skipped {len(skipped_nc)} "
+            f"nc-dependent Detect cls-branch tensors (source nc={src_nc}, target nc={dst_nc}; left at fresh init)"
+        )
+        if skipped_nc:
+            LOGGER.info("AVX remap: skipped keys: " + ", ".join(skipped_nc))
     return {
         "source_layers": n_src_layers,
         "target_layers": n_dst_layers,
+        "source_nc": src_nc,
+        "target_nc": dst_nc,
         "source_tensors": len(src_sd),
         "transferred_tensors": len(new_sd),
+        "loaded_tensors": len(new_sd),
+        "skipped_tensors": len(skipped_nc),
         "skipped_nc_dependent": skipped_nc,
         "target_tensors": len(dst_sd),
         "target_tensors_left_at_init": len(missing),

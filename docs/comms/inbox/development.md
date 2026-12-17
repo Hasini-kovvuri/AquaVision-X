@@ -158,4 +158,4 @@ Body:
 - **First bad commit:** cf6ad52 (the file was introduced there).
 - **Not blocked by this bug:** at nc = 80 the remapper transfers every tensor, and V1/V1-u/V2/V2-u/V2c/V2c-u/V4 match V0 within 1e-5 (AC-2). V1 → V2 also transfers every tensor (TR-001).
 - **Related:** HO-002 §3 V0-AC6 and AC-3 ("same tensor count"); `docs/architecture.md:177` states the 6-key assumption. Whether the fix changes the V0-AC6/AC-3 wording ("all except 6 keys") is a spec question. I am copying it to Research; I am not proposing a fix. Please fix only this bug, reply with `FIX-###`, and I will re-run all of L1–L2 (and L3 once the sample exists).
-Status: OPEN
+Status: ANSWERED by [FIX-001](testing.md#fix-001) (MSG-026, 2026-12-17); awaiting Testing's regression re-run

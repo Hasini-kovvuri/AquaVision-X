@@ -174,11 +174,14 @@ Every other downstream index is +5; each YAML line carries its V0 index in a com
 **Weight remapper** (`models/weight_remap.py`, REC-002 item 1). Explicit maps sit in each YAML under `avx_remap`. It fails loudly when:
 - a source layer is unmapped;
 - a type name mismatches;
-- a shape mismatches, other than the nc-dependent `Detect.cv3.*.2` (COCO 80 vs RUOD 10, also skipped by stock Ultralytics);
-- a stock target layer would get no weights;
+- a shape mismatches, other than an allowed nc-dependent skip (below);
+- a stock target layer would get no weights, or a target tensor in a mapped layer stays unfilled (other than the skipped nc-dependent keys);
 - a tensor is not bit-identical after loading.
 
-It writes `avx_remap_report.json` per run.
+**nc-dependent skip rule** ([DEC-005](tracking/decisions.md#dec-005), FIX-001 for [BUG-001](comms/inbox/development.md#bug-001); amends the REC-002 remap rule). Upstream `Detect` (`head.py:42`) sets the cls-branch width `c3 = max(ch[0], min(nc, 100))`: 80 for COCO, 64 for RUOD nc = 10. So `cv3.<i>.0.1.*` (Conv x→c3), `cv3.<i>.1.*` (DWConv c3, Conv c3→c3) and `cv3.<i>.2.*` (Conv2d c3→nc) change shape with nc; `cv3.<i>.0.0.*` (DWConv on ch[i]) does not. A source tensor is skipped (left at the target's fresh init) only when **all** hold: its shape differs; it is in the target's last (`Detect`) layer and matches `_NC_DEPENDENT_RE = ^cv3\.\d+\.(0\.1|1|2)\.`; and source and target `Detect.nc` differ. Every shape-matching tensor is loaded (including `cv3.<i>.0.0.*` and the scalar BN `num_batches_tracked`). With equal nc (V0→V1, V1→V2, nc = 80) no skip is allowed: every tensor must transfer.
+- COCO (nc = 80) → V0 (nc = 10): **847 of 898 loaded, 51 skipped** (17 per scale × 3: 5 + 5 + 5 BN/conv tensors for `0.1`, `1.0`, `1.1`, plus `2.weight`, `2.bias`). AVX versions give the same counts (their Detect is at index 37/39/36).
+
+The counts and the skipped keys are logged to the console, and the report (CLI `--report`, and `avx_remap_report.json` per training run) contains `source_nc`, `target_nc`, `loaded_tensors` (= `transferred_tensors`), `skipped_tensors` and `skipped_nc_dependent` (the key list).
 
 **Expected parameter deltas** (exact formulas from the REC; C = 128/128/256 derived; not measured):
 - LACFM_DC: C² + 91C + 330 → 28,362 + 28,362 + 89,162 = **145,886** for V1. V1-u is identical.
