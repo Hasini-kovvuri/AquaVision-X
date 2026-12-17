@@ -1,0 +1,56 @@
+{
+  "rule": "DEC-003: 15% of official train, fixed seed, near-duplicate-aware (group-level)",
+  "val_frac_target": 0.15,
+  "split_seed": 0,
+  "dedup": {
+    "hash": "dHash 9x8 grayscale (INTER_AREA), 64 bit",
+    "threshold_bits": 5,
+    "groups": 8493,
+    "multi_image_groups": 763,
+    "largest_group": 63,
+    "group_size_histogram": {
+      "1": 7730,
+      "2": 581,
+      "3": 112,
+      "4": 30,
+      "5": 13,
+      "6": 5,
+      "7": 3,
+      "8": 4,
+      "9": 3,
+      "10": 1,
+      "11": 1,
+      "12": 1,
+      "18": 1,
+      "19": 1,
+      "21": 1,
+      "22": 1,
+      "23": 1,
+      "24": 1,
+      "25": 1,
+      "29": 1,
+      "63": 1
+    }
+  },
+  "counts": {
+    "train": 8330,
+    "val": 1470,
+    "test": 4200
+  },
+  "source_json_sha256": {
+    "train": "ec124c587382c4e4c89d28490ec3a145497b27ac2ad2ffa0afbf263bdc406310",
+    "test": "b5dee6270231629b2c32fb21996fb325923257ba8caade8134b9d31a042b22fe"
+  },
+  "class_names": [
+    "holothurian",
+    "echinus",
+    "scallop",
+    "starfish",
+    "fish",
+    "corals",
+    "diver",
+    "cuttlefish",
+    "turtle",
+    "jellyfish"
+  ]
+}

@@ -21,7 +21,11 @@ Output (data/processed/ruod/):
   images/{train,val,test}/  labels/{train,val,test}/  ruod.yaml (absolute path)
   annotations/instances_{val,test}.json  (COCO GT for pycocotools AP_S/M/L; area = bbox w*h)
   prepare_manifest.json
-Status: written, not executed (RISK-006).
+EXIF orientation (DEC-006): images with a non-identity EXIF orientation get their box frame decided
+from the box bounds; boxes in the raw pixel frame -> the output image is a separate file with the EXIF
+Orientation tag losslessly set to 1 and labels/COCO GT use the raw size (recorded in the manifest).
+Undecidable images fail loudly unless a recorded --exif-frame FILE=raw|transposed rule covers them.
+Status: executed 2026-12-17 (runs/prepare_ruod_r2.log).
 """
 
 from __future__ import annotations
@@ -194,8 +198,102 @@ def place(src: Path, dst: Path, mode: str) -> None:
     shutil.copy2(src, dst)
 
 
-def convert_split(name, images, anns_by_img, img_dir, cat_index, out, mode, stats, check_size):
-    """Write images/<name>, labels/<name>; return COCO GT dict for the split."""
+# ----------------------------------------------------------------------------- EXIF orientation (DEC-006)
+EXIF_ORIENTATION_TAG = 0x0112
+SWAPS_AXES = {5, 6, 7, 8}  # orientations whose transpose swaps width and height
+BOX_TOL = 1.0  # px tolerance when testing whether all boxes lie inside a frame
+
+
+def exif_orientation(pil) -> int:
+    """EXIF orientation as loaders see it; missing or invalid values (e.g. 0) mean identity (1)."""
+    o = pil.getexif().get(EXIF_ORIENTATION_TAG)
+    return int(o) if isinstance(o, int) and 1 <= o <= 8 else 1
+
+
+def boxes_fit(anns: list[dict], w: float, h: float, tol: float = BOX_TOL) -> bool:
+    """True if every COCO xywh box lies inside a w x h frame (within ``tol`` px)."""
+    for an in anns:
+        x, y, bw, bh = (float(v) for v in an["bbox"])
+        if x < -tol or y < -tol or x + bw > w + tol or y + bh > h + tol:
+            return False
+    return True
+
+
+def jpeg_set_orientation_1(data: bytes) -> bytes:
+    """Return the JPEG bytes with the IFD0 EXIF Orientation value set to 1, **losslessly**.
+
+    Only the 2-byte tag value inside the APP1/Exif segment is changed; the entropy-coded image
+    data is untouched, so decoded pixels are bit-identical. Raises FormatError if the JPEG has
+    no IFD0 Orientation entry of type SHORT (caller then decides; no silent re-encode).
+    """
+    if data[:2] != b"\xff\xd8":
+        raise FormatError("not a JPEG (no SOI marker)")
+    i = 2
+    while i + 4 <= len(data) and data[i] == 0xFF:
+        marker = data[i + 1]
+        if marker in (0xD9, 0xDA):  # EOI / start of scan: no more metadata segments
+            break
+        seg_len = int.from_bytes(data[i + 2 : i + 4], "big")
+        seg = i + 4  # segment payload start
+        if marker == 0xE1 and data[seg : seg + 6] == b"Exif\x00\x00":
+            t = seg + 6  # TIFF header
+            bo = {b"II": "little", b"MM": "big"}.get(data[t : t + 2])
+            if bo is None:
+                raise FormatError("EXIF TIFF header has unknown byte order")
+            ifd0 = t + int.from_bytes(data[t + 4 : t + 8], bo)
+            n = int.from_bytes(data[ifd0 : ifd0 + 2], bo)
+            for k in range(n):
+                e = ifd0 + 2 + 12 * k
+                tag = int.from_bytes(data[e : e + 2], bo)
+                typ = int.from_bytes(data[e + 2 : e + 4], bo)
+                cnt = int.from_bytes(data[e + 4 : e + 8], bo)
+                if tag == EXIF_ORIENTATION_TAG:
+                    if typ != 3 or cnt != 1:
+                        raise FormatError(f"EXIF Orientation entry has type {typ} count {cnt} (expected SHORT x1)")
+                    out = bytearray(data)
+                    out[e + 8 : e + 10] = (1).to_bytes(2, bo)  # SHORT value is left-justified in the field
+                    return bytes(out)
+            raise FormatError("EXIF segment has no IFD0 Orientation entry")
+        i = seg + seg_len - 2
+    raise FormatError("no EXIF APP1 segment found")
+
+
+def write_raw_frame_image(src: Path, dst: Path) -> dict:
+    """Write ``dst`` = ``src`` with EXIF orientation set to 1 (lossless), never touching ``src``.
+
+    ``dst`` may be a hardlink to ``src`` from an earlier run: it is unlinked first (that only
+    removes the directory entry), then written as a new file.
+    """
+    from PIL import Image
+
+    if dst.exists() and dst.resolve() == src.resolve():
+        raise FormatError(f"refusing to write over the source image {src}")
+    data = src.read_bytes()
+    patched = jpeg_set_orientation_1(data)
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    if dst.exists() or dst.is_symlink():
+        dst.unlink()
+    tmp = dst.with_name(dst.name + ".tmp")
+    tmp.write_bytes(patched)
+    os.replace(tmp, dst)
+    with Image.open(dst) as pil:  # check: same raw size, orientation now identity, pixels identical
+        with Image.open(src) as ref:
+            if pil.size != ref.size or exif_orientation(pil) != 1 or pil.tobytes() != ref.tobytes():
+                raise FormatError(f"EXIF patch verification failed for {dst}")
+    return {"method": "lossless EXIF Orientation tag rewrite (6 -> 1 style; entropy data unchanged)",
+            "src_sha256": hashlib.sha256(data).hexdigest(), "out_sha256": hashlib.sha256(patched).hexdigest()}
+
+
+def convert_split(name, images, anns_by_img, img_dir, cat_index, out, mode, stats, check_size, frame_rules):
+    """Write images/<name>, labels/<name>; return COCO GT dict for the split.
+
+    EXIF handling (DEC-006): for an image whose EXIF orientation is not identity, the box frame is
+    decided from the boxes (all inside raw W x H vs all inside the EXIF-transposed size), or from a
+    recorded ``--exif-frame`` rule. Raw-frame images are written with orientation set to 1 (so every
+    loader sees raw W x H) and normalised by raw W x H; transposed-frame images are placed as usual
+    (loaders apply EXIF) and normalised by the transposed size. Undecidable images are reported in
+    ``stats["exif_problems"]`` and not written; main() then fails loudly.
+    """
     from PIL import Image
 
     gt_images, gt_anns = [], []
@@ -209,16 +307,46 @@ def convert_split(name, images, anns_by_img, img_dir, cat_index, out, mode, stat
         if not src.exists():
             raise FormatError(f"image listed in JSON not found: {src}")
         w, h = int(im["width"]), int(im["height"])
-        if check_size:
-            with Image.open(src) as pil:
-                if pil.size != (w, h):
-                    stats["size_mismatch"].append(f"{fname}: json {w}x{h} vs file {pil.size[0]}x{pil.size[1]}")
+        json_wh = (w, h)
+        boxes = [an for an in anns_by_img.get(im["id"], []) if not an.get("iscrowd", 0)]
+        with Image.open(src) as pil:  # header only; cheap
+            raw_wh, orient, fmt = pil.size, exif_orientation(pil), pil.format
+        frame = None  # None = ordinary image (orientation identity)
+        if orient != 1:
+            tr_wh = (raw_wh[1], raw_wh[0]) if orient in SWAPS_AXES else raw_wh
+            rec = {"file": fname, "split": name, "raw_size": list(raw_wh), "exif_transposed_size": list(tr_wh),
+                   "json_size": list(json_wh), "orientation": orient, "n_boxes": len(boxes)}
+            fit_raw, fit_tr = boxes_fit(boxes, *raw_wh), boxes_fit(boxes, *tr_wh)
+            rec.update(boxes_fit_raw=fit_raw, boxes_fit_transposed=fit_tr)
+            if fname in frame_rules:
+                frame, rec["decided_by"] = frame_rules[fname], "recorded rule (--exif-frame)"
+            elif not boxes:
+                frame, rec["decided_by"] = "transposed", "no boxes: frame irrelevant, loader default kept"
+            elif raw_wh == tr_wh:
+                rec["problem"] = "orientation does not swap axes; box bounds cannot decide the frame"
+            elif fit_raw and not fit_tr:
+                frame, rec["decided_by"] = "raw", "box bounds (fit raw only)"
+            elif fit_tr and not fit_raw:
+                frame, rec["decided_by"] = "transposed", "box bounds (fit transposed only)"
+            else:
+                rec["problem"] = "boxes fit both frames (ambiguous)" if fit_raw else "boxes fit neither frame"
+            if frame is None:
+                stats["exif_problems"].append(rec)
+                continue
+            if frame == "raw" and fmt != "JPEG":
+                rec["problem"] = f"raw-frame fix implemented for JPEG only (format {fmt})"
+                stats["exif_problems"].append(rec)
+                continue
+            w, h = raw_wh if frame == "raw" else tr_wh
+            if frame == "transposed" and check_size and json_wh != tr_wh:
+                stats["size_mismatch"].append(f"{fname}: json {json_wh[0]}x{json_wh[1]} vs EXIF-transposed "
+                                              f"{tr_wh[0]}x{tr_wh[1]}")
+            rec["frame"], rec["normalised_by"] = frame, [w, h]
+        elif check_size and raw_wh != json_wh:
+            stats["size_mismatch"].append(f"{fname}: json {w}x{h} vs file {raw_wh[0]}x{raw_wh[1]}")
         lines = []
         stem = Path(fname).stem
-        for an in anns_by_img.get(im["id"], []):
-            if an.get("iscrowd", 0):
-                stats["skipped_iscrowd"] += 1
-                continue
+        for an in boxes:
             x, y, bw, bh = (float(v) for v in an["bbox"])
             x0, y0 = max(0.0, x), max(0.0, y)
             x1, y1 = min(float(w), x + bw), min(float(h), y + bh)
@@ -233,9 +361,22 @@ def convert_split(name, images, anns_by_img, img_dir, cat_index, out, mode, stat
             gt_anns.append({"id": len(gt_anns) + 1, "image_id": coco_image_id(stem), "category_id": c + 1,
                             "bbox": [x0, y0, x1 - x0, y1 - y0], "area": (x1 - x0) * (y1 - y0), "iscrowd": 0})
             stats["boxes"][name] += 1
+        stats["skipped_iscrowd"] += len(anns_by_img.get(im["id"], [])) - len(boxes)
         if not lines:
             stats["background_images"][name] += 1
-        place(src, out / "images" / name / fname, mode)
+        dst = out / "images" / name / fname
+        if frame == "raw":
+            rec["action"] = "wrote own file (not a hardlink): raw pixel layout, EXIF orientation set to 1; " \
+                            "labels and COCO GT use raw size"
+            rec.update(write_raw_frame_image(src, dst))
+        else:
+            if frame == "transposed" and dst.exists():
+                dst.unlink()  # never keep a stale rewritten file from an earlier run for this image
+            place(src, dst, mode)  # keeps existing files otherwise (re-run safe)
+            if frame == "transposed":
+                rec["action"] = "placed as usual (loaders apply EXIF); labels and COCO GT use transposed size"
+        if orient != 1:
+            stats["exif_corrected" if frame == "raw" else "exif_kept"].append(rec)
         lab = out / "labels" / name / f"{stem}.txt"
         lab.parent.mkdir(parents=True, exist_ok=True)
         lab.write_text("\n".join(lines) + ("\n" if lines else ""), encoding="utf-8")
@@ -257,7 +398,17 @@ def main() -> int:
     p.add_argument("--mode", choices=["copy", "hardlink"], default="hardlink")
     p.add_argument("--skip-size-check", action="store_true")
     p.add_argument("--allow-size-mismatch", action="store_true")
+    p.add_argument("--exif-frame", action="append", default=[], metavar="FILE=raw|transposed",
+                   help="recorded rule for an EXIF-rotated image whose box frame bounds cannot decide (needs a DEC)")
+    p.add_argument("--skip-leakage-audit", action="store_true",
+                   help="skip the train/test near-duplicate audit when the split is reused (saves the dHash pass)")
     a = p.parse_args()
+    frame_rules: dict[str, str] = {}
+    for r in a.exif_frame:
+        f, _, fr = r.partition("=")
+        if fr not in ("raw", "transposed") or not f:
+            raise FormatError(f"--exif-frame expects FILE=raw|transposed, got {r!r}")
+        frame_rules[Path(f).name] = fr
 
     raw, out, splits_dir = Path(a.raw), Path(a.out), Path(a.splits_dir)
     if not raw.exists():
@@ -323,7 +474,10 @@ def main() -> int:
         print(f"wrote split files to {splits_dir} (commit them): {len(trn_names)} train / {len(val_names)} val")
 
     # Train/test near-duplicate audit (report only; the official split is not modified)
-    audit = "not run (split reused; pass --recompute-split or run with hashes)"
+    audit = "not run (--skip-leakage-audit or --dedup-threshold -1)"
+    if hashes is None and a.dedup_threshold >= 0 and not a.skip_leakage_audit:
+        print("computing train dHash for the train/test leakage audit (split reused, not changed) ...")
+        hashes = np.array([dhash(tr_dir / n) for n in train_names], dtype=np.uint64)
     if hashes is not None and a.dedup_threshold >= 0:
         te_list = sorted(test_names)
         te_hashes = np.array([dhash(te_dir / n) for n in te_list], dtype=np.uint64)
@@ -338,7 +492,8 @@ def main() -> int:
     for an in te["annotations"]:
         anns_te[an["image_id"]].append(an)
     stats = {"skipped_iscrowd": 0, "skipped_degenerate": 0, "clipped": 0, "size_mismatch": [],
-             "boxes": Counter(), "background_images": Counter()}
+             "boxes": Counter(), "background_images": Counter(),
+             "exif_corrected": [], "exif_kept": [], "exif_problems": []}
     split_imgs = {
         "train": [im for im in tr["images"] if Path(im["file_name"]).name in trn_names],
         "val": [im for im in tr["images"] if Path(im["file_name"]).name in val_names],
@@ -347,8 +502,16 @@ def main() -> int:
     gts = {}
     for name, ims in split_imgs.items():
         src_dir, anns = (te_dir, anns_te) if name == "test" else (tr_dir, anns_tr)
-        gts[name] = convert_split(name, ims, anns, src_dir, cat_index, out, a.mode, stats, not a.skip_size_check)
+        gts[name] = convert_split(name, ims, anns, src_dir, cat_index, out, a.mode, stats, not a.skip_size_check,
+                                  frame_rules)
         print(f"{name}: {len(ims)} images, {stats['boxes'][name]} boxes, {stats['background_images'][name]} without boxes")
+    print(f"EXIF orientation: {len(stats['exif_corrected'])} image(s) with boxes in the raw frame rewritten "
+          f"(orientation -> 1, raw size used): {[r['file'] for r in stats['exif_corrected']]}; "
+          f"{len(stats['exif_kept'])} kept in the EXIF-transposed frame; {len(stats['exif_problems'])} undecidable")
+    if stats["exif_problems"]:
+        raise FormatError("EXIF-rotated images whose box frame cannot be decided (not written):\n"
+                          + "\n".join(json.dumps(r) for r in stats["exif_problems"])
+                          + "\nInspect them and record a rule with --exif-frame FILE=raw|transposed (needs a DEC).")
     if stats["size_mismatch"] and not a.allow_size_mismatch:
         raise FormatError(f"{len(stats['size_mismatch'])} JSON/image size mismatches, e.g. {stats['size_mismatch'][:3]} "
                           "(EXIF rotation?). Investigate; --allow-size-mismatch only with a recorded reason.")
@@ -372,8 +535,13 @@ def main() -> int:
 
     manifest = {"split": split_info, "leakage_audit_train_test": audit,
                 "conversion": {k: (dict(v) if isinstance(v, Counter) else v) for k, v in stats.items()
-                               if k != "size_mismatch"},
+                               if k not in ("size_mismatch", "exif_corrected", "exif_kept", "exif_problems")},
                 "size_mismatches": len(stats["size_mismatch"]),
+                "size_mismatch_list": stats["size_mismatch"],
+                "exif_orientation": {"rule": "DEC-006: box frame decided by bounds; raw-frame images rewritten "
+                                             "with EXIF orientation 1 and normalised by raw size",
+                                     "recorded_frame_rules": frame_rules,
+                                     "corrected": stats["exif_corrected"], "kept_transposed": stats["exif_kept"]},
                 "source": {"train_json": str(tr_json), "test_json": str(te_json),
                            "train_images": str(tr_dir), "test_images": str(te_dir)},
                 "class_names": names, "data_yaml": str(data_yaml)}

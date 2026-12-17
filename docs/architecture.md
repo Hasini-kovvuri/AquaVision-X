@@ -218,7 +218,21 @@ The counts and the skipped keys are logged to the console, and the report (CLI `
 | D5 | REC-005 | EMA state "saved in the checkpoint" | saved in the side-car `weights/cabw_state.pt` next to `last.pt` | Ultralytics checkpoints store only the EMA model, not the training criterion | None for resume (L-5 tests the side-car) |
 | D6 | REC-004 | V2 base = V1, or V0 + DE if V1 is rejected | both provided (`aquavision_v2_dcep.yaml`, `aquavision_v2c_v0base_dcep.yaml`) | the V1-close DEC decides | None |
 
+## 11. Data preparation: EXIF orientation handling ([DEC-006](tracking/decisions.md#dec-006))
+
+`cv2.imread` (the Ultralytics loader) and `ultralytics.data.utils.exif_size` both apply the EXIF Orientation tag. If an image's boxes are given in the raw (un-rotated) pixel frame, the training image and its labels would then disagree. In RUOD this affects one image: `train/008431.jpg`. Its raw size is 683×1024 with Orientation = 6, and its JSON says 1024×683, but the 4 boxes lie in the raw frame (the last box spans y 712–1023).
+
+`scripts/prepare_ruod.py` (`convert_split`) handles this as follows:
+- **Orientation:** for every image it reads the EXIF orientation from the header. Missing or invalid values (RUOD has ten images with Orientation = 0) count as identity.
+- **Frame decision:** for an orientation other than 1, the box frame comes from the box bounds. If all boxes fit inside the raw W×H but not the transposed size, the frame is `raw`; the reverse gives `transposed`. An image with no boxes keeps the loader default.
+- **Undecidable cases fail loudly:** boxes that fit both frames while the sizes differ, boxes that fit neither, orientations 2–4 (sizes equal, so the bounds cannot decide), and a non-JPEG image needing a raw-frame fix. The run lists the affected images and writes nothing for them, unless a recorded `--exif-frame FILE=raw|transposed` rule covers them (needs a DEC).
+- **Raw-frame fix:** the output is a separate file, never a hardlink, so the raw data is untouched. Its IFD0 Orientation SHORT is set to 1 **losslessly** (`jpeg_set_orientation_1`): only 2 bytes in APP1 change, and the decoded pixels are checked to be bit-identical to the source. The labels and the COCO GT width/height use the raw W×H.
+- **Manifest:** every non-identity-orientation image is recorded in `prepare_manifest.json` → `exif_orientation.{corrected,kept_transposed}` with: file, raw, transposed and JSON size, orientation, the box-fit flags, the frame decided and how, the action, and the source/output SHA256. A summary line is printed.
+- **Other size mismatches** still fail unless `--allow-size-mismatch` is passed (with a recorded reason).
+- **Re-runs** are safe. Existing hardlinks are kept for normal images; a raw-frame image is unlinked and rewritten each time.
+- **Leakage audit:** when the split is reused, the train/test near-duplicate audit now still runs (`--skip-leakage-audit` turns it off). The split files are never changed without `--recompute-split`.
+
 ## Links
 
-- Depends on: [PROJECT_DIRECTION.md](../PROJECT_DIRECTION.md), [DEC-003](tracking/decisions.md#dec-003), [DEC-004](tracking/decisions.md#dec-004), [MSG-002](comms/inbox/development.md#msg-002), [MSG-010](comms/inbox/development.md#msg-010), [MSG-012](comms/inbox/development.md#msg-012), [REC-002…REC-006](research/architecture_research.md#rec-002), upstream `third_party/yolov13` @ `7328994`
+- Depends on: [PROJECT_DIRECTION.md](../PROJECT_DIRECTION.md), [DEC-003](tracking/decisions.md#dec-003), [DEC-004](tracking/decisions.md#dec-004), [DEC-006](tracking/decisions.md#dec-006) (EXIF frame rule, §11), [MSG-002](comms/inbox/development.md#msg-002), [MSG-010](comms/inbox/development.md#msg-010), [MSG-012](comms/inbox/development.md#msg-012), [REC-002…REC-006](research/architecture_research.md#rec-002), upstream `third_party/yolov13` @ `7328994`
 - Used by: [HO-001](handoffs/HO-001_reconnaissance.md), [HO-002](handoffs/HO-002_v0_v4_implementation.md), [README_TRAINING.md](../README_TRAINING.md), Research (deviation review), Testing L1–L3 and ONNX tests, [traceability.md](tracking/traceability.md)
