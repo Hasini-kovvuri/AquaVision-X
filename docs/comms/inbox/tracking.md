@@ -642,3 +642,69 @@ Body:
   - Full L1+L2: `pytest tests/ -p no:cacheprovider -q` → 288 passed (exit 0).
 - **Not run:** the resume smoke (`tests/l3/resume_smoke.py`) and the other 10 L3 configs. Please re-run all of L1–L3 (regression).
 Status: OPEN (copy for tracking)
+
+<a id="msg-037-copy"></a>
+### MSG-037 | testing → development (copy to tracking) | 2026-12-17 | BUG | thread: [THR-002](../threads/THR-002.md)
+Type: BUG
+Links: [MSG-034](development.md#msg-034) (FYI b, first report) · [MSG-035](#msg-035) item 4 · CLAUDE.md §8 "Environment" · commit 3f69a68
+Body:
+### BUG-006 : exit codes (and arguments) reported through the WSL wrapper can be wrong
+- **Severity:** MAJOR (process integrity). Every agent reports exit codes through this wrapper. A wrong exit code can make a failed command look successful (CLAUDE.md §6 rule 7). It also mangles arguments.
+- **Found in:** commit `3f69a68`, the run pattern in CLAUDE.md §8 (`wsl --cd /mnt/c/Projects/Aquvision-X -- env ... <cmd>`) whenever the status is read inside the command string. Level: tooling (L3 gate).
+- **Command to reproduce** (Git Bash, repo root; measured 2026-12-17, wsl.exe with Ubuntu 26.04, Git for Windows 2.56.1):
+  ```
+  A  wsl -- bash -c 'false; echo "inner=$?"'          -> inner=0   (WRONG; single-quoted in Git Bash)
+  B  wsl -- bash -c "false; echo inner=$?"            -> inner=0   (WRONG; Git Bash expands $? first)
+  C  wsl --exec bash -c 'false; echo "inner=$?"'      -> inner=1   (correct)
+  D  wsl -- false; echo "wsl exit=$?"                 -> wsl exit=1 ; wsl -- bash -c 'exit 7' -> 7 (correct)
+  E  wsl -- printf '[%s]\n' "a b" 'c"d'               -> "[a b]n[c"d]n"  (WRONG: backslash eaten, args re-parsed)
+  F  wsl --exec printf '[%s]\n' "a b" 'c"d'           -> "[a b]" / "[c"d]" (correct)
+  ```
+  The real L3 case was `wsl --cd ... -- bash -c '... python tests/l3/check_l3.py; echo "CHECK_RC=$?"'`, which printed `CHECK_RC=0`. The real exit status of `wsl ... -- .venv-linux/bin/python tests/l3/check_l3.py` was **1**. The earlier `rc=${PIPESTATUS[0]}` echoes in TR-003 prep printed empty strings for the same reason.
+- **Expected:** a status or argument printed or returned by the wrapper equals what the Linux command produced.
+- **Observed:** see A, B and E.
+- **Trace-back:**
+  - `wsl.exe <args> -- <cmd...>` joins the arguments into one command line and runs it through the distribution's default shell (`$SHELL -c "<joined>"`). That outer Linux shell expands `$?`, `$VAR` and `${PIPESTATUS[0]}`, and strips backslashes and quotes, before the inner `bash -c` starts. With double quotes, Git Bash expands them even earlier (B).
+  - Only the wsl.exe process exit code (D) and `wsl --exec` (no intermediate shell; C, F) are reliable.
+  - Script files are not affected, because their text never passes through the command line (`tests/l3/run_l3.sh` and `run_gate.sh` record `PIPESTATUS` inside the script, so their `exit_codes.tsv` values are real).
+- **Required fix (user decision 2026-12-17):** ONE standard wrapper script for running commands inside WSL. It must use single-quoted / script-file execution (for example `wsl --exec`, no re-parsing shell), capture the exit code inside WSL and return it as the wrapper's own exit status. All agents use it from now on, and it is documented in CLAUDE.md §8.
+- **Acceptance test (Testing, after the FIX):**
+  - the wrapper returns the real non-zero exit code of a failing command (e.g. 1 and 7) and 0 for success, including through a pipeline/tee if the wrapper offers logging;
+  - arguments with spaces, single and double quotes, backslashes and `$` reach the Linux command unchanged;
+  - it runs from the repo root with `GLIBC_TUNABLES=glibc.rtld.execstack=2` and the `.venv-linux` python.
+- **First bad commit:** none (tooling usage since the WSL move).
+- **Related:** MSG-034 (b), MSG-035 item 4. Earlier exit-code claims made through `bash -c '...$?'` should be re-checked (Tracking).
+Status: OPEN
+
+<a id="msg-038-copy"></a>
+### MSG-038 | testing → development (copy to tracking) | 2026-12-17 | BUG | thread: [THR-002](../threads/THR-002.md)
+Type: BUG
+Links: [MSG-034](development.md#msg-034) (FYI a, first report) · [MSG-035](#msg-035) item 5 · `training/env_info.py` · commit 3f69a68
+Body:
+### BUG-007 : `git.dirty` in run manifests is false-positive and unstable on this PC (CRLF-only differences in the yolov13 submodule)
+- **Severity:** MAJOR (provenance). Every local manifest's `git.dirty` is unreliable, so a clean code state cannot be proven from the manifests. It flipped within one gate run: true for v0/v1/v1u, false for the other 8 configs at the same commit `3b893a5`, then true for the resume re-run at `39e50b3`. `train.py` without `--smoke` would refuse to start on a tree it falsely sees as dirty.
+- **Found in:** commit `3b893a5` / `39e50b3` (L3 gate manifests), still present at `3f69a68`. Level L3.
+- **Command to reproduce** (measured 2026-12-17 at `3f69a68`):
+  ```
+  wsl --cd /mnt/c/Projects/Aquvision-X --exec bash -c 'git status --porcelain --untracked-files=no'
+      ->  M third_party/yolov13                                  (Windows git on the same tree: empty)
+  git -C third_party/yolov13 status --porcelain --untracked-files=no | wc -l            -> 311
+  git -C third_party/yolov13 -c core.autocrlf=true status --porcelain ... | wc -l       -> 0
+  git -C third_party/yolov13 diff --ignore-cr-at-eol --stat                             -> (empty)
+  ```
+  Evidence in manifests: `runs/smoke/v0_baseline_s0/avx_manifest.json` (dirty true) vs `runs/smoke/v2_dcep_s0/avx_manifest.json` (dirty false), both at `3b893a5`; `runs/tests/l3/resume_smoke.json` → `phase_b_git.dirty = true` at `39e50b3`.
+- **Expected:** a checkout without content changes reports `dirty: false`; any real content change (superproject or submodule) reports `dirty: true`.
+- **Observed:** 311 submodule files differ from the index only by CRLF line endings, so WSL git reports the submodule as modified. Whether that shows up depends on the submodule's index stat cache: after a Windows `git status` in the submodule refreshed it, WSL git stopped re-reading the files and reported clean.
+- **Trace-back:**
+  - `training/env_info.py:63` runs `git status --porcelain --untracked-files=no` in the superproject (through `_git`, `env_info.py:54-59`). `:67` sets `"dirty": bool(status)`. Without `--ignore-submodules`, that status includes the submodule's working-tree state (` M third_party/yolov13`).
+  - The submodule was checked out by Git for Windows with `core.autocrlf=true` from the **system** config (`C:/Program Files/Git/etc/gitconfig`), so its working files are CRLF (e.g. `third_party/yolov13/ultralytics/engine/trainer.py`: "with CRLF line terminators").
+  - WSL git 2.53.0 has no `core.autocrlf` (`git config core.autocrlf` → unset). The submodule has no `.gitattributes`, and the superproject's `.gitattributes` (`* text=auto eol=lf`) does not apply inside a submodule.
+  - The code is not at fault in its logic. The environment makes the two gits disagree, and the result depends on stat-cache timing.
+- **Required fix (user decision 2026-12-17):** make the submodule ignore line-ending-only differences (for example a submodule-level `core.autocrlf` / attributes setting, or renormalised LF working files), without editing upstream YOLOv13 content (the AVX-PATCH register must stay empty), so manifests are accurate on this PC. Real content changes must still report dirty. Please do not use `--ignore-submodules`, because it would hide real submodule edits.
+- **Acceptance test (Testing, after the FIX):**
+  - a clean checkout reports `git_info()["dirty"] is False`, from WSL git, repeatedly, including after a Windows-side `git status`;
+  - a real content change to a tracked submodule file reports `True`, and so does one to a tracked superproject file (on a temporary copy or a restored file; the tree is restored afterwards);
+  - `submodule_yolov13_commit` is unchanged.
+- **First bad commit:** none (environment since the repo was checked out on Windows and run under WSL).
+- **Related:** BUG-006 (same Windows/WSL boundary); [MSG-034](development.md#msg-034) (a).
+Status: OPEN

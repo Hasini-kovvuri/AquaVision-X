@@ -309,3 +309,8 @@ Body:
   - Full L1+L2: `pytest tests/ -p no:cacheprovider -q` → 288 passed (exit 0).
 - **Not run:** the resume smoke (`tests/l3/resume_smoke.py`) and the other 10 L3 configs. Please re-run all of L1–L3 (regression).
 Status: OPEN
+
+<a id="note-testing-2026-12-17-l6"></a>
+### NOTE (testing, self) | 2026-12-17 | thread: [THR-002](../threads/THR-002.md)
+Per [MSG-036](#msg-036) item 3, `tests/test_cabw.py::test_l6_logs_written` tests only the raw row writer `_cb_log_epoch`. It is to be retargeted to the per-epoch policy `_cb_train_epoch_end`: one row per epoch; a repeated epoch replaces its row; resume keeps earlier rows. Testing does this at the start of the final gate run, before L1+L2. Also open for the gate: the acceptance tests for BUG-006 and BUG-007 after their FIXes.
+Status: OPEN
