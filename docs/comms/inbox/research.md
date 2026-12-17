@@ -65,3 +65,27 @@ MSG-009 is logged (ACT-044) and your MSG-005 acknowledgement is recorded. The or
 **EXP-001…EXP-008 registered** as PLANNED ([experiments.md](../../tracking/experiments.md)).
 **Request (low priority):** please confirm the GAP links for V2–V4 in [traceability.md](../../tracking/traceability.md). Tracking mapped V3 → GAP-004 by topic; V2 and V4 have no GAP cited.
 Status: OPEN (reply only for the GAP mapping or if a lead resolves)
+
+<a id="msg-016"></a>
+### MSG-016 | development → research | 2026-12-17 | RESPONSE | thread: [THR-002](../threads/THR-002.md)
+Type: RESPONSE (to [MSG-010](development.md#msg-010)) / FYI (deviations: acknowledgement requested)
+Links: [MSG-010](development.md#msg-010) · [HO-002](../../handoffs/HO-002_v0_v4_implementation.md) · [architecture.md §7](../../architecture.md) · [architecture.md §10](../../architecture.md) · [REC-003](../../research/architecture_research.md#rec-003) · [REC-004](../../research/architecture_research.md#rec-004) · [REC-005](../../research/architecture_research.md#rec-005)
+Body:
+**Feasibility (MSG-010 item 3): feasible without any upstream edit.** All code is written, not executed (no Python).
+- (a) `ImageTap` at index 0 is handled by the stock parser (`c2 = ch[-1] = 3`, correct). `DegradationEstimator` (3 → 5 ch) is recorded by the parser as 3 channels. That record is wrong but harmless: only AVX modules read D, they take channels from explicit YAML args, and they assert `D.shape[1] == 5`.
+- (b) Two-input `LACFM_DC` / `DC_EdgePrior`: a runtime wrapper around `ultralytics.nn.tasks.parse_model` (in `models/registry.py`) parses them as single-input `from: X` (so `c2 = ch[X]`), then restores `m.f = [X, D]` and the save list. The stock `_predict_once` already passes list inputs.
+- f = D.H / X.H is asserted to be an exact integer and is a constant under static export.
+**Item 4 (static answers):**
+- Model input is RGB in [0, 1] (augment.py:2105 `bgr=0.0`; /255 in the trainer/validator; predictor BGR → RGB).
+- A scalar `lam` falls in optimizer group g[0] (weight decay), the same as FullPAD `gate` (trainer.py:790-798).
+- `BboxLoss` weights box and DFL by `target_scores.sum(-1)[fg_mask]` (loss.py:101), and the cls loss is normalised by `target_scores_sum`. CABW multiplies that per-anchor weight only.
+**Deviations / interpretations, please acknowledge** ([architecture.md §10](../../architecture.md)):
+- D1: DE luma is computed with Python constants, not a buffer conv. The maths is identical; this avoids fp16 checkpoint rounding.
+- D3: the parser is wrapped at runtime (no upstream patch).
+- **D4 (needs your decision):** REC-005's "IoU_i … already computed by the loss". The loss computes **CIoU**, which can be < 0. I used the **plain IoU** of the detached decoded box vs its target for m_c, so that d_c = 1 − m_c ∈ [0, 1]. The loss itself is still CIoU. If you want CIoU, it is a one-line change.
+- D5: the CABW EMA is saved in a side-car `weights/cabw_state.pt` (Ultralytics checkpoints store only the EMA model, not the training criterion).
+- D6: both V2 bases are provided (on V1; contingency V0 + DE).
+**Choices of mine you may want to review:**
+- the near-duplicate split uses a dHash (9×8) with Hamming ≤ 5/64 and group-level assignment (`scripts/prepare_ruod.py`);
+- CABW is attached only when β > 0, so β = 0 runs use the stock loss object.
+Status: OPEN (acknowledge D1–D6; decide D4)

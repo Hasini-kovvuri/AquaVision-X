@@ -1,0 +1,1 @@
+version,experiment,config,seed,run_name,checkpoint,split,map50_95,map50,map75,precision,recall,f1_mean,coco_AP_small,coco_AP_medium,coco_AP_large,params,gflops_640,epochs_completed,train_wall_hours,gpu_name,gpu_count,torch,cuda,git_commit,git_dirty,submodule_commit,flash_attn_disabled,deviations,notes

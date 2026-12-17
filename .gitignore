@@ -30,3 +30,4 @@ Thumbs.db
 
 # Project-local tool downloads (not committed)
 .tools/
+.venv311/

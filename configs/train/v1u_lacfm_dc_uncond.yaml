@@ -1,0 +1,14 @@
+# AquaVision-X experiment: v1u_lacfm_dc_uncond — V1-u control, cond=False (REC-003)
+# Recipe: configs/train/common.yaml (shared, identical for all versions). Seeds are paired across versions.
+# Gate: open (TGT-V1 Part B). Control only, never shipped.
+# Status: written, not executed (RISK-006).
+name: v1u_lacfm_dc_uncond
+version: V1-u
+experiment: EXP-003
+model: configs/aquavision_v1u_lacfm_dc_uncond.yaml
+pretrained_layout: baseline_yolov13n   # COCO yolov13n.pt -> avx_remap key in the model YAML
+seeds: [0, 1, 2]
+cabw:
+  beta: 0.0          # 0.0 = baseline loss (CABW not attached); 0.5 = V3 (REC-005)
+  ema: 0.99
+  warmup_epochs: 3

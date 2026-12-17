@@ -1,0 +1,14 @@
+# AquaVision-X experiment: v3_cabw — CABW beta=0.5 on the V2 architecture (REC-005, replication-labelled; NOT MCAWIoU)
+# Recipe: configs/train/common.yaml (shared, identical for all versions). Seeds are paired across versions.
+# GATE: do not run until V2 closes. Model must be the best CLOSED architecture; edit 'model' per the V2-close DEC. The beta=0 arm is the V2 runs (reused).
+# Status: written, not executed (RISK-006).
+name: v3_cabw
+version: V3
+experiment: EXP-006
+model: configs/aquavision_v2_dcep.yaml
+pretrained_layout: baseline_yolov13n   # COCO yolov13n.pt -> avx_remap key in the model YAML
+seeds: [0, 1, 2]
+cabw:
+  beta: 0.5          # 0.0 = baseline loss (CABW not attached); 0.5 = V3 (REC-005)
+  ema: 0.99
+  warmup_epochs: 3

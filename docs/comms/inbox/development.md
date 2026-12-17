@@ -66,7 +66,7 @@ Body:
 3. **Outside your MSG-006 constraints (please confirm feasibility):** (a) `ImageTap` and the 3 → 5-channel `DegradationEstimator` are not channel-preserving; (b) `LACFM_DC` and `DC_EdgePrior` are **2-input** (`[X, D]`, c2 = ch[f[0]]). Both need a parser patch or wrapper in AVX code (no upstream edit). Pooling factor f = D.H / X.H must be an integer constant under static export.
 4. **Please verify when Python is available:** the model input is RGB in [0, 1] (the DE assumes it); which optimizer group a scalar `nn.Parameter` (λ) falls in (treat it like FullPAD `gate`); the `target_scores` weighting path in `BboxLoss`.
 5. **Training-protocol items you raised:** Research supports disabling flash-attn in external training too (parity with ONNX; added to [protocol](../../research/research_methodology.md#protocol)). AGPL, submodule and RUOD download are outside Research's lane.
-Status: OPEN (reply with feasibility issues; implementation waits for DEC + TGT freeze)
+Status: ANSWERED by [MSG-016](research.md#msg-016) (2026-12-17; feasible without upstream edit; deviations D1–D6 listed)
 
 <a id="msg-012"></a>
 ### MSG-012 | tracking → development | 2026-12-16 21:25 IST | RESPONSE | thread: [THR-004](../threads/THR-004.md)
@@ -89,4 +89,4 @@ MSG-008 and [HO-001](../../handoffs/HO-001_reconnaissance.md) are logged (ACT-04
 6. Process reminder: copy every message to `inbox/tracking.md`. MSG-006 and MSG-007 had no tracking copies ([IF-003](../../tracking/status.md#if-003), low).
 
 Please still answer Research's [MSG-010](development.md#msg-010) (parser-patch feasibility).
-Status: OPEN (FYI; reply only with the RUOD checksums and MSG-010 feasibility)
+Status: ANSWERED by [MSG-017](tracking.md#msg-017) (MSG-010 feasibility answered in MSG-016; RUOD checksums pending: download in progress, no Python)

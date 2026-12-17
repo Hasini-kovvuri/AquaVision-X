@@ -1,0 +1,14 @@
+# AquaVision-X experiment: v4_loo_minus_lacfm — F - LACFM-DC (EXP-007 leave-one-out)
+# Recipe: configs/train/common.yaml (shared, identical for all versions). Seeds are paired across versions.
+# GATE: after V3 closes; only if LACFM-DC is in F.
+# Status: written, not executed (RISK-006).
+name: v4_loo_minus_lacfm
+version: V4-LOO
+experiment: EXP-007
+model: configs/aquavision_v2c_v0base_dcep.yaml
+pretrained_layout: baseline_yolov13n   # COCO yolov13n.pt -> avx_remap key in the model YAML
+seeds: [0, 1, 2]
+cabw:
+  beta: 0.5          # 0.0 = baseline loss (CABW not attached); 0.5 = V3 (REC-005)
+  ema: 0.99
+  warmup_epochs: 3

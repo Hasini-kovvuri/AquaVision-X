@@ -1,0 +1,36 @@
+# AquaVision-X Python requirements (Python 3.11). Status: written, NOT installed or verified (RISK-006).
+#
+# Install order (see README_TRAINING.md §2):
+#   1. torch + torchvision FIRST, from the PyTorch index for your platform (not listed here so that
+#      CPU and CUDA builds can be chosen):
+#        GPU (CUDA 12.1):  pip install torch==2.2.2 torchvision==0.17.2 --index-url https://download.pytorch.org/whl/cu121
+#        CPU only:         pip install torch==2.2.2 torchvision==0.17.2 --index-url https://download.pytorch.org/whl/cpu
+#      Justification: the same versions are pinned in third_party/yolov13/requirements.txt (upstream's tested set).
+#      UNVERIFIED for GPUs newer than torch 2.2.2 supports (e.g. RTX 50xx / sm_120 needs a CUDA 12.8 build,
+#      torch >= 2.7). If you must change torch, use the SAME version for every run and record it.
+#   2. pip install -r requirements.txt
+#
+# NEVER install: flash-attn (DEC-004; disabled in training, evaluation and export), the PyPI "ultralytics"
+# package (same import name, different code: the YOLOv13 fork below must be the one imported), or
+# onnxruntime-gpu next to onnxruntime (they conflict). Do NOT use third_party/yolov13/requirements.txt
+# (it names a Linux-only flash-attn wheel and both onnxruntime packages).
+
+# YOLOv13 fork (Ultralytics 8.3.63 base), editable, from the pinned submodule (commit 7328994).
+# Its own dependencies come from its pyproject.toml (numpy, opencv-python, pillow, pyyaml, scipy,
+# matplotlib, pandas, seaborn, tqdm, psutil, py-cpuinfo, requests, ultralytics-thop).
+-e ./third_party/yolov13
+
+# Pins below follow third_party/yolov13/requirements.txt where it pins the package (upstream's tested set).
+numpy==1.26.4            # torch 2.2.x wheels are built against NumPy 1.x
+opencv-python==4.9.0.80
+PyYAML==6.0.1
+scipy==1.13.0
+pycocotools==2.0.7       # AP_S/M/L in training/metrics_io.py
+onnx==1.14.0             # export + op allowlist (scripts/export_onnx.py, scripts/onnx_policy.py)
+onnxslim==0.1.31         # used by the Ultralytics exporter when simplify=True
+onnxruntime==1.15.1      # CPU parity check and latency benchmark (opset 17 supported)
+psutil==5.9.8
+py-cpuinfo==9.0.0
+
+# Tests (Testing agent)
+pytest==8.2.2            # not pinned upstream; version chosen as a recent stable release, unverified here

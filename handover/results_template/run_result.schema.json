@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "aquavision-x/run_result.schema.json",
+  "title": "AquaVision-X evaluation result (one checkpoint, one split)",
+  "description": "Written by training/train.py (avx_val_last.json, avx_val_best.json) and scripts/evaluate.py. Values the code could not compute are null or an object with an 'error' field ('not measured'); never 0.",
+  "type": "object",
+  "required": ["version", "seed", "checkpoint", "split", "weights_sha256", "metrics", "per_class", "git", "env"],
+  "properties": {
+    "run_name": {"type": "string"},
+    "version": {"type": "string", "examples": ["V0", "V1", "V1-u"]},
+    "seed": {"type": "integer", "enum": [0, 1, 2]},
+    "checkpoint": {"type": "string", "enum": ["last", "best", "other"]},
+    "split": {"type": "string", "enum": ["val", "test"]},
+    "weights": {"type": "string"},
+    "weights_sha256": {"type": "string"},
+    "data_yaml": {"type": "string"},
+    "eval_settings": {"type": "object"},
+    "metrics": {
+      "type": "object",
+      "required": ["map50_95", "map50", "map75", "precision", "recall"],
+      "properties": {
+        "map50_95": {"type": ["number", "null"]},
+        "map50": {"type": ["number", "null"]},
+        "map75": {"type": ["number", "null"]},
+        "precision": {"type": ["number", "null"]},
+        "recall": {"type": ["number", "null"]},
+        "f1_mean_over_classes": {"type": ["number", "null"]}
+      }
+    },
+    "per_class": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["class_id", "class_name", "ap50", "ap50_95"],
+        "properties": {
+          "class_id": {"type": "integer"},
+          "class_name": {"type": "string"},
+          "precision": {"type": ["number", "null"]},
+          "recall": {"type": ["number", "null"]},
+          "f1": {"type": ["number", "null"]},
+          "ap50": {"type": ["number", "null"]},
+          "ap75": {"type": ["number", "null"]},
+          "ap50_95": {"type": ["number", "null"]}
+        }
+      }
+    },
+    "coco": {"type": "object", "description": "pycocotools AP, AP50, AP75, AP_small, AP_medium, AP_large, or {error}"},
+    "speed_ms_per_image": {"type": "object"},
+    "model_info": {"type": "object", "properties": {"params": {"type": ["integer", "null"]}, "gflops_640": {"type": ["number", "null"]}}},
+    "save_dir": {"type": "string"},
+    "git": {"type": "object", "properties": {"commit": {"type": ["string", "null"]}, "dirty": {"type": ["boolean", "null"]}, "submodule_yolov13_commit": {"type": ["string", "null"]}}},
+    "env": {"type": "object", "description": "python, torch, cuda, cudnn, gpus, package versions, ultralytics_default_yaml_sha256, flash_attn_disabled"}
+  }
+}

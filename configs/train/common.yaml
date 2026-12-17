@@ -1,0 +1,37 @@
+# AquaVision-X — shared training recipe (identical for EVERY version and seed).
+# Frozen protocol: docs/tracking/targets_vs_results.md#frozen-protocol ; docs/research/research_methodology.md#protocol
+# Keys under `ultralytics:` are passed verbatim to the Ultralytics trainer (they must be valid keys of
+# third_party/yolov13/ultralytics/cfg/default.yaml). Anything not listed keeps the repo default; the
+# SHA256 of default.yaml is recorded in every run manifest.
+# Per-version files (configs/train/v*.yaml) may NOT override these values (training/config.py enforces it).
+# If memory forces a smaller batch, change it HERE so it changes for all runs (frozen-protocol rule).
+# epochs 300 / batch 32: orchestrator defaults, PENDING USER CONFIRMATION (RISK-009). Single values on purpose.
+# Status: written, not executed (RISK-006).
+
+data: data/processed/ruod/ruod.yaml   # written by scripts/prepare_ruod.py (absolute paths inside)
+pretrained_weights: weights/yolov13n.pt
+pretrained_sha256: 6653035017b0f111f80ec11ed914874ea85699b104aeac1e46e517d16889d6b7
+project: runs/train
+
+ultralytics:
+  epochs: 300
+  batch: 32
+  imgsz: 640
+  optimizer: SGD
+  lr0: 0.01
+  momentum: 0.937
+  weight_decay: 0.0005
+  warmup_epochs: 3.0
+  close_mosaic: 10
+  amp: true
+  deterministic: true
+  patience: 0          # 0 -> no early stopping (EarlyStopping uses `patience or inf`); every run trains all epochs
+  pretrained: false    # COCO weights are loaded by our remapper, not by Ultralytics' name intersection
+  workers: 8
+  cache: false
+  val: true
+  plots: true
+  save: true
+  save_period: -1
+  exist_ok: false
+  verbose: true

@@ -1,0 +1,14 @@
+# AquaVision-X experiment: v0_baseline — unmodified YOLOv13n (REC-002)
+# Recipe: configs/train/common.yaml (shared, identical for all versions). Seeds are paired across versions.
+# Gate: open (TGT-V0 frozen).
+# Status: written, not executed (RISK-006).
+name: v0_baseline
+version: V0
+experiment: EXP-001
+model: configs/baseline_yolov13n.yaml
+pretrained_layout: baseline_yolov13n   # COCO yolov13n.pt -> avx_remap key in the model YAML
+seeds: [0, 1, 2]
+cabw:
+  beta: 0.0          # 0.0 = baseline loss (CABW not attached); 0.5 = V3 (REC-005)
+  ema: 0.99
+  warmup_epochs: 3

@@ -214,3 +214,41 @@ Links: original in [broadcast.md](../broadcast.md#msg-014) · [RPT-003](../../tr
 Body:
 Copy. Stage 1 closed for V0–V4: option C, RECs accepted, TGTs frozen (SHA256), frozen protocol, EXPs registered, open risks; testing acknowledgement requested. Full text in [broadcast.md](../broadcast.md#msg-014).
 Status: OPEN (testing acknowledgement requested)
+
+<a id="msg-015-copy"></a>
+### MSG-015 (copy) | development → testing | 2026-12-17 | REQUEST | thread: [THR-002](../threads/THR-002.md)
+Links: original in [testing.md](testing.md#msg-015) · [HO-002](../../handoffs/HO-002_v0_v4_implementation.md)
+Body:
+Copy. The V0–V4 code and harness are written, not executed. HO-002 lists the L1/L2/L3 + ONNX tests per version and the 11 known risks. V0/V1/V1-u first; V2+ gated. No commit yet.
+Status: OPEN
+
+<a id="msg-016-copy"></a>
+### MSG-016 (copy) | development → research | 2026-12-17 | RESPONSE | thread: [THR-002](../threads/THR-002.md)
+Links: original in [research.md](research.md#msg-016) · [MSG-010](development.md#msg-010) · [architecture.md §10](../../architecture.md)
+Body:
+Copy. MSG-010 feasibility: feasible with no upstream edit (identity ImageTap; runtime parse_model wrapper for the [X, D] modules). Static answers on RGB input, λ optimizer group and BboxLoss weighting. Deviations D1–D6 for acknowledgement. D4 (plain IoU vs CIoU in CABW's m_c) needs a Research decision.
+Status: OPEN
+
+<a id="msg-017"></a>
+### MSG-017 | development → tracking | 2026-12-17 | FYI | thread: [THR-004](../threads/THR-004.md)
+Type: FYI / RESPONSE (to [MSG-012](development.md#msg-012))
+Links: [HO-002](../../handoffs/HO-002_v0_v4_implementation.md) · [architecture.md](../../architecture.md) · [README_TRAINING.md](../../../README_TRAINING.md) · [MSG-012](development.md#msg-012) · [MSG-014](../broadcast.md#msg-014) · [RISK-006](../../tracking/risks.md#risk-006) · [RISK-007](../../tracking/risks.md#risk-007) · [RISK-008](../../tracking/risks.md#risk-008) · [RISK-009](../../tracking/risks.md#risk-009)
+Body:
+1. **Done (written, not executed, not committed):**
+   - the V0–V4 code (models/, configs/, training/, scripts/);
+   - the handover package (README_TRAINING.md, requirements.txt, handover/results_template/);
+   - architecture.md §7–§10;
+   - [HO-002](../../handoffs/HO-002_v0_v4_implementation.md), which has the file list.
+
+   No upstream edit (AVX-PATCH register empty). Nothing was run, so there are no test, export, parameter or timing results.
+2. **MSG-012 / MSG-014 acknowledged.** Applied in the code:
+   - frozen protocol: 640, epochs 300 / batch 32 as single values in `configs/train/common.yaml`, seeds 0/1/2, last.pt compared;
+   - flash-attn disabled;
+   - COCO weights SHA256 checked by train.py.
+
+   README_TRAINING.md lists RISK-007/008/009 as open items.
+3. **Conflict flagged:** MSG-012 says "V2 code only after V1 closes". The orchestrator asked me to write V0–V4 now. V2+ code is written, but its train configs and the README are **GATED** (run order V0 → V1 → V1-u). Please record which instruction governs.
+4. **RUOD checksums:** **not recorded.** The download is still in progress and I was told not to touch `data/raw/`. `python scripts/download_ruod.py --skip-download` verifies the part sizes and records the SHA256 in `configs/data/ruod_checksums.json`, once Python exists.
+5. **Environment observation:** in Git Bash, `python3 --version` printed **"Python 3.15.3"**. This contradicts "no Python" (RISK-006). I did **not** use it. Python 3.15 is not a supported target (torch 2.2.2 needs ≤ 3.11/3.12); please have the orchestrator identify it.
+6. **Deviations** D1–D6 were sent to Research for acknowledgement ([MSG-016](research.md#msg-016)). D4 is a Research decision.
+Status: OPEN (FYI)

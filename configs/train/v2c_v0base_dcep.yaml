@@ -1,0 +1,14 @@
+# AquaVision-X experiment: v2c_v0base_dcep — contingency V0 + DE + DC-EP (REC-004 base if V1 rejected)
+# Recipe: configs/train/common.yaml (shared, identical for all versions). Seeds are paired across versions.
+# GATE: only if the V1-close DEC rejects LACFM-DC.
+# Status: written, not executed (RISK-006).
+name: v2c_v0base_dcep
+version: V2c
+experiment: EXP-004
+model: configs/aquavision_v2c_v0base_dcep.yaml
+pretrained_layout: baseline_yolov13n   # COCO yolov13n.pt -> avx_remap key in the model YAML
+seeds: [0, 1, 2]
+cabw:
+  beta: 0.0          # 0.0 = baseline loss (CABW not attached); 0.5 = V3 (REC-005)
+  ema: 0.99
+  warmup_epochs: 3

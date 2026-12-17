@@ -1,0 +1,70 @@
+# AquaVision-X V2 — DC-EP edge prior (conditioned) (REC-004, accepted APR-008; TGT-V2 frozen FRZ-001).
+# Base = V1 (aquavision_v1_lacfm_dc.yaml, layers 0-36 identical) + 2x DC_EdgePrior on the Detect inputs
+# P3/P4 (64/128 ch). Only Detect is re-pointed; the tunnel outputs 28/32 still feed the bottom-up path.
+# No P5 edge prior (needs a DEC). DC_EdgePrior args: [c, cond]; here cond=True. LACFM_DC stays cond=True.
+# VERSION GATE: do not train before V1 closes (Tracking MSG-012). If V1 is rejected, use the
+# contingency base file aquavision_v2c_v0base_dcep.yaml instead (user DEC at V1 close).
+# Status: written, not executed (RISK-006).
+
+avx_remap:
+  baseline_yolov13n: # V0 / COCO layout -> this file
+    - [0, 8, 1]
+    - [9, 31, 5]
+    - [32, 32, 7]
+  aquavision_v1_lacfm_dc: # trained V1 checkpoint -> this file (REC-004 AC-3)
+    - [0, 36, 0]
+    - [37, 37, 2]
+nc: 10
+scales:
+  n: [0.50, 0.25, 1024]
+
+backbone:
+  # [from, repeats, module, args]                     # new idx | V0 idx | out (n, 640)
+  - [-1, 1, ImageTap, []]                             # 0  | -  | 3 x 640
+  - [-1, 1, Conv, [64, 3, 2]]                         # 1  | 0  | 16 x 320
+  - [-1, 1, Conv, [128, 3, 2, 1, 2]]                  # 2  | 1  | 32 x 160
+  - [-1, 2, DSC3k2, [256, False, 0.25]]               # 3  | 2  | 64 x 160
+  - [-1, 1, Conv, [256, 3, 2, 1, 4]]                  # 4  | 3  | 64 x 80
+  - [-1, 2, DSC3k2, [512, False, 0.25]]               # 5  | 4  | 128 x 80  P3 tap
+  - [-1, 1, DSConv, [512, 3, 2]]                      # 6  | 5  | 128 x 40  (reads unrefined 5)
+  - [-1, 4, A2C2f, [512, True, 4]]                    # 7  | 6  | 128 x 40  P4 tap
+  - [-1, 1, DSConv, [1024, 3, 2]]                     # 8  | 7  | 256 x 20  (reads unrefined 7)
+  - [-1, 4, A2C2f, [1024, True, 1]]                   # 9  | 8  | 256 x 20  P5 tap
+  - [0, 1, DegradationEstimator, []]                  # 10 | -  | 5 x 80 (parser records 3; unused)
+  - [[5, 10], 1, LACFM_DC, [128, True]]                # 11 | -  | 128 x 80  LACFM P3
+  - [[7, 10], 1, LACFM_DC, [128, True]]                # 12 | -  | 128 x 40  LACFM P4
+  - [[9, 10], 1, LACFM_DC, [256, True]]                # 13 | -  | 256 x 20  LACFM P5
+
+head:
+  - [[11, 12, 13], 2, HyperACE, [512, 8, True, True, 0.5, 1, "both"]] # 14 | 9  | 128 x 40
+  - [-1, 1, nn.Upsample, [None, 2, "nearest"]]        # 15 | 10 | 128 x 80
+  - [14, 1, DownsampleConv, []]                       # 16 | 11 | 256 x 20
+  - [[12, 14], 1, FullPAD_Tunnel, []]                 # 17 | 12 | 128 x 40
+  - [[11, 15], 1, FullPAD_Tunnel, []]                 # 18 | 13 | 128 x 80
+  - [[13, 16], 1, FullPAD_Tunnel, []]                 # 19 | 14 | 256 x 20
+
+  - [-1, 1, nn.Upsample, [None, 2, "nearest"]]        # 20 | 15
+  - [[-1, 17], 1, Concat, [1]]                        # 21 | 16
+  - [-1, 2, DSC3k2, [512, True]]                      # 22 | 17
+  - [[-1, 14], 1, FullPAD_Tunnel, []]                 # 23 | 18
+
+  - [22, 1, nn.Upsample, [None, 2, "nearest"]]        # 24 | 19
+  - [[-1, 18], 1, Concat, [1]]                        # 25 | 20
+  - [-1, 2, DSC3k2, [256, True]]                      # 26 | 21
+  - [15, 1, Conv, [256, 1, 1]]                        # 27 | 22
+  - [[26, 27], 1, FullPAD_Tunnel, []]                 # 28 | 23 | 64 x 80   Detect P3
+
+  - [-1, 1, Conv, [256, 3, 2]]                        # 29 | 24
+  - [[-1, 23], 1, Concat, [1]]                        # 30 | 25
+  - [-1, 2, DSC3k2, [512, True]]                      # 31 | 26
+  - [[-1, 14], 1, FullPAD_Tunnel, []]                 # 32 | 27 | 128 x 40  Detect P4
+
+  - [31, 1, Conv, [512, 3, 2]]                        # 33 | 28
+  - [[-1, 19], 1, Concat, [1]]                        # 34 | 29
+  - [-1, 2, DSC3k2, [1024, True]]                     # 35 | 30
+  - [[-1, 16], 1, FullPAD_Tunnel, []]                 # 36 | 31 | 256 x 20  Detect P5
+
+
+  - [[28, 10], 1, DC_EdgePrior, [64, True]]             # 37 | -  | 64 x 80   edge prior P3
+  - [[32, 10], 1, DC_EdgePrior, [128, True]]            # 38 | -  | 128 x 40  edge prior P4
+  - [[37, 38, 36], 1, Detect, [nc]]                   # 39 | 32 | Detect(EP_P3, EP_P4, tunnel P5)

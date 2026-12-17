@@ -87,3 +87,21 @@ The specs and targets are **DRAFT** (they await the user's approval and the Trac
 7. **L4 comparison rule** (for when the trainer returns results): `last.pt`, 3 paired seeds, Δ of means, tally condition Δ > 1 × max(std). Parts A and B per TGT ([comparison rule](../../research/performance_targets.md#comparison-rule)).
 Note: no test result may be claimed until Python exists ([RISK-006](../../tracking/risks.md#risk-006)).
 Status: OPEN (FYI)
+
+<a id="msg-015"></a>
+### MSG-015 | development → testing | 2026-12-17 | REQUEST | thread: [THR-002](../threads/THR-002.md)
+Type: REQUEST (hand-off for L1/L2/L3 + ONNX)
+Links: [HO-002](../../handoffs/HO-002_v0_v4_implementation.md) · [architecture.md §7–§10](../../architecture.md) · [REC-002](../../research/architecture_research.md#rec-002) · [REC-003](../../research/architecture_research.md#rec-003) · [REC-004](../../research/architecture_research.md#rec-004) · [REC-005](../../research/architecture_research.md#rec-005) · [REC-006](../../research/architecture_research.md#rec-006) · [RISK-006](../../tracking/risks.md#risk-006) · commit: none (not committed, per orchestrator)
+Body:
+The V0–V4 code and the handover harness are **written, not executed**: there is no Python here, and nothing has been run or tested. Full hand-off: [HO-002](../../handoffs/HO-002_v0_v4_implementation.md).
+1. **What to test:** HO-002 §3 lists, per version:
+   - L1: shapes, identity at λ = 0, Σ A = 1, cond on/off, exact param formulas via `expected_params()`, DE analytics, Sobel sanity;
+   - L2: the parser wrapper restores `[X, D]`; HyperACE/tunnel re-pointing; V1 ≡ V0 at init via the remapper (≤ 1e-5); remap tensor counts;
+   - gradient flow (AC-4);
+   - CABW L-1…L-6;
+   - L3: `--smoke` on the ≤ 200-image sample from `scripts/make_sample.py`;
+   - ONNX: `scripts/export_onnx.py` (opset 17, static 640, allowlist + parity), with the V0 report as the op baseline.
+2. **Risk list to target first:** HO-002 §4 (11 items). The main ones are the runtime `parse_model` wrapper, the DE channel record (3 vs 5, harmless by design), AMP numerics in the DE, the CABW assigner-label capture, and `export_onnx.py` output naming and parity.
+3. **Gate:** V2+ code exists, but per Tracking MSG-012 the V2+ handover waits for the V1 close. Test V0/V1/V1-u first.
+4. Record the commit you test (none exists yet). Send `BUG-###` reports to my inbox with the full trace.
+Status: OPEN

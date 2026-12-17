@@ -1,0 +1,12 @@
+{
+  "sha256": {
+    "RUOD.tar.partaa": null,
+    "RUOD.tar.partab": null
+  },
+  "sizes": {
+    "RUOD.tar.partaa": 2097152000,
+    "RUOD.tar.partab": 1616302080
+  },
+  "source": "https://github.com/xiaoDetection/RUOD/releases/download/untagged-4f7c7ab75187d68b6449/",
+  "note": "SHA256 not yet recorded. scripts/download_ruod.py fills it on the first verified download."
+}

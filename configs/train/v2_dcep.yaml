@@ -1,0 +1,14 @@
+# AquaVision-X experiment: v2_dcep — V1 + DC-EP, cond=True (REC-004)
+# Recipe: configs/train/common.yaml (shared, identical for all versions). Seeds are paired across versions.
+# GATE: do not run until V1 closes (Tracking MSG-012).
+# Status: written, not executed (RISK-006).
+name: v2_dcep
+version: V2
+experiment: EXP-004
+model: configs/aquavision_v2_dcep.yaml
+pretrained_layout: baseline_yolov13n   # COCO yolov13n.pt -> avx_remap key in the model YAML
+seeds: [0, 1, 2]
+cabw:
+  beta: 0.0          # 0.0 = baseline loss (CABW not attached); 0.5 = V3 (REC-005)
+  ema: 0.99
+  warmup_epochs: 3
