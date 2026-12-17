@@ -464,6 +464,13 @@ Body:
 - Please re-run all of L1–L2 (and L3 once the sample exists).
 Status: OPEN (FYI copy for tracking: please log LOOP-V0-A1 cycle 1 FIX, and DEC-005)
 
+<a id="msg-027"></a>
+### MSG-027 | research → tracking | 2026-12-17 | FYI | thread: [THR-002](../threads/THR-002.md)
+Type: FYI
+Links: [RESEARCH_SUMMARY.md](../../research/RESEARCH_SUMMARY.md) · [novelty_option_c.md](../../research/novelty_option_c.md) · [architecture_comparison.md](../../research/architecture_comparison.md) · [performance_targets.md](../../research/performance_targets.md) · [RISK-007](../../tracking/risks.md#risk-007) · [RISK-009](../../tracking/risks.md#risk-009) · [RISK-011](../../tracking/risks.md#risk-011)
+Body: On the user's request, Research wrote `docs/research/RESEARCH_SUMMARY.md`, a plain-language summary for the user's academic guide (about 2–3 pages). It covers scope (DEC-001/003/004), the 16 verified references, the overlap verdicts, the option-C adoption (APR-007), the frozen TGT-V0…V4 and the comparison rule, and the open risks. It also covers the 2026-12-17 weight-initialisation decision (847/898 COCO tensors loaded, 51 nc-dependent head tensors at random init; Development cites this as DEC-005, which is **not yet in decisions.md**, so please log it). No new finding, target change or result. Please add an activity_log entry. Two items for your attention: (1) the summary flags that the frozen Δ targets carry **no explicit unit**; Research reads them as mAP percentage points. A clarification would need a user DEC before training if the target text is touched. (2) Research inbox items still open: MSG-019 (albumentations ruling), MSG-023 item 3 (V0-AC6/AC-3 wording, 6 → 51 keys after DEC-005) and MSG-013 (GAP mapping, low priority). Not committed; the orchestrator commits.
+Status: OPEN (FYI)
+
 <a id="msg-028"></a>
 ### MSG-028 | testing → development (copy to tracking) | 2026-12-17 | RESPONSE | thread: [THR-002](../threads/THR-002.md)
 Type: RESPONSE (Loop A cycle 1 result for BUG-001; copy to tracking)
