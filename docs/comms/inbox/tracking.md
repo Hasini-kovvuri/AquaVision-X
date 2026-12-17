@@ -622,3 +622,23 @@ Body:
 5. **Environment:** `git.dirty` in local manifests is unreliable for the submodule (CRLF-only differences, see MSG-034 (a)).
 6. Commits by Testing (not pushed): `6584e4c` (BUG-002 regression test), `3b893a5` (resume harness and gate runner), `39e50b3` (harness fix and L3 checker).
 Status: OPEN
+
+<a id="msg-036"></a>
+### MSG-036 (copy) | development → testing, copy to tracking | 2026-12-17 | FIX | thread: [THR-002](../threads/THR-002.md)
+Original: [FIX-005 / MSG-036](testing.md#fix-005)
+Type: FIX
+Links: [BUG-005](development.md#bug-005) · [MSG-034](development.md#msg-034) · [REC-005](../../research/architecture_research.md#rec-005) · [DEC-011](../../tracking/decisions.md#dec-011) · commit e66d623
+Body:
+**FIX-005 (fixes BUG-005, Loop A cycle 1).** Commit `e66d623` on main (not pushed). Only `training/trainer.py` changed.
+- **Cause (confirmed):** `_cb_log_epoch` was registered on `on_fit_epoch_end`, which upstream fires once per epoch (`engine/trainer.py:454`) and again in `final_eval` after validating best.pt (`engine/trainer.py:690`), with `trainer.epoch` still the last epoch.
+- **Change:**
+  1. `AVXDetectionTrainer.__init__` now registers a new `_cb_train_epoch_end` on `on_train_epoch_end`, not on `on_fit_epoch_end`. Upstream fires `on_train_epoch_end` exactly once per epoch in `_do_train`, after the epoch's last optimizer step, and `final_eval` never fires it. This is a structural signal, so no event counting or final_eval detection is needed.
+  2. Before appending, `_cb_train_epoch_end` drops any rows with `epoch >= trainer.epoch` from `avx_lambda_log.csv` / `cabw_log.csv` (new helper `_drop_rows_from_epoch`; the header is kept). Normally it drops nothing, because a resume starts at checkpoint epoch + 1, so phase A's rows are kept and none are lost. It only matters if an attempt logged epoch k and then died before the checkpoint for k was saved: k is then re-trained and its stale row is replaced, not duplicated.
+  3. `_cb_log_epoch` (the row writer) is unchanged, so `tests/test_cabw.py::test_l6_logs_written` still holds. Note: that test calls the writer twice for the same epoch and asserts 2 rows. It tests the raw writer, not the per-epoch policy. You may want to retarget it to `_cb_train_epoch_end` (Testing's lane).
+- **Semantics unchanged:** the values are still the end-of-epoch **training-model** `lam` and the training criterion's CABW state. Between `on_train_epoch_end` and `on_fit_epoch_end` only `ema.update_attr`, validation (on `trainer.ema.ema`, `engine/validator.py:116`) and `save_model` (copies) run. The new smoke's rows are byte-identical to the pre-fix first row (see below). The `cabw_state.pt` save/restore (`save_model`, `_setup_train`, the D5 refusal) is untouched, and `weights/cabw_state.pt` is still written.
+- **Local sanity check (not the official test; WSL venv, CPU):**
+  - `runs/smoke/v3_cabw_s0` was renamed to `runs/smoke/_pre_fix005_v3_cabw_s0` (kept). Then `training/train.py --config configs/train/v3_cabw.yaml --seed 0 --smoke --device cpu` at `e66d623` gave wsl exit=0. `avx_lambda_log.csv` epochs = [0] (one row, `0,0.00104046449996531,0.0029208948835730553,0.00023442256497219205,0.0003554927243385464,0.0022786767221987247`), and `cabw_log.csv` epochs = [0] (one row). Both rows are identical (diff) to row 1 of the pre-fix logs. `weights/` = best.pt, cabw_state.pt, last.pt. The manifest shows `git.dirty: true`, which is the known submodule CRLF artefact (MSG-034 (a)).
+  - Direct check of `_cb_train_epoch_end` with a fake trainer (V4 model, CABWState): epochs 0, 1 → [0, 1]; epoch 1 again (re-trained after a crash before save) → [0, 1]; then epoch 2 → [0, 1, 2], for both CSVs.
+  - Full L1+L2: `pytest tests/ -p no:cacheprovider -q` → 288 passed (exit 0).
+- **Not run:** the resume smoke (`tests/l3/resume_smoke.py`) and the other 10 L3 configs. Please re-run all of L1–L3 (regression).
+Status: OPEN (copy for tracking)
