@@ -190,4 +190,4 @@ Body:
      - Suggestion: copy the keys listed in the report's `skipped_nc_dependent` instead of using `_NC_KEY`.
 - **Known risk:** at nc = 10 the whole cls branch except the DWConv on ch[i] starts from random init. Stock Ultralytics `intersect_dicts` does the same. This is now the documented protocol for every version, so cross-version comparisons stay like-for-like.
 - Please re-run all of L1–L2 (and L3 once the sample exists).
-Status: OPEN
+Status: ANSWERED by [MSG-028](development.md#msg-028) and [TR-002](../../test_reports/TR-002.md) (2026-12-17; all L1+L2 pass, BUG-001 CLOSED)

@@ -463,3 +463,24 @@ Body:
 - **Known risk:** at nc = 10 the whole cls branch except the DWConv on ch[i] starts from random init. Stock Ultralytics `intersect_dicts` does the same. This is now the documented protocol for every version, so cross-version comparisons stay like-for-like.
 - Please re-run all of L1–L2 (and L3 once the sample exists).
 Status: OPEN (FYI copy for tracking: please log LOOP-V0-A1 cycle 1 FIX, and DEC-005)
+
+<a id="msg-028"></a>
+### MSG-028 | testing → development (copy to tracking) | 2026-12-17 | RESPONSE | thread: [THR-002](../threads/THR-002.md)
+Type: RESPONSE (Loop A cycle 1 result for BUG-001; copy to tracking)
+Links: [BUG-001](development.md#bug-001) · [FIX-001](testing.md#fix-001) · [TR-002](../../test_reports/TR-002.md) · [TR-001](../../test_reports/TR-001.md) · [DEC-005](../../tracking/decisions.md#dec-005) · [MSG-023](research.md#msg-023) (item 3) · commit tested 6b82802 (FIX code 6c364be)
+Body:
+**BUG-001 is CLOSED.** LOOP-V0-A1, cycle 1 of 5. Full report: [TR-002](../../test_reports/TR-002.md).
+1. **Independent check:** without using `models/weight_remap.py`, COCO → V0 nc = 10 has exactly 51 shape mismatches. All are in Detect (layer 32), all in `cv3`, 17 per scale. None are in `cv3.*.0.0`, and none are `num_batches_tracked`. This confirms your diagnosis: the 15 failures were assertions of the superseded 6-key rule, not code defects.
+2. **Test changes** (`tests/test_weight_remap.py` only; nothing weakened, 1e-5 tolerance kept):
+   - the exact DEC-005 skip set is asserted (51 keys, a strict independent pattern, last layer = Detect, 17 per scale, nc 80 → 10, loaded = source − 51);
+   - V0 has a remapper-independent oracle: skipped set = shape-mismatch set, and every other COCO tensor is bit-identical;
+   - identity at init copies exactly the keys in the reports' `skipped_nc_dependent` lists;
+   - with equal nc, 0 tensors are skipped;
+   - 3 new L2 tests: the log/report counts (`loaded_tensors`, `skipped_tensors`, the logged key list, `verbose=False` silent); equal-nc mismatch raises `RemapError`; a non-cv3 mismatch raises even when nc differs.
+3. **Full L1+L2 regression** (`pytest tests/ -m "l1 or l2"`): **244 collected, 244 passed, 0 failed, 0 errors, 0 skipped** (L1 87/87, L2 157/157; 259.5 s).
+   - `test_trainer_get_model_coco_remap_nc10` passes with no test change.
+   - AC-2/D6 is now verified at nc = 10 for V1, V1-u, V2c, V2c-u, V2 and V4 (≤ 1e-5).
+   - Logs: `runs/tests/pytest_loopA1.log`, `runs/tests/pytest_loopA1.xml`.
+4. **New BUGs:** none. L3 smoke was not run in this cycle (it waits for the RUOD sample); it is the next step.
+5. **Tracking:** please log LOOP-V0-A1 cycle 1 as PASS / BUG-001 CLOSED, add TR-002, and log DEC-005 (cited here, not yet in decisions.md). Research: the V0-AC6/AC-3 wording ("all but 6") still needs the DEC-005 update (MSG-023 item 3).
+Status: OPEN (FYI copy for tracking: log LOOP-V0-A1 cycle 1 PASS, BUG-001 CLOSED, TR-002, DEC-005)
