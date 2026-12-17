@@ -12,6 +12,9 @@
 **Execution constraint (DEC-004, replaces DEC-002):** No full training on this PC. Development, unit/graph tests and CPU smoke tests run locally; full training (L4 controlled runs) and the per-version final test-set evaluation are run later by an external trainer on a GPU. Do not assume embedded AUV hardware.  
 **Current deliverable (DEC-004):** a clean, tested codebase plus a training handover package (training guide, data-preparation scripts, train/evaluate/benchmark/ONNX-export scripts, V0–V4 configs with 3 seeds each, results template). L4 and the performance loop (Loop B) are deferred until the trainer returns results.  
 **Edge constraint (DEC-004):** every model version must export to ONNX for a future Raspberry Pi deployment: no flash-attn, no FFT, no deformable convolution.  
+**Scope update ([DEC-007](docs/tracking/decisions.md#dec-007), 2026-12-17):** Raspberry Pi deployment and the demo app are **out of scope for now**. The ONNX-export rule above is **kept** (already satisfied; keeps the option open). Items below that require Pi latency or a demo application are marked "out of scope (DEC-007)"; their text is kept for history.  
+**Current goal ([DEC-008](docs/tracking/decisions.md#dec-008), 2026-12-17):** "Phase 1 complete": all code, tests and the training handover ready on GitHub (definition in CLAUDE.md §5).  
+**Licence ([DEC-010](docs/tracking/decisions.md#dec-010), 2026-12-17):** AquaVision-X is licensed under AGPL-3.0 (compatible with the AGPL-3.0 YOLOv13 code).  
 **Dataset scope (DEC-001):** RUOD only. No secondary dataset and no cross-dataset evaluation.  
 **Primary goal:** Improve underwater object-detection quality while maintaining a practical balance between accuracy, model size, computational cost, and inference speed.
 
@@ -73,6 +76,8 @@ The initial project is **object detection with bounding boxes**. Do not expand t
 - Bounding-box coordinates
 
 ### Required demonstration
+
+> **Out of scope for now ([DEC-007](docs/tracking/decisions.md#dec-007)).** Kept for history; no demo app is built in the current scope.
 
 A local application should eventually support:
 
@@ -597,7 +602,7 @@ AquaVision-X/
 │   ├── predict_image.py
 │   └── predict_video.py
 ├── app/
-│   └── streamlit_app.py
+│   └── streamlit_app.py        # out of scope for now (DEC-007)
 ├── tests/
 │   ├── test_dataset.py
 │   ├── test_lacfm.py
@@ -629,7 +634,7 @@ Use only what the chosen YOLOv13n implementation actually requires.
 - PyYAML
 - TensorBoard or another consistent experiment logger
 - ONNX Runtime only if export/inference optimization is required. **(DEC-004)** ONNX export is now required for every version (future Raspberry Pi deployment); flash-attn, FFT and deformable convolution are not allowed.
-- Streamlit for the local demonstration interface
+- Streamlit for the local demonstration interface — **out of scope for now ([DEC-007](docs/tracking/decisions.md#dec-007))**
 
 Potential starting references:
 
@@ -641,6 +646,8 @@ Verify current repository status, compatibility, license, and instructions befor
 ---
 
 ## 13. Local Demonstration Requirements
+
+> **Out of scope for now ([DEC-007](docs/tracking/decisions.md#dec-007), 2026-12-17).** This section is kept for history and is not part of the current scope or the Definition of Done.
 
 Build the application only after the model inference pipeline is stable.
 
@@ -681,7 +688,7 @@ Build the application only after the model inference pipeline is stable.
 | Week 8 | Implement and test boundary attention | V3 experiment completed |
 | Week 9 | Investigate category-aware localization objective | V4 candidate evaluated |
 | Week 10 | Ablations, efficiency tests | Evaluation evidence collected |
-| Week 11 | Local image/video demo and optional export | Demo works with a trained checkpoint |
+| Week 11 | ~~Local image/video demo~~ (out of scope, DEC-007) and optional export | ~~Demo works with a trained checkpoint~~ (out of scope, DEC-007); ONNX export check passes |
 | Week 12 | Report, architecture diagram, presentation, viva preparation | Reproducible final submission |
 
 This is a planning target, not a promise. Adjust it based on hardware, dataset readiness, and experiment duration.
@@ -704,7 +711,7 @@ The project is ready for academic submission only when the following are true:
 - [ ] Results are reproducible from documented configurations.
 - [ ] Accuracy and efficiency metrics are reported with hardware details.
 - [ ] Ablation results show the effect of individual components.
-- [ ] Image and video demonstration works with a saved checkpoint.
+- [ ] ~~Image and video demonstration works with a saved checkpoint.~~ **Out of scope for now ([DEC-007](docs/tracking/decisions.md#dec-007)); not required for Done.**
 - [ ] Limitations and unsuccessful experiments are reported honestly.
 - [ ] No paper result is presented as an AquaVision-X result.
 
@@ -759,7 +766,7 @@ Prioritize in this order:
 4. Add one proposed module at a time.
 5. Run controlled experiments and preserve evidence.
 6. Keep the architecture lightweight and compatible with local hardware.
-7. Build the demonstration application.
+7. ~~Build the demonstration application.~~ (out of scope for now, [DEC-007](docs/tracking/decisions.md#dec-007))
 8. Prepare accurate documentation and results.
 
 If a design choice is uncertain, explain the options and recommend the smallest experiment that can resolve the uncertainty. Never silently change the project's research direction.

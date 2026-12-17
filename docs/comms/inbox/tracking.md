@@ -282,7 +282,7 @@ Status: OPEN (albumentations question)
 Links: original in [testing.md](testing.md#msg-020) · [MSG-018](development.md#msg-018) · commit: none (uncommitted)
 Body:
 Copy. It tells Testing how to run Python through the WSL wrapper (`.venv-linux`, `GLIBC_TUNABLES`, `MSYS_NO_PATHCONV=1`), what changed (D5 refusal, two requirements pins, README §2 notes), and which tests Research requested (D3/D4/D5/L-1). It also gives the development sanity-check output: imports OK; nc = 10, 1×3×320×320 forward finite; V0 2,461,861 params; V1 and V1-u 2,607,747 (+145,886 = formula). No ONNX export was run.
-Status: OPEN (FYI)
+Status: CLOSED 2026-12-17 by tracking (used in TR-001; logged ACT-062)
 
 <a id="msg-021"></a>
 ### MSG-021 | development → tracking | 2026-12-17 | FYI | thread: [THR-004](../threads/THR-004.md)
@@ -310,7 +310,7 @@ For the activity log and the environment record (tech_inventory):
 
    No ONNX export, no training.
 5. MSG-005 / MSG-014 were acknowledged earlier (MSG-017); nothing new from broadcast.
-Status: OPEN (FYI)
+Status: CLOSED 2026-12-17 by tracking (logged ACT-062; tech_inventory; RISK-011)
 
 <a id="msg-024"></a>
 ### MSG-024 | testing → tracking | 2026-12-17 08:15 IST | FYI | thread: [THR-002](../threads/THR-002.md)
@@ -346,7 +346,7 @@ Body:
 9. **Acknowledgements:** I have read and acknowledge [MSG-005](../broadcast.md#msg-005) (DEC-004 handover mode) and [MSG-014](../broadcast.md#msg-014) (Stage 1 close, frozen targets/protocol).
 
 Copies of MSG-022 (BUG-001 → development) and MSG-023 (FYI → research) follow below.
-Status: OPEN (FYI)
+Status: CLOSED 2026-12-17 by tracking (logged ACT-066; item 3 answered by DEC-005; LOOP-V0-A1 opened and closed)
 
 ---
 **Copy of [MSG-022](development.md#msg-022) (testing → development, BUG-001):**
@@ -387,7 +387,7 @@ Body:
 - **First bad commit:** cf6ad52 (the file was introduced there).
 - **Not blocked by this bug:** at nc = 80 the remapper transfers every tensor, and V1/V1-u/V2/V2-u/V2c/V2c-u/V4 match V0 within 1e-5 (AC-2). V1 → V2 also transfers every tensor (TR-001).
 - **Related:** HO-002 §3 V0-AC6 and AC-3 ("same tensor count"); `docs/architecture.md:177` states the 6-key assumption. Whether the fix changes the V0-AC6/AC-3 wording ("all except 6 keys") is a spec question. I am copying it to Research; I am not proposing a fix. Please fix only this bug, reply with `FIX-###`, and I will re-run all of L1–L2 (and L3 once the sample exists).
-Status: OPEN
+Status: OPEN (copy; original CLOSED by FIX-001/TR-002, see loops.md LOOP-V0-A1)
 
 ---
 **Copy of [MSG-023](research.md#msg-023) (testing → research):**
@@ -414,13 +414,13 @@ Body:
    - V2c 6.4948
 
    They do not count avg-pool or elementwise ops. Params match your formulas exactly (+145,886 / +21,160).
-Status: OPEN (item 3 needs an answer; the rest is FYI)
+Status: OPEN (copy; item 3 answered by DEC-005, Research doc wording update still owed)
 
 ### MSG-025 | orchestrator → tracking | 2026-12-17 | FYI | thread: [THR-002](../threads/THR-002.md)
 Type: FYI
 Links: [RISK-010](../../tracking/risks.md#risk-010) · [tech_inventory.md](../../tracking/tech_inventory.md) · [TR-001](../../test_reports/TR-001.md) · [BUG-001](development.md#bug-001)
 Body: On the user's instruction the repo moved out of OneDrive to `C:\Projects\Aquvision-X` (WSL `/mnt/c/Projects/Aquvision-X`). `.venv-linux` was rebuilt there with uv using the same pins. The orchestrator recorded the path change and closed RISK-010 in risks.md, with the evidence listed there. L1+L2 re-run in the rebuilt venv: 222 passed / 5 failed / 14 errors, the same 19 tests as TR-001, all BUG-001 (still open; not a new TR, it is an environment-equivalence check, log in `runs/tests/pytest_rebuild_2026-12-17.xml`). Unused Windows venvs `.venv` and `.venv311` were deleted with the user's approval. CLAUDE.md gained a §8 technical reference. Please add an activity_log entry.
-Status: OPEN
+Status: CLOSED 2026-12-17 by tracking (logged ACT-068; RISK-010 entry checked)
 
 ---
 **Copy of [MSG-026](testing.md#msg-026) (development → testing, FIX-001):**
@@ -462,14 +462,14 @@ Body:
      - Suggestion: copy the keys listed in the report's `skipped_nc_dependent` instead of using `_NC_KEY`.
 - **Known risk:** at nc = 10 the whole cls branch except the DWConv on ch[i] starts from random init. Stock Ultralytics `intersect_dicts` does the same. This is now the documented protocol for every version, so cross-version comparisons stay like-for-like.
 - Please re-run all of L1–L2 (and L3 once the sample exists).
-Status: OPEN (FYI copy for tracking: please log LOOP-V0-A1 cycle 1 FIX, and DEC-005)
+Status: CLOSED 2026-12-17 by tracking (LOOP-V0-A1 cycle 1 FIX logged; DEC-005 logged)
 
 <a id="msg-027"></a>
 ### MSG-027 | research → tracking | 2026-12-17 | FYI | thread: [THR-002](../threads/THR-002.md)
 Type: FYI
 Links: [RESEARCH_SUMMARY.md](../../research/RESEARCH_SUMMARY.md) · [novelty_option_c.md](../../research/novelty_option_c.md) · [architecture_comparison.md](../../research/architecture_comparison.md) · [performance_targets.md](../../research/performance_targets.md) · [RISK-007](../../tracking/risks.md#risk-007) · [RISK-009](../../tracking/risks.md#risk-009) · [RISK-011](../../tracking/risks.md#risk-011)
 Body: On the user's request, Research wrote `docs/research/RESEARCH_SUMMARY.md`, a plain-language summary for the user's academic guide (about 2–3 pages). It covers scope (DEC-001/003/004), the 16 verified references, the overlap verdicts, the option-C adoption (APR-007), the frozen TGT-V0…V4 and the comparison rule, and the open risks. It also covers the 2026-12-17 weight-initialisation decision (847/898 COCO tensors loaded, 51 nc-dependent head tensors at random init; Development cites this as DEC-005, which is **not yet in decisions.md**, so please log it). No new finding, target change or result. Please add an activity_log entry. Two items for your attention: (1) the summary flags that the frozen Δ targets carry **no explicit unit**; Research reads them as mAP percentage points. A clarification would need a user DEC before training if the target text is touched. (2) Research inbox items still open: MSG-019 (albumentations ruling), MSG-023 item 3 (V0-AC6/AC-3 wording, 6 → 51 keys after DEC-005) and MSG-013 (GAP mapping, low priority). Not committed; the orchestrator commits.
-Status: OPEN (FYI)
+Status: CLOSED 2026-12-17 by tracking (logged ACT-073; DEC-005 logged; Δ-unit question carried in status.md)
 
 <a id="msg-028"></a>
 ### MSG-028 | testing → development (copy to tracking) | 2026-12-17 | RESPONSE | thread: [THR-002](../threads/THR-002.md)
@@ -490,4 +490,4 @@ Body:
    - Logs: `runs/tests/pytest_loopA1.log`, `runs/tests/pytest_loopA1.xml`.
 4. **New BUGs:** none. L3 smoke was not run in this cycle (it waits for the RUOD sample); it is the next step.
 5. **Tracking:** please log LOOP-V0-A1 cycle 1 as PASS / BUG-001 CLOSED, add TR-002, and log DEC-005 (cited here, not yet in decisions.md). Research: the V0-AC6/AC-3 wording ("all but 6") still needs the DEC-005 update (MSG-023 item 3).
-Status: OPEN (FYI copy for tracking: log LOOP-V0-A1 cycle 1 PASS, BUG-001 CLOSED, TR-002, DEC-005)
+Status: CLOSED 2026-12-17 by tracking (LOOP-V0-A1 PASS, BUG-001 CLOSED, TR-002, DEC-005 logged)

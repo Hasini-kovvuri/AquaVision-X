@@ -7,7 +7,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 AquaVision-X is an academic underwater object-detection project built on YOLOv13n.
 **`PROJECT_DIRECTION.md` is the authoritative project specification.** Read it before any work. If anything conflicts with it, follow it and flag the conflict.
 
-**Scope decisions:** RUOD is the only dataset, with no cross-dataset evaluation ([DEC-001](docs/tracking/decisions.md#dec-001)). No full training on this PC: the current deliverable is a clean, tested codebase plus a training handover package; full training, L4 and the final test evaluation are run later by an external GPU trainer ([DEC-004](docs/tracking/decisions.md#dec-004), replaces DEC-002). Every version must export to ONNX (no flash-attn, FFT or deformable conv) (DEC-004).
+**Scope decisions:** RUOD is the only dataset, with no cross-dataset evaluation ([DEC-001](docs/tracking/decisions.md#dec-001)). No full training on this PC: the current deliverable is a clean, tested codebase plus a training handover package; full training, L4 and the final test evaluation are run later by an external GPU trainer ([DEC-004](docs/tracking/decisions.md#dec-004), replaces DEC-002). Every version must export to ONNX (no flash-attn, FFT or deformable conv) (DEC-004). Raspberry Pi deployment and the demo app are out of scope for now; the ONNX-export rule is kept ([DEC-007](docs/tracking/decisions.md#dec-007)). Current goal: "Phase 1 complete" (§5, [DEC-008](docs/tracking/decisions.md#dec-008)). Licence: AGPL-3.0 ([DEC-010](docs/tracking/decisions.md#dec-010)). Tracking keeps paper-ready records in `docs/paper/` ([DEC-009](docs/tracking/decisions.md#dec-009)).
 
 ---
 
@@ -18,7 +18,7 @@ The main Claude Code session is the **orchestrator**. It runs the pipeline below
 | Agent | Role | Writes to | Never does |
 |---|---|---|---|
 | `research` | Literature, overlap analysis, **performance targets**, hypotheses, experiment design, root-cause analysis when targets are missed | `docs/research/` | Edit code, run training |
-| `development` | Recon, baseline, approved modules, **bug fixes**, configs, inference, demo | `models/`, `configs/`, `training/`, `datasets/`, `inference/`, `app/`, `docs/architecture.md` | Long training, report results, change splits or metrics |
+| `development` | Recon, baseline, approved modules, **bug fixes**, configs, inference, demo (demo out of scope for now, DEC-007) | `models/`, `configs/`, `training/`, `datasets/`, `inference/`, `app/`, `docs/architecture.md` | Long training, report results, change splits or metrics |
 | `testing` | Data validation, tests, controlled runs, evaluation, **comparison against targets**, bug trace-back | `tests/`, `evaluation/`, `runs/`, `docs/test_reports/` | Edit model code |
 | `tracking` | Records **everything**: activity, messages, loops, decisions, tools, environment, traceability, reports | `docs/tracking/` | Edit code, run experiments |
 
@@ -143,6 +143,8 @@ The orchestrator delivers messages. When an agent posts a REQUEST, BUG or GAP-RE
 4. Tracking has logged the version-close DEC and updated the traceability matrix.
 
 **(DEC-004)** Conditions 2 and 3 can only be met after the external trainer returns results. Until then a version can reach at most "handover-ready": condition 1 met, ONNX export passes, and its TGT frozen.
+
+**(DEC-008) Phase 1 complete** (the current goal) requires, with evidence: L1–L3 pass for every version (no open BUG); the ONNX export check passes for every version; TGT-V0…V4 frozen (together: "handover-ready" above); the handover package complete in `handover/` plus `README_TRAINING.md`; the root `README.md` cleaned; RESEARCH_SUMMARY and the guide PDFs updated; everything committed and pushed, with GitHub matching local.
 
 **Development stops for the project when:** V4 (or the last approved version) is closed, every item in PROJECT_DIRECTION §15 is checked, and Tracking has issued the final project report.
 

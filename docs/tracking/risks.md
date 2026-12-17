@@ -9,10 +9,11 @@
 | [RISK-005](#risk-005) | No cross-dataset evaluation | Accepted | ACCEPTED — consequence of [DEC-001](decisions.md#dec-001) |
 | [RISK-006](#risk-006) | Python not available on this PC | Closed | **RESOLVED 2026-12-17** — WSL2 Ubuntu (user) + uv Python 3.11.18 + `.venv-linux` (CPU torch 2.2.2); import check passed |
 | [RISK-007](#risk-007) | Two unread novelty leads could match option C | Medium | OPEN (2026-12-16) — would revert V1–V2 to option A |
-| [RISK-008](#risk-008) | AGPL-3.0 licence of the YOLOv13 code | Medium | OPEN / NOTE (2026-12-16) — user informed; proceeding unless the user objects |
+| [RISK-008](#risk-008) | AGPL-3.0 licence of the YOLOv13 code | Closed | **CLOSED 2026-12-17** — project licence AGPL-3.0 by user decision [DEC-010](decisions.md#dec-010) |
 | [RISK-009](#risk-009) | Frozen protocol rests on unconfirmed epochs/batch | Low | OPEN (2026-12-16) — orchestrator defaults 300 / 32 pending user confirmation |
 | [RISK-010](#risk-010) | OneDrive syncing venv and dataset | Closed | **RESOLVED 2026-12-17** — repo moved out of OneDrive to `C:\Projects\Aquvision-X`; `.venv-linux` rebuilt there |
 | [RISK-011](#risk-011) | albumentations presence changes the augmentation recipe | Medium | OPEN (2026-12-17) — must be settled before V0 seed 0 |
+| [RISK-012](#risk-012) | Train/test near-duplicate leakage in the official RUOD split | Medium | OPEN (2026-12-17) — 887 / 4,200 test images have a train near-duplicate; reported as a limitation, split unchanged |
 
 **Update 2026-12-16 (about 21:25 IST):** RISK-001 → option C adopted (incremental framing), see below. RISK-004 → partly resolved by Development recon ([HO-001](../handoffs/HO-001_reconnaissance.md)).
 
@@ -98,7 +99,10 @@ Opened 2026-12-16 (about 21:25 IST). Research could not read two leads ([novelty
 Opened 2026-12-16 (about 21:25 IST). The YOLOv13 code (`third_party/yolov13`, commit `7328994`) is AGPL-3.0 ([HO-001 §2](../handoffs/HO-001_reconnaissance.md)). AquaVision-X code imports and extends it, so if the project is distributed or served over a network, our code must be AGPL-compatible. Development recommends licensing AquaVision-X under AGPL-3.0.
 - **Status:** the user was informed. **The work proceeds unless the user objects.** No DEC has been made on the project licence (HO-001 §8 Q3 is still open).
 - **Mitigation:** the code is kept as an unmodified submodule (the AVX-PATCH list is empty); the licence is stated in the handover README.
-- *Status: OPEN / NOTE.*
+- *Status (superseded): OPEN / NOTE.*
+
+**Update 2026-12-17 — RESOLVED.** The user decided that the root README states AGPL-3.0, logged as the project licence decision [DEC-010](decisions.md#dec-010). A `LICENSE` file exists at the repo root (presence checked by Tracking; content not reviewed). Residual: none for licence compatibility; third-party dataset (RUOD) licence is still "to be verified" ([tech_inventory.md](tech_inventory.md)).
+- *Status: CLOSED 2026-12-17.*
 
 <a id="risk-009"></a>
 ### RISK-009 Frozen protocol rests on unconfirmed epochs/batch (Low)
@@ -110,14 +114,23 @@ Opened 2026-12-16. The targets are frozen ([FRZ-001](targets_vs_results.md#freez
 ### RISK-010 OneDrive syncing venv and dataset (Medium)
 Opened 2026-12-17. The project folder is inside OneDrive. `.venv-linux/` (about 1+ GB, many small files) and RUOD (parts + joined tar + extracted, about 11 GB in `data/raw/`) are git-ignored but **not excluded from OneDrive**, so OneDrive may upload them, slow WSL file I/O, or hold file locks during tests and extraction.
 - **Owner / who must act:** the user — optionally exclude `.venv-linux/` and `data/` from OneDrive sync (or move them outside OneDrive; moving needs a path change recorded in tech_inventory).
-- *Status: CLOSED.*
+- *Status (superseded): OPEN until the repo move recorded below.* (Tracking 2026-12-17: this line read "CLOSED" above the update, edited in place by the orchestrator; normalised to the RISK-006 pattern so the closing status sits after its evidence. Content of the update unchanged.)
 
 **Update 2026-12-17 — RESOLVED.** On the user's instruction the repo now lives at `C:\Projects\Aquvision-X` (WSL `/mnt/c/Projects/Aquvision-X`), outside OneDrive. The path change is recorded in [tech_inventory.md](tech_inventory.md). Checks by the orchestrator: git tree clean apart from CLAUDE.md, `main` level with `origin/main`, submodule at `7328994`; `data/raw/ruod/RUOD` complete (9,800 train + 4,200 test images, all present per `instances_{train,test}.json`, no zero-byte files, 14,305 files / 3,702,458,659 B, identical to the OneDrive copy; the `.tar.part*` files covered by `ruod_checksums.json` were not copied, so the SHA256 values were not re-checked). `.venv-linux` was rebuilt with uv using the same pins (Python 3.11.18, torch 2.2.2+cpu, torchvision 0.17.2+cpu, huggingface-hub 0.23.2, `requirements.txt`, editable `third_party/yolov13`; no albumentations, flash-attn or PyPI ultralytics). L1+L2 re-run: 222 passed, 5 failed, 14 errors (210 s), the same 19 failing tests as [TR-001](../test_reports/TR-001.md), all [BUG-001](../comms/inbox/development.md#bug-001) (still open). The unused Windows venvs `.venv` and `.venv311` were deleted.
+- *Status: CLOSED 2026-12-17* (by the orchestrator, [MSG-025](../comms/inbox/tracking.md); commit `069fbb1`). Tracking consistency check 2026-12-17: path in [tech_inventory.md](tech_inventory.md) and CLAUDE.md §8 = `/mnt/c/Projects/Aquvision-X` (consistent); evidence log `runs/tests/pytest_rebuild_2026-12-17.xml` is an environment-equivalence check, not a TR. Later note: BUG-001 was CLOSED afterwards in [LOOP-V0-A1](loops.md#loop-v0-a1) ([TR-002](../test_reports/TR-002.md)); "still open" above was true at the time of the rebuild check.
 
 <a id="risk-011"></a>
 ### RISK-011 albumentations presence changes the augmentation recipe (Medium)
 Opened 2026-12-17 ([MSG-019](../comms/inbox/tracking.md#msg-019-copy), [MSG-021](../comms/inbox/tracking.md#msg-021)). Ultralytics silently adds albumentations transforms when the package is installed. It is not installed in `.venv-linux`; the frozen protocol does not say whether it is excluded or pinned (2.0.4). If the external trainer's environment differs, V0–V4 recipes could differ from what was smoke-tested.
 - **Owner:** Research ruling (asked in MSG-019); a user DEC if the ruling changes the frozen recipe. Must be settled **before V0 seed 0**.
+- *Status: OPEN.*
+
+<a id="risk-012"></a>
+### RISK-012 Train/test near-duplicate leakage in the official RUOD split (Medium)
+Opened 2026-12-17. The leakage audit in `prepare_ruod.py` (run 1, `runs/prepare_ruod_2026-12-17.log`; dHash 9×8, 64-bit, threshold 5 bits per `configs/splits/split_manifest.json`) found that **887 of the 4,200 official RUOD test images have a near-duplicate in the official train set**. The official split is kept (reported, not changed); train/val are grouped near-duplicate-aware, so val does not leak into train ([DEC-003](decisions.md#dec-003) split).
+- **Impact:** absolute RUOD test numbers may be optimistic, for **all** AquaVision-X versions and equally for published RUOD results (reported by their papers on the same official test set). Relative V(n) vs V0 comparisons on the same split are less affected. Effect size: not measured.
+- **Mitigation:** report as a dataset limitation in every results document and the final report; compare versions only on the same split; do not change the official split without a user DEC. Optional (Research to propose, user to decide): also report test metrics on the 3,313 test images without a train near-duplicate as a secondary analysis, defined **before** any test evaluation.
+- **Owner:** Research (analysis and wording; already noted in [RESEARCH_SUMMARY.md](../research/RESEARCH_SUMMARY.md)) / user (any split or metric change needs a DEC).
 - *Status: OPEN.*
 
 ## Links

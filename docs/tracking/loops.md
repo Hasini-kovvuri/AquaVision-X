@@ -6,8 +6,17 @@
 ## Loop A
 | Loop ID | Bug | Fix (commit) | Retest TR | Result | Count vs cap |
 |---|---|---|---|---|---|
+| <a id="loop-v0-a1"></a>LOOP-V0-A1 (cycle 1) | [BUG-001](../comms/inbox/development.md#bug-001) ([MSG-022](../comms/inbox/development.md#msg-022), found in [TR-001](../test_reports/TR-001.md): 241 tests, 222 pass / 5 fail / 14 err, all 19 from BUG-001; BLOCKER, affects all versions) | [FIX-001](../comms/inbox/testing.md#fix-001) ([MSG-026](../comms/inbox/testing.md#msg-026)): code `6c364be`, message `6b82802`; spec per [DEC-005](decisions.md#dec-005) | [TR-002](../test_reports/TR-002.md) (commit `c7419b5`, tested `6b82802`) | **PASS (L1+L2):** 244/244 (L1 87/87, L2 157/157), log `runs/tests/pytest_loopA1.log`; 15 test assertions moved from the superseded 6-key rule to DEC-005, 3 tests added ([MSG-028](../comms/inbox/tracking.md#msg-028)). **BUG-001 CLOSED.** No new BUG | 1 of 5 |
 
-None yet.
+<a id="loop-v0-a1-detail"></a>
+### LOOP-V0-A1 detail
+- **Bug:** [BUG-001](../comms/inbox/development.md#bug-001), filed 2026-12-17 08:10 by Testing. COCO remap fails for every nc = 10 model: Detect's cls-branch width c3 depends on nc, so 51 tensors mismatch, not 6.
+- **Spec question → user decision:** [MSG-024](../comms/inbox/tracking.md#msg-024) item 3 → [DEC-005](decisions.md#dec-005) (2026-12-17).
+- **Fix:** [FIX-001](../comms/inbox/testing.md#fix-001), Development, commits `6c364be` (code, 10:04) and `6b82802` (message, 10:05). Counts COCO → V0 nc = 10: loaded 847 / 898, skipped 51 (`runs/tests/fix001_remap_v0.json`).
+- **Retest:** [TR-002](../test_reports/TR-002.md), Testing, commit `c7419b5` (10:20): independent mismatch check (51 = the DEC-005 set) + full L1+L2 regression 244/244. Test changes were assertion updates to the superseded rule; tolerance 1e-5 kept, nothing weakened (per TR-002).
+- **Pushed:** `c7419b5` is on `origin/main` (origin now at `20feb5c`, checked by Tracking 2026-12-17).
+- **Pending:** the Loop A rule is "re-run **all** of L1–L3". **L3 has not run** in this cycle: the smoke sample is blocked by the 008431 EXIF issue until [DEC-006](decisions.md#dec-006) is implemented and verified. The loop is closed for BUG-001 at L1+L2; G-A for V0 is **not** passed until L3 passes. A failure at L3 traced to the remap would reopen BUG-001 as cycle 2.
+- **Cycle count:** 1 of 5. No escalation needed.
 
 ## Loop B
 
@@ -19,5 +28,5 @@ None yet.
 None yet (deferred).
 
 ## Links
-- Depends on: [CLAUDE.md §2](../../CLAUDE.md), [DEC-004](decisions.md#dec-004), Testing BUG/GAPR reports, Research RCA, Development FIX messages (none yet)
+- Depends on: [CLAUDE.md §2](../../CLAUDE.md), [DEC-004](decisions.md#dec-004), [DEC-005](decisions.md#dec-005), Testing BUG/GAPR reports ([BUG-001](../comms/inbox/development.md#bug-001), [TR-001](../test_reports/TR-001.md), [TR-002](../test_reports/TR-002.md)), Research RCA (none yet), Development FIX messages ([FIX-001](../comms/inbox/testing.md#fix-001))
 - Used by: [traceability.md](traceability.md), [status.md](status.md), [reports/](reports/README.md)

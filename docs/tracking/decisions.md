@@ -65,6 +65,93 @@ User decisions only. Issued and recorded by Tracking. A decision changes only th
 | Does NOT decide | Python installation on this PC (a system-level install; extraction of a project-local Python was denied by the permission classifier — see [RISK-006](risks.md#risk-006), [status.md](status.md#awaiting-user-decision)). Approval of any REC spec. Epoch budget. |
 | Status | ACTIVE |
 
+<a id="dec-005"></a>
+### DEC-005 — COCO → nc = 10 weight remap: load every shape-matching tensor, skip only the nc-dependent Detect cv3 tensors
+
+| Field | Value |
+|---|---|
+| Date | 2026-12-17 (logged by Tracking 2026-12-17) |
+| Decided by | User |
+| Source | User instruction in chat (relayed by the orchestrator) |
+| User's words | "load COCO weights for all layers whose shapes match, skip the class-count-dependent head layers, and log how many tensors were loaded or skipped." |
+| Question answered | Testing's spec question on [BUG-001](../comms/inbox/development.md#bug-001): [MSG-024](../comms/inbox/tracking.md#msg-024) item 3 / [MSG-023](../comms/inbox/research.md#msg-023) item 3. Upstream `Detect` sets `c3 = max(ch[0], min(nc, 100))` (80 for COCO, 64 at nc = 10), so 51 COCO tensors, not 6, change shape. |
+| Decision | The COCO → nc = 10 weight remap (`models/weight_remap.py`) (1) loads **every tensor whose shape matches**; (2) **skips only the nc-dependent Detect `cv3` classification-branch tensors** (`cv3.<i>.0.1.*`, `cv3.<i>.1.*`, `cv3.<i>.2.*`, in the last layer, type Detect, and only when source and target `Detect.nc` differ), which stay at fresh init; (3) **logs the loaded and skipped counts** and the skipped key list; (4) **any shape mismatch with equal nc, or outside that set, still fails loudly** (`RemapError`). |
+| Options considered | Not recorded. (Alternatives implied by [MSG-022](../comms/inbox/development.md#msg-022): keep the old 6-key rule, which fails for every nc = 10 model; or stock Ultralytics `intersect_dicts`, which skips silently.) |
+| Evidence (measured) | [FIX-001](../comms/inbox/testing.md#fix-001) (commit `6c364be`): COCO `yolov13n.pt` → V0 nc = 10 **loads 847 / 898, skips 51** (17 per scale), report `runs/tests/fix001_remap_v0.json`. [TR-002](../test_reports/TR-002.md): independent check (no use of the remapper) finds exactly these 51 shape mismatches, all in Detect `cv3`, none in `cv3.*.0.0`; L1+L2 244/244 pass; equal-nc mismatch raises `RemapError`. |
+| Amends | The remap rule of [REC-002](../research/architecture_research.md#rec-002) as implemented in [HO-002](../handoffs/HO-002_v0_v4_implementation.md) §3 (V0-AC6 "every tensor except the 6 `cv3.*.2` keys") and the [REC-003](../research/architecture_research.md#rec-003) AC-3 wording: "all but 6 keys" → **all but 51 keys** at nc = 10 (AC-3 equality with V0 still holds: 847 = 847). **Research still owes the document update** ([MSG-023](../comms/inbox/research.md#msg-023) item 3). Targets ([FRZ-001](targets_vs_results.md#freeze-2026-12-16)) are **not** changed: SHA256 re-checked unchanged 2026-12-17. |
+| Consequences | At nc = 10 the whole classification branch except `cv3.*.0.0` (the DWConv on ch[i]) starts from **random init** in every version (V0–V4), so cross-version comparisons stay like-for-like. **Effect on accuracy: not measured.** Closes [BUG-001](../comms/inbox/development.md#bug-001) through [LOOP-V0-A1](loops.md#loop-v0-a1). |
+| Status | ACTIVE. Implemented (`6c364be`) and verified ([TR-002](../test_reports/TR-002.md)). Doc wording update by Research OPEN. |
+
+<a id="dec-006"></a>
+### DEC-006 — RUOD train image 008431.jpg: neutralise the EXIF orientation so image and labels agree (option A)
+
+| Field | Value |
+|---|---|
+| Date | 2026-12-17 (logged by Tracking 2026-12-17) |
+| Decided by | User |
+| Source | User reply in chat (relayed by the orchestrator): "A" |
+| Problem | `prepare_ruod.py` run 1 (`runs/prepare_ruod_2026-12-17.log`) stopped on 1 JSON/image size mismatch: `008431.jpg: json 1024x683 vs file 683x1024`. The file carries EXIF Orientation = 6; the JSON lists the rotated 1024×683 size, but its boxes are in the **raw 683×1024 frame** (one box spans y 712–1023). Loaders (`cv2.imread`, Ultralytics `exif_size`) apply the EXIF rotation, so image and labels would disagree. |
+| Options | **A (chosen):** `prepare_ruod.py` makes image and labels agree by neutralising the EXIF orientation for images whose boxes are in the raw frame; no image dropped, split unchanged. **B (rejected):** exclude the image (a split change). **C (rejected):** `--allow-size-mismatch`, accepting a mislabelled image. |
+| Decision | Option A. Applies to `prepare_ruod.py` (Development). The frozen [DEC-003](#dec-003) split (`configs/splits/`) is **not** changed; class mapping and metrics are not changed. |
+| Implementation | By Development, **in progress and uncommitted at the time of logging** (`scripts/prepare_ruod.py`, `docs/architecture.md` §11, working tree on top of `20feb5c`): images with a non-identity EXIF orientation get their frame decided from the box bounds; raw-frame images are written with the EXIF Orientation tag losslessly set to 1 (pixels bit-identical, source never touched) and normalised by the raw size; undecidable images fail loudly. Run log `runs/prepare_ruod_r2.log` was **empty** when Tracking checked. |
+| Evidence | Problem: `runs/prepare_ruod_2026-12-17.log`. Fix: **not yet verified** (no TR). |
+| Verification owed | Testing: re-run of `prepare_ruod.py` must reproduce the split files byte-for-byte (SHA256 recorded in [experiments.md](experiments.md#data-ruod-split)); 008431 image/labels agree; no other image changed frame. |
+| Status | ACTIVE — **implementation pending verification**. |
+
+<a id="dec-007"></a>
+### DEC-007 — Raspberry Pi deployment and the demo app are out of scope for now; ONNX-export rule kept
+
+| Field | Value |
+|---|---|
+| Date | 2026-12-17 (logged by Tracking 2026-12-17) |
+| Decided by | User |
+| Source | User instruction in chat (relayed by the orchestrator) |
+| User's words | "Raspberry Pi deployment and the demo app are OUT OF SCOPE for now. Keep the ONNX-export rule anyway (already satisfied, keeps the option open)." |
+| Decision | (1) No Raspberry Pi deployment, Pi latency measurement or Pi benchmark is part of the current scope. (2) No demo app (Streamlit / image-video demo) is built now. (3) The [DEC-004](#dec-004) rule "every version must export to ONNX (no flash-attn, FFT, deformable conv)" **stays in force**. |
+| Amends | [DEC-004](#dec-004) (the "future Raspberry Pi" motivation stays, but Pi deployment is not a deliverable); PROJECT_DIRECTION gate G8 Demo and the §15 demo/Pi items (marked out of scope, history kept); the deployment part of [TGT-V4](../research/performance_targets.md#tgt-v4) is **not edited** (frozen text, [FRZ-001](targets_vs_results.md#freeze-2026-12-16)) — any Pi-specific criterion there is recorded as "out of scope per DEC-007, not evaluated" when V4 is tallied. CPU latency on this PC (EXP-008, [APR-010](approvals.md#apr-010)) is still allowed. |
+| Options considered | Not recorded |
+| Consequences | G8 Demo is suspended; the project can close without a demo. "Real-time on AUV / Pi" claims are excluded. ONNX export checks continue for every version ([TR-001](../test_reports/TR-001.md): 8/8 PASS). |
+| Status | ACTIVE |
+
+<a id="dec-008"></a>
+### DEC-008 — Current goal: "Phase 1 complete" (code, tests and training handover ready on GitHub)
+
+| Field | Value |
+|---|---|
+| Date | 2026-12-17 (logged by Tracking 2026-12-17) |
+| Decided by | User |
+| Source | User instruction in chat (relayed by the orchestrator) |
+| User's words | "Current goal = Phase 1 complete: all code, tests and the training handover ready on GitHub." |
+| Decision — Phase 1 definition | Phase 1 is complete only when **all** hold, each with linked evidence: (1) L1–L3 pass for every version (no open BUG); (2) the ONNX export check passes for every version; (3) TGT-V0…V4 frozen ([FRZ-001](targets_vs_results.md#freeze-2026-12-16)) — together (1)–(3) are "handover-ready" per CLAUDE.md §5; (4) the handover package is complete in `handover/` plus `README_TRAINING.md` (Kaggle notebook, run/status/fetch scripts, results template, training-plan table); (5) the root `README.md` is cleaned; (6) RESEARCH_SUMMARY and the guide PDFs are updated with the latest decisions and test status; (7) everything is committed and pushed, and GitHub matches local. |
+| Consequences | Tracking will not mark Phase 1 complete without evidence for each item; the Phase 1 completion report is written last. Phase 2 (external training, L4, Loop B, test evaluation) follows [DEC-004](#dec-004). |
+| Status | ACTIVE (Phase 1 in progress) |
+
+<a id="dec-009"></a>
+### DEC-009 — Tracking keeps paper-ready records and drafts the paper at the end
+
+| Field | Value |
+|---|---|
+| Date | 2026-12-17 (logged by Tracking 2026-12-17) |
+| Decided by | User |
+| Source | User instruction in chat (relayed by the orchestrator) |
+| User's words | "The Tracking agent maintains paper-ready records throughout and drafts the paper at the end." |
+| Decision | Tracking keeps `docs/paper/` up to date: [paper_ledger.md](../paper/paper_ledger.md) (notes per paper section, each claim linked to REC/DEC/EXP/TR/references.bib), [figures_tables.md](../paper/figures_tables.md) (register of figures/tables with source data/run), [methods_log.md](../paper/methods_log.md) (exact setup), [negative_results.md](../paper/negative_results.md) (everything failed or rejected, and why). At the end Tracking, with Research for related work and citations, drafts `docs/paper/draft.md` in standard paper structure using **only verified results**; **no result may appear without an EXP/TR link**. |
+| Consequences | Tracking's write scope extends to `docs/paper/` (the orchestrator updates `.claude/agents/tracking.md`). |
+| Status | ACTIVE. Skeleton files created and populated from existing evidence 2026-12-17. |
+
+<a id="dec-010"></a>
+### DEC-010 — Project licence: AGPL-3.0
+
+| Field | Value |
+|---|---|
+| Date | 2026-12-17 (logged by Tracking 2026-12-17) |
+| Decided by | User |
+| Source | User instruction in chat (relayed by the orchestrator): the root README must state "licence (AGPL-3.0)". The orchestrator relayed this as the user's licence decision. |
+| Decision | AquaVision-X code is licensed under **AGPL-3.0**, compatible with the AGPL-3.0 YOLOv13 code it imports (`third_party/yolov13` @ `7328994`). |
+| Resolves | [RISK-008](risks.md#risk-008) (CLOSED); HO-001 §8 Q3. |
+| Consequences | Root README states AGPL-3.0 (Development). A `LICENSE` file exists at the repo root (presence checked by Tracking 2026-12-17; content not reviewed). |
+| Status | ACTIVE |
+
 <a id="applications"></a>
 ## Applications of standing rules (not new decisions)
 
@@ -83,4 +170,6 @@ Still open for the user (not decided by any DEC): epochs and batch (orchestrator
 
 - Depends on: user instructions in chat (2026-12-16 for DEC-003 and DEC-004), [PROJECT_DIRECTION.md](../../PROJECT_DIRECTION.md)
 - Used by (DEC-004): [PROJECT_DIRECTION.md](../../PROJECT_DIRECTION.md), [CLAUDE.md](../../CLAUDE.md), [risks.md](risks.md#risk-003), [loops.md](loops.md), [status.md](status.md), [MSG-005](../comms/broadcast.md#msg-005), [THR-004](../comms/threads/THR-004.md), [RPT-002](reports/RPT-002.md)
+- Depends on (DEC-005, DEC-006): user instructions in chat 2026-12-17; [MSG-022](../comms/inbox/development.md#msg-022)…[MSG-028](../comms/inbox/tracking.md#msg-028); [TR-002](../test_reports/TR-002.md); `runs/prepare_ruod_2026-12-17.log`; [architecture.md §8, §11](../architecture.md)
+- Used by (DEC-005, DEC-006): [loops.md](loops.md#loop-v0-a1), [traceability.md](traceability.md), [experiments.md](experiments.md#data-ruod-split), [experiment_registry.csv](experiment_registry.csv), [status.md](status.md), [activity_log.md](activity_log.md)
 - Used by: [CLAUDE.md](../../CLAUDE.md), [risks.md](risks.md), [approvals.md](approvals.md), [status.md](status.md), [activity_log.md](activity_log.md), [traceability.md](traceability.md), [tech_inventory.md](tech_inventory.md), [MSG-001](../comms/broadcast.md#msg-001), [THR-001](../comms/threads/THR-001.md), [MSG-004](../comms/broadcast.md#msg-004), [THR-003](../comms/threads/THR-003.md), [RPT-001](reports/RPT-001.md)
