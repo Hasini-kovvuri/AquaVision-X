@@ -213,17 +213,55 @@ def test_l5_state_roundtrip(tmp_path):
 
 
 def test_l6_logs_written(tmp_path, model_and_preds):
-    from training.trainer import _cb_log_epoch
+    """L-6 + BUG-005 regression: the per-epoch policy ``_cb_train_epoch_end`` (registered on
+    ``on_train_epoch_end``) writes exactly one row per epoch index to both logs; logging an epoch
+    again (re-trained after a crash before its checkpoint) replaces that epoch's row; earlier rows
+    are kept (resume)."""
+    from training.trainer import AVX_GATED_MODULE_TYPES, _cb_train_epoch_end
 
     m, batch, preds = model_and_preds
     crit = CABWDetectionLoss(m, beta=0.5, warmup_epochs=0)
     crit(_clone(preds), batch)
-    fake = SimpleNamespace(model=m, epoch=4, save_dir=tmp_path, cabw_state=lambda: crit.cabw)
-    _cb_log_epoch(fake)
-    _cb_log_epoch(fake)
+    fake = SimpleNamespace(model=m, epoch=0, save_dir=tmp_path, cabw_state=lambda: crit.cabw)
+    gated = [layer for layer in m.model if isinstance(layer, AVX_GATED_MODULE_TYPES)]
+    orig = [layer.lam.detach().clone() for layer in gated]
+
+    def epochs(name):
+        return [int(r["epoch"]) for r in csv.DictReader(open(tmp_path / name, encoding="utf-8"))]
+
+    try:
+        for ep in (0, 1):
+            fake.epoch = ep
+            _cb_train_epoch_end(fake)
+        assert epochs("cabw_log.csv") == [0, 1] and epochs("avx_lambda_log.csv") == [0, 1]
+        # epoch 1 logged again with different values (re-trained): replaced, not duplicated
+        with torch.no_grad():
+            gated[0].lam.fill_(0.123)
+        _cb_train_epoch_end(fake)
+        assert epochs("cabw_log.csv") == [0, 1] and epochs("avx_lambda_log.csv") == [0, 1]
+        lam_rows = list(csv.DictReader(open(tmp_path / "avx_lambda_log.csv", encoding="utf-8")))
+        lam_cols = [k for k in lam_rows[0] if k.endswith("_lam")]
+        assert float(lam_rows[1][lam_cols[0]]) == pytest.approx(0.123)
+        assert float(lam_rows[0][lam_cols[0]]) == pytest.approx(float(orig[0]))  # epoch 0 row kept
+        fake.epoch = 2
+        _cb_train_epoch_end(fake)
+        assert epochs("cabw_log.csv") == [0, 1, 2] and epochs("avx_lambda_log.csv") == [0, 1, 2]
+    finally:
+        with torch.no_grad():
+            for layer, v in zip(gated, orig):
+                layer.lam.copy_(v)
     rows = list(csv.DictReader(open(tmp_path / "cabw_log.csv", encoding="utf-8")))
-    assert len(rows) == 2 and rows[0]["epoch"] == "4"
     assert len([k for k in rows[0] if k.startswith("w_")]) == 10
-    lam_rows = list(csv.DictReader(open(tmp_path / "avx_lambda_log.csv", encoding="utf-8")))
-    assert len(lam_rows) == 2
-    assert len([k for k in lam_rows[0] if k.endswith("_lam")]) == 5  # 3 LACFM_DC + 2 DC_EdgePrior
+    assert len(lam_cols) == 5  # 3 LACFM_DC + 2 DC_EdgePrior
+
+
+def test_l6_policy_hook_registration():
+    """BUG-005: the trainer logs on on_train_epoch_end (once per epoch), never on on_fit_epoch_end
+    (re-fired by upstream final_eval)."""
+    import inspect
+
+    import training.trainer as tr
+
+    src = inspect.getsource(tr.AVXDetectionTrainer.__init__)
+    assert 'add_callback("on_train_epoch_end", _cb_train_epoch_end)' in src
+    assert 'add_callback("on_fit_epoch_end"' not in src

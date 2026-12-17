@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Full TR-003 gate (Testing agent), inside WSL from anywhere: L1+L2 pytest -> all L3 smoke configs -> resume smoke.
+# Full TR-003 gate (Testing agent): L1+L2 pytest -> all L3 smoke configs -> resume smoke -> check_l3.py.
+# Run from Git Bash: bash scripts/wsl.sh bash tests/l3/run_gate.sh   (FIX-006 wrapper)
 # Each step's REAL exit code (PIPESTATUS / $?) is appended to runs/tests/l3/gate_exit_codes.tsv. Logs under runs/.
 set -u
 REPO="$(cd "$(dirname "$0")/../.." && pwd)"
@@ -24,3 +25,7 @@ echo -e "run_l3_all\tdone\t$C\t$(date -Is)" | tee -a "$G"
 "$PY" tests/l3/resume_smoke.py --config configs/train/v3_cabw.yaml > "$OUT/resume_smoke.stdout" 2>&1
 rc=$?
 echo -e "resume_smoke_v3_cabw\t$rc\t$C\t$(date -Is)" | tee -a "$G"
+
+"$PY" tests/l3/check_l3.py --expect-commit "$C" > "$OUT/check_l3.stdout" 2>&1
+rc=$?
+echo -e "check_l3\t$rc\t$C\t$(date -Is)" | tee -a "$G"

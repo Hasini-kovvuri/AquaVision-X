@@ -142,6 +142,13 @@ def main() -> int:
     res["phase_a_cabw_state_sha256"] = sha(cabw_side)
     chk["A_cabw_state_written"] = cabw_side.exists()
     chk["A_no_post_eval"] = not (run_dir / "avx_val_last.json").exists()
+    head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=REPO, capture_output=True, text=True).stdout.strip()
+    if (run_dir / "avx_manifest.json").exists():
+        ga = json.loads((run_dir / "avx_manifest.json").read_text()).get("git") or {}
+        res["phase_a_git"] = ga
+        chk["A_manifest_clean_at_head"] = ga.get("dirty") is False and ga.get("commit") == head
+    else:
+        chk["A_manifest_written"] = False
     res["phase_a_log_epochs"] = {f: epoch_col(run_dir / f) for f in ("avx_lambda_log.csv", "cabw_log.csv")}
     chk["A_logs_one_row_epoch_0"] = all(v == [0] for v in res["phase_a_log_epochs"].values())
 
@@ -163,6 +170,8 @@ def main() -> int:
         m = json.loads((run_dir / "avx_manifest_resume.json").read_text())
         chk["B_manifest_resumed_from"] = bool(m.get("resumed_from")) and Path(m["resumed_from"]) == last
         res["phase_b_git"] = m.get("git")
+        chk["B_manifest_clean_at_head"] = (m.get("git") or {}).get("dirty") is False \
+            and (m.get("git") or {}).get("commit") == head
     for tag in ("last", "best"):
         chk[f"B_avx_val_{tag}_json"] = (run_dir / f"avx_val_{tag}.json").exists()
         chk[f"B_avx_val_{tag}_predictions"] = (run_dir / f"avx_val_{tag}" / "predictions.json").exists()

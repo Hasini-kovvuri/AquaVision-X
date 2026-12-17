@@ -1,6 +1,7 @@
 """Per-config L3 smoke artefact check (Testing agent, TR-003). Read-only on runs/.
 
-Run inside WSL from the repo root after tests/l3/run_l3.sh:   python tests/l3/check_l3.py
+Run inside WSL from the repo root after tests/l3/run_l3.sh:   python tests/l3/check_l3.py [--expect-commit SHA]
+(default expected commit: the current HEAD; every manifest must record it with git.dirty == false, BUG-007)
 Reads runs/tests/l3/exit_codes.tsv (real exit codes) and each runs/smoke/<name>_s0/ run dir; writes
 runs/tests/l3/l3_summary.json and prints one line per config. Exit 0 only if every config passes every check.
 Expected values: DEC-005 remap (898 source / 847 loaded / 51 skipped, nc 80 -> 10); CABW files only for
@@ -30,6 +31,14 @@ def epochs_of(p: Path) -> list[int] | None:
 
 
 def main() -> int:
+    import argparse
+    import subprocess
+
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--expect-commit", default=None, help="gate commit (default: current HEAD)")
+    a = ap.parse_args()
+    expect = a.expect_commit or subprocess.run(["git", "rev-parse", "HEAD"], cwd=R, capture_output=True,
+                                               text=True).stdout.strip()
     sys.path.insert(0, str(R))
     codes = {}
     for ln in (R / "runs/tests/l3/exit_codes.tsv").read_text().splitlines():
@@ -54,6 +63,7 @@ def main() -> int:
         info = {
             "config": c, "exit": rc, "secs": secs, "run_dir": str(d.relative_to(R)),
             "git_commit": (man.get("git") or {}).get("commit"), "git_dirty": (man.get("git") or {}).get("dirty"),
+            "git_dirty_eol_only_submodules": (man.get("git") or {}).get("dirty_eol_only_submodules"),
             "remap": {k: rep.get(k) for k in ("source_tensors", "loaded_tensors", "skipped_tensors", "source_nc", "target_nc")},
             "avx_layers_left_at_init": len(rep.get("avx_layers_left_at_init") or {}),
             "params": mi.get("params"), "gflops_640": mi.get("gflops_640"),
@@ -63,6 +73,8 @@ def main() -> int:
             "exit_0": rc == 0,
             "remap_898_847_51_nc80to10": (rep.get("source_tensors"), rep.get("loaded_tensors"), rep.get("skipped_tensors"),
                                           rep.get("source_nc"), rep.get("target_nc")) == (898, 847, 51, 80, 10),
+            "manifest_clean_at_gate_commit": (man.get("git") or {}).get("dirty") is False
+                                             and (man.get("git") or {}).get("commit") == expect,
             "one_epoch_trained": len(res) == 1,
             "losses_finite": bool(losses) and all(math.isfinite(x) for x in losses),
             "no_nan_inf_in_log": not re.search(r"\b(nan|inf)\b", log, re.I),
@@ -81,7 +93,7 @@ def main() -> int:
         all_ok &= info["pass"]
         rows.append(info)
         failed = [k for k, v in chk.items() if not v]
-        print(f"{c:28s} exit {rc} {secs:4d}s  remap {rep.get('loaded_tensors')}/{rep.get('source_tensors')} "
+        print(f"{c:28s} exit {rc} {secs:4d}s  dirty {info['git_dirty']}  remap {rep.get('loaded_tensors')}/{rep.get('source_tensors')} "
               f"skip {rep.get('skipped_tensors')}  params {mi.get('params')} GFLOPs {mi.get('gflops_640')}  "
               f"lam {lam_ep} cabw {cabw_ep}  {'PASS' if info['pass'] else 'FAIL ' + ','.join(failed)}")
     (R / "runs/tests/l3/l3_summary.json").write_text(json.dumps(rows, indent=1), encoding="utf-8")
