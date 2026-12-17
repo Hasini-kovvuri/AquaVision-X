@@ -4,7 +4,7 @@ Frozen measurement protocol (docs/research/performance_targets.md, REC-002 item 
 ONNX Runtime CPU execution provider, FP32, batch 1, 1x3x640x640, fixed thread count,
 50 warm-up + 200 timed runs; the **median** is the reported latency (mean, p90, std also
 written). Model-only time: pre/post-processing (letterbox, NMS) is excluded.
-Optional ``--pt`` / ``--yaml`` adds params and GFLOPs @640 from Ultralytics ``model.info()``.
+Optional ``--pt`` / ``--yaml`` adds params and GFLOPs @640 from Ultralytics ``get_num_params``/``get_flops``.
 
     python scripts/benchmark.py --onnx runs/onnx/v0.onnx --yaml configs/baseline_yolov13n.yaml --out runs/bench/v0.json
 
@@ -69,9 +69,11 @@ def model_complexity(model_path: str, nc: int) -> dict:
     from ultralytics import YOLO
 
     y = YOLO(model_path)
-    _l, params, _g, gflops = y.info(detailed=False, verbose=False)
+    from training.metrics_io import model_complexity as _mc
+
+    params, gflops = _mc(y.model)  # Model.info(verbose=False) returns None upstream (BUG-002)
     return {"source": model_path, "params": int(params), "gflops_640": float(gflops) if gflops else None,
-            "note": "unfused, Ultralytics model.info(); GFLOPs via thop (may not count pooling/elementwise ops)"}
+            "note": "unfused, Ultralytics get_num_params/get_flops; GFLOPs via thop (may not count pooling/elementwise ops)"}
 
 
 def main() -> int:

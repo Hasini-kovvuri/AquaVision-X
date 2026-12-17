@@ -30,6 +30,20 @@ def _f(x) -> float | None:
         return None
 
 
+def model_complexity(yolo_model) -> tuple[int, float | None]:
+    """Parameter count and thop GFLOPs @ imgsz 640 of an (unfused) ``torch.nn.Module``.
+
+    Calls Ultralytics' ``get_num_params`` / ``get_flops`` directly. ``Model.info(verbose=False)``
+    must not be used: upstream ``model_info`` returns None when ``verbose=False`` (BUG-002).
+    ``get_flops`` returns 0.0 when thop fails; that is reported as None ("not measured").
+    """
+    from ultralytics.utils.torch_utils import get_flops, get_num_params
+
+    params = int(get_num_params(yolo_model))
+    gflops = float(get_flops(yolo_model, EVAL_SETTINGS["imgsz"]))
+    return params, (gflops if gflops > 0 else None)
+
+
 def coco_size_metrics(pred_json: Path, gt_json: Path) -> dict[str, Any]:
     """AP/AP50/AP75/AP_S/AP_M/AP_L from pycocotools. Returns {'error': ...} on failure."""
     try:
@@ -75,7 +89,12 @@ def evaluate_weights(
     is_pt = weights.suffix == ".pt"
     params = gflops = None
     if is_pt:
-        _layers, params, _grads, gflops = yolo.info(detailed=False, verbose=False)  # unfused, imgsz 640
+        params, gflops = model_complexity(yolo.model)  # unfused, imgsz 640 (BUG-002)
+    # The output dir is reused (exist_ok=True below). Drop only a stale predictions.json from an
+    # earlier (possibly interrupted) evaluation so the COCO metrics can never read old detections.
+    stale = Path(project) / name / "predictions.json"
+    if stale.is_file():
+        stale.unlink()
     m = yolo.val(
         data=str(data),
         split=split,
@@ -85,7 +104,7 @@ def evaluate_weights(
         plots=False,
         project=str(project),
         name=name,
-        exist_ok=False,
+        exist_ok=True,  # deterministic avx_val_<tag>/ dir, never <name>2 (BUG-002)
         **EVAL_SETTINGS,
     )
     box = m.box
@@ -122,7 +141,7 @@ def evaluate_weights(
         },
         "per_class": per_class,
         "speed_ms_per_image": {k: _f(v) for k, v in (m.speed or {}).items()},
-        "model_info": {"params": params, "gflops_640": _f(gflops), "note": "unfused model, Ultralytics model.info()"},
+        "model_info": {"params": params, "gflops_640": _f(gflops), "note": "unfused model, Ultralytics get_num_params/get_flops (thop @640)"},
         "save_dir": str(m.save_dir),
         "git": git_info(),
         "env": env_info(),
