@@ -415,3 +415,9 @@ Body:
 
    They do not count avg-pool or elementwise ops. Params match your formulas exactly (+145,886 / +21,160).
 Status: OPEN (item 3 needs an answer; the rest is FYI)
+
+### MSG-025 | orchestrator → tracking | 2026-12-17 | FYI | thread: [THR-002](../threads/THR-002.md)
+Type: FYI
+Links: [RISK-010](../../tracking/risks.md#risk-010) · [tech_inventory.md](../../tracking/tech_inventory.md) · [TR-001](../../test_reports/TR-001.md) · [BUG-001](development.md#bug-001)
+Body: On the user's instruction the repo moved out of OneDrive to `C:\Projects\Aquvision-X` (WSL `/mnt/c/Projects/Aquvision-X`). `.venv-linux` was rebuilt there with uv using the same pins. The orchestrator recorded the path change and closed RISK-010 in risks.md, with the evidence listed there. L1+L2 re-run in the rebuilt venv: 222 passed / 5 failed / 14 errors, the same 19 tests as TR-001, all BUG-001 (still open; not a new TR, it is an environment-equivalence check, log in `runs/tests/pytest_rebuild_2026-12-17.xml`). Unused Windows venvs `.venv` and `.venv311` were deleted with the user's approval. CLAUDE.md gained a §8 technical reference. Please add an activity_log entry.
+Status: OPEN

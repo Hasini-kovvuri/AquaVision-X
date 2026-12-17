@@ -11,7 +11,7 @@
 | [RISK-007](#risk-007) | Two unread novelty leads could match option C | Medium | OPEN (2026-12-16) — would revert V1–V2 to option A |
 | [RISK-008](#risk-008) | AGPL-3.0 licence of the YOLOv13 code | Medium | OPEN / NOTE (2026-12-16) — user informed; proceeding unless the user objects |
 | [RISK-009](#risk-009) | Frozen protocol rests on unconfirmed epochs/batch | Low | OPEN (2026-12-16) — orchestrator defaults 300 / 32 pending user confirmation |
-| [RISK-010](#risk-010) | OneDrive syncing venv and dataset | Medium | OPEN (2026-12-17) — user may exclude folders from OneDrive |
+| [RISK-010](#risk-010) | OneDrive syncing venv and dataset | Closed | **RESOLVED 2026-12-17** — repo moved out of OneDrive to `C:\Projects\Aquvision-X`; `.venv-linux` rebuilt there |
 | [RISK-011](#risk-011) | albumentations presence changes the augmentation recipe | Medium | OPEN (2026-12-17) — must be settled before V0 seed 0 |
 
 **Update 2026-12-16 (about 21:25 IST):** RISK-001 → option C adopted (incremental framing), see below. RISK-004 → partly resolved by Development recon ([HO-001](../handoffs/HO-001_reconnaissance.md)).
@@ -110,7 +110,9 @@ Opened 2026-12-16. The targets are frozen ([FRZ-001](targets_vs_results.md#freez
 ### RISK-010 OneDrive syncing venv and dataset (Medium)
 Opened 2026-12-17. The project folder is inside OneDrive. `.venv-linux/` (about 1+ GB, many small files) and RUOD (parts + joined tar + extracted, about 11 GB in `data/raw/`) are git-ignored but **not excluded from OneDrive**, so OneDrive may upload them, slow WSL file I/O, or hold file locks during tests and extraction.
 - **Owner / who must act:** the user — optionally exclude `.venv-linux/` and `data/` from OneDrive sync (or move them outside OneDrive; moving needs a path change recorded in tech_inventory).
-- *Status: OPEN.*
+- *Status: CLOSED.*
+
+**Update 2026-12-17 — RESOLVED.** On the user's instruction the repo now lives at `C:\Projects\Aquvision-X` (WSL `/mnt/c/Projects/Aquvision-X`), outside OneDrive. The path change is recorded in [tech_inventory.md](tech_inventory.md). Checks by the orchestrator: git tree clean apart from CLAUDE.md, `main` level with `origin/main`, submodule at `7328994`; `data/raw/ruod/RUOD` complete (9,800 train + 4,200 test images, all present per `instances_{train,test}.json`, no zero-byte files, 14,305 files / 3,702,458,659 B, identical to the OneDrive copy; the `.tar.part*` files covered by `ruod_checksums.json` were not copied, so the SHA256 values were not re-checked). `.venv-linux` was rebuilt with uv using the same pins (Python 3.11.18, torch 2.2.2+cpu, torchvision 0.17.2+cpu, huggingface-hub 0.23.2, `requirements.txt`, editable `third_party/yolov13`; no albumentations, flash-attn or PyPI ultralytics). L1+L2 re-run: 222 passed, 5 failed, 14 errors (210 s), the same 19 failing tests as [TR-001](../test_reports/TR-001.md), all [BUG-001](../comms/inbox/development.md#bug-001) (still open). The unused Windows venvs `.venv` and `.venv311` were deleted.
 
 <a id="risk-011"></a>
 ### RISK-011 albumentations presence changes the augmentation recipe (Medium)

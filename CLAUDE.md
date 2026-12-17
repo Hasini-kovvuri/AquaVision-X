@@ -1,3 +1,7 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
 # AquaVision-X — Team Operating Guide
 
 AquaVision-X is an academic underwater object-detection project built on YOLOv13n.
@@ -165,3 +169,39 @@ The orchestrator delivers messages. When an agent posts a REQUEST, BUG or GAP-RE
 - "Development agent: run the reconnaissance from PROJECT_DIRECTION §16."
 - "Orchestrate V1 through the full pipeline."
 - "Tracking agent: show status." / "Generate the weekly report." / "Run an integrity audit."
+
+---
+
+## 8. Technical Reference (commands and code architecture)
+
+Details: [docs/architecture.md](docs/architecture.md) (Development's notes), [README_TRAINING.md](README_TRAINING.md) (the handover recipe), [TR-001](docs/test_reports/TR-001.md) (the latest test run).
+
+### Environment
+- **All Python runs inside WSL2 (Ubuntu 26.04), not on Windows.** The project environment is the git-ignored Linux venv `.venv-linux` in the repo root (uv, Python 3.11.18, torch 2.2.2+cpu, from `requirements.txt`; rebuilt 2026-12-17 after the repo moved out of OneDrive, see `docs/tracking/tech_inventory.md`). There is no Windows Python environment for the project.
+- Run pattern: `wsl --cd /mnt/c/Projects/Aquvision-X -- env GLIBC_TUNABLES=glibc.rtld.execstack=2 .venv-linux/bin/python <args>`. The `GLIBC_TUNABLES` setting is required for `onnxruntime==1.15.1` on glibc ≥ 2.41.
+- Install order is torch first (CPU or CUDA index), then `pip install -r requirements.txt`, which installs `third_party/yolov13` (a git submodule pinned at `7328994`) in editable mode. Never install `flash-attn`, the PyPI `ultralytics` package, `albumentations` (if it is importable it silently changes the augmentation recipe) or `third_party/yolov13/requirements.txt`.
+- Always run from the repo root: checkpoints pickle `models.modules.*`, and a missing `models` package makes Ultralytics report a misleading "YOLOv5 model" error.
+
+### Tests (pytest, CPU, synthetic data only)
+```bash
+python -m pytest tests/ -p no:cacheprovider -rA          # full L1+L2 suite
+python -m pytest tests/ -m l1                            # L1 unit;  -m l2 = graph tests; marker "slow" also exists
+python -m pytest tests/test_lacfm.py::<test_name>        # a single test
+```
+`tests/conftest.py` imports `models` before any model is built and provides `build_model("V1")`, `model_factory` (a session-cached deepcopy) and `synthetic_batch()`. Tests must never read RUOD's test split.
+
+### Main entry points
+- `training/train.py --config configs/train/<v>.yaml --seed {0,1,2} --device 0`. For L3 on this PC use `--smoke --device cpu` (1 epoch at imgsz 320 on `data/processed/ruod_sample/`; `--data` is allowed only together with `--smoke`). It refuses a dirty git tree (unless `--allow-dirty`, which is recorded), multi-GPU, CPU without `--smoke`, and a wrong `weights/yolov13n.pt` SHA256.
+- `scripts/download_ruod.py` → `scripts/prepare_ruod.py` (COCO→YOLO, reuses `configs/splits/`; `--recompute-split` needs a DEC) → `scripts/make_sample.py` (a ≤ 200-image smoke sample from train/val).
+- `scripts/export_onnx.py` (with `--is-baseline` for V0, otherwise `--baseline-ops <v0 report>`) checks ops against `scripts/onnx_policy.py`. `scripts/benchmark.py` measures CPU latency.
+- `scripts/evaluate.py`: `--split test` needs `--confirm-test-close` and is blocked from repeating by `runs/test_eval_ledger.json`.
+
+### Architecture (the big picture)
+- **There are no edits to upstream YOLOv13** (the AVX-PATCH register is empty). Everything hooks in at runtime when `import models` runs, in `models/registry.py`:
+  - it injects the custom module classes into `ultralytics.nn.tasks` so that YAML names resolve;
+  - it wraps `parse_model` so two-input modules (`LACFM_DC`, `DC_EdgePrior`, with `from: [X, D]`) parse;
+  - it forces `USE_FLASH_ATTN = False` and `YOLO_AUTOINSTALL=False`.
+  Every script and test must `import models` before building a model.
+- **Model versions are YAMLs** in `configs/` (V0 = upstream plus `nc: 10`). `ImageTap` at index 0 exposes the input image to `DegradationEstimator`, whose 5-channel output D feeds the LACFM-DC (V1) and DC-EP (V2) layers. Inserting layers shifts indices: every YAML line comments its V0 index, and each YAML's `avx_remap` block maps COCO weights onto the new indices through `models/weight_remap.py`, which fails loudly on any mismatch.
+- **Training recipe split:** `configs/train/common.yaml` is the single shared recipe. Version files may set only the model, seeds, pretrained layout and CABW, and `training/config.py` enforces that. `training/trainer.py` (`AVXDetectionTrainer`) adds remapped init and CABW (V3, a training-only loss reweighting in `training/losses.py`, with a resume side-car `weights/cabw_state.pt`).
+- **ONNX constraints:** use a static image size (a multiple of 32), and no flash-attn, FFT, deformable conv or `grid_sample`. Fixed kernels are non-persistent buffers, and conv blocks use Ultralytics `Conv` so BN folds at export.
