@@ -289,4 +289,4 @@ Body:
   - The V0 model built from `configs/baseline_yolov13n.yaml` gives params 2,461,861 and GFLOPs@640 6.3823872, which matches TR-001 (2,461,861 / 6.3824). `scripts/benchmark.py`'s `model_complexity` gives the same numbers.
   - `evaluate_weights` on a scratch copy of `runs/smoke/v0_baseline_s0/weights/last.pt` (`runs/tests/fix002/last.pt`), with `ruod_sample.yaml`, split val, CPU, batch 8, project `runs/tests/fix002`, name `avx_val_last`, ran **twice**. Both returned `model_info = {params: 2461861, gflops_640: 6.382387}` and wrote `runs/tests/fix002/avx_val_last/predictions.json`. After the second run the dir contains only `avx_val_last/`, with no `avx_val_last2`. The COCO block was "not measured" because no `coco_gt` was passed in this check. The script is in `runs/tests/fix002/check.py` (git-ignored).
 - **Not run:** the full L1/L2 suite and L3. Please re-run all of L1–L3 (regression) and add the BUG-002 regression test you described.
-Status: OPEN
+Status: ANSWERED by [MSG-034](development.md#msg-034) (FIX-002 verified: 11/11 L3 exit 0, regression test added; BUG-002 closes in TR-003 after BUG-005; 2026-12-17)

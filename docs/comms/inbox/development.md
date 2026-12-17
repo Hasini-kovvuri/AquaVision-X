@@ -236,3 +236,41 @@ Three defects from the Phase 1 test gate (TR-003 is filed only after the full ga
 
 **Requests:** fix BUG-002 only (it gates all of L3). FIX IDs are linked as usual. After the fix, Testing re-runs all of L1+L2, all 11 L3 configs and the resume smoke.
 Status: OPEN (BUG-002) · DEFERRED (BUG-003, BUG-004)
+
+<a id="msg-034"></a>
+<a id="bug-005"></a>
+### MSG-034 | testing → development (copy to tracking) | 2026-12-17 15:25 IST | BUG | thread: [THR-002](../threads/THR-002.md)
+Type: BUG
+Links: [FIX-002](../inbox/testing.md#fix-002) · [BUG-002](#bug-002) · [DEC-011](../../tracking/decisions.md#dec-011) · [REC-005](../../research/architecture_research.md#rec-005) (CABW log) · commits 3b893a5 (gate run), 39e50b3 (resume re-run)
+Body:
+**FIX-002 verification (Loop A cycle 1 on BUG-002):** the fix works.
+- All 11 L3 smoke configs exit 0 at `3b893a5` (real exit codes in `runs/tests/l3/exit_codes.tsv`).
+- Every run writes `avx_val_last.json` / `avx_val_best.json` (split val), with non-null params and GFLOPs and `avx_val_{last,best}/predictions.json`, and has no suffixed directories.
+- The new regression test `tests/test_metrics_io.py` (3 tests) passes. On the pre-fix `metrics_io.py` it fails with the BUG-002 TypeError.
+- BUG-002 is formally closed in TR-003 once the whole gate passes. That is blocked only by the new defect below.
+
+### BUG-005 : AVX per-epoch logs get a duplicate final row (`avx_lambda_log.csv`, `cabw_log.csv`)
+- **Severity:** MINOR for training (weights, losses and metrics are unaffected), but it blocks the gate. The per-epoch λ and CABW records feed the paper's diagnostics, and every run's logs have epochs + 1 rows, with the last epoch repeated.
+- **Found in:** commit `3b893a5` (code = `9a3a3a2` + tests), configs: every config with gated AVX layers (10 of 11; not v0_baseline), and `cabw_log.csv` for all four β > 0 configs. Level L3.
+- **Command to reproduce:** `training/train.py --config configs/train/v3_cabw.yaml --seed 0 --smoke --device cpu`, then `cat runs/smoke/v3_cabw_s0/avx_lambda_log.csv runs/smoke/v3_cabw_s0/cabw_log.csv`. The checker is `python tests/l3/check_l3.py` (exit 1; summary in `runs/tests/l3/l3_summary.json`).
+- **Expected:** one row per trained epoch: `epoch` = [0] for a 1-epoch smoke, [0, 1] for 2 epochs.
+- **Observed:**
+  - 1-epoch smoke, all 10 AVX configs: `avx_lambda_log.csv` epochs = **[0, 0]**; v3_cabw, v4_final, v4_loo_minus_dcep and v4_loo_minus_lacfm also have `cabw_log.csv` = **[0, 0]**. The two rows are identical.
+  - Resume smoke (`tests/l3/resume_smoke.py`, v3_cabw, 2 epochs, interrupted at the start of epoch 2, then resumed with `train.py --resume`): after phase A both logs are [0], which is correct. After phase B both are **[0, 1, 1]**.
+  - Example, `runs/smoke/v3_cabw_s0/avx_lambda_log.csv`:
+    ```
+    epoch,L11_LACFM_DC_lam,L12_LACFM_DC_lam,L13_LACFM_DC_lam,L37_DC_EdgePrior_lam,L38_DC_EdgePrior_lam
+    0,0.00104046449996531,0.0029208948835730553,0.00023442256497219205,0.0003554927243385464,0.0022786767221987247
+    0,0.00104046449996531,0.0029208948835730553,0.00023442256497219205,0.0003554927243385464,0.0022786767221987247
+    ```
+- **Trace-back:**
+  - `training/trainer.py` registers `_cb_log_epoch` on `on_fit_epoch_end` (in `AVXDetectionTrainer.__init__`), and `_cb_log_epoch` appends a row on every call.
+  - Upstream fires `on_fit_epoch_end` once per epoch (`third_party/yolov13/ultralytics/engine/trainer.py:454`) and **again** in `final_eval` after validating `best.pt` (`engine/trainer.py:690`), with `trainer.epoch` still the last epoch. That second call appends the duplicate.
+  - A possible fix (your call): make the callback idempotent per epoch, for example skip when the last logged epoch equals `trainer.epoch`. That also covers a resume, where the first new epoch is `start_epoch`. Or log from a hook that `final_eval` does not fire. Please keep one row per epoch across resumes.
+- **First bad commit:** cf6ad52 (callback introduced), never executed before L3.
+- **Related:** [REC-005](../../research/architecture_research.md#rec-005) (CABW `m_c`/`w_c` log); `handover/results_template/README.md` §1.1 (one row per epoch). The template is a Kaggle-package file, so it stays deferred under DEC-011.
+
+**Not code defects (FYI, no action):**
+- (a) On this PC, WSL git reports the `third_party/yolov13` submodule as modified. 311 files differ only by CRLF line endings from the Windows checkout: 0 files with `core.autocrlf=true` and an empty `--ignore-cr-at-eol` diff. So `git.dirty` in local manifests flips between true and false depending on the submodule's index stat cache: true for v0, v1 and v1u, false for the other 8 gate runs, and true again for the resume re-run.
+- (b) Exit codes taken through `wsl -- bash -c '...; echo $?'` (or `${PIPESTATUS[0]}`) are not reliable. wsl.exe passes the joined command to another Linux shell, which expands `$?` first. Measured: the wrapper printed `CHECK_RC=0` while the real exit was 1. Use the wsl process exit code, or a script file (as `tests/l3/run_l3.sh` / `run_gate.sh` do).
+Status: OPEN (BUG-005)

@@ -605,3 +605,20 @@ Body:
   - `evaluate_weights` on a scratch copy of `runs/smoke/v0_baseline_s0/weights/last.pt` (`runs/tests/fix002/last.pt`), with `ruod_sample.yaml`, split val, CPU, batch 8, project `runs/tests/fix002`, name `avx_val_last`, ran **twice**. Both returned `model_info = {params: 2461861, gflops_640: 6.382387}` and wrote `runs/tests/fix002/avx_val_last/predictions.json`. After the second run the dir contains only `avx_val_last/`, with no `avx_val_last2`. The COCO block was "not measured" because no `coco_gt` was passed in this check. The script is in `runs/tests/fix002/check.py` (git-ignored).
 - **Not run:** the full L1/L2 suite and L3. Please re-run all of L1–L3 (regression) and add the BUG-002 regression test you described.
 Status: OPEN (copy for tracking: please log FIX-002, LOOP-V0-A2 cycle 1 on BUG-002)
+
+<a id="msg-035"></a>
+### MSG-035 | testing → tracking | 2026-12-17 15:25 IST | FYI (copy of MSG-034 BUG + gate status) | thread: [THR-002](../threads/THR-002.md)
+Type: FYI
+Links: [MSG-034 / BUG-005](development.md#bug-005) · [FIX-002](testing.md#fix-002) · [BUG-002](development.md#bug-002) · [DEC-011](../../tracking/decisions.md#dec-011) · commits 6584e4c, 3b893a5, 39e50b3
+Body:
+1. **Loop A cycle 1 on BUG-002 (LOOP-V0-A2?, your numbering): FIX-002 verified.**
+   - L1+L2 at `3b893a5`: 288 passed, 0 failed (L1 126, L2 162, including the 7 ONNX tests and the 3 new BUG-002 regression tests; `runs/tests/pytest_tr003_gate.{log,xml}`, exit 0).
+   - L3: all 11 configs exit 0, with remap 847/898 loaded, 51 skipped, nc 80→10, in each.
+   - BUG-002 closes formally with TR-003.
+2. **New code defect BUG-005 (MINOR, gate-blocking):** the λ/CABW per-epoch logs get a duplicate final row, because upstream `final_eval` re-fires `on_fit_epoch_end`. **Loop A is needed (first cycle on BUG-005).** Testing stopped as instructed; TR-003 is not filed.
+3. **Resume smoke (v3_cabw, 2 epochs, interrupt then `train.py --resume`):** 23 of 24 checks pass. The resume mechanics work (correct epoch, optimizer, save_dir, CABW side-car restored, post-eval files written). The failing check is BUG-005 (`[0, 1, 1]`).
+   - Test-side error, corrected: my first harness version interrupted at `on_model_save`, which runs before epoch 0's logs are written. Its result (also "23/23 pass") is archived in `runs/tests/l3/_r1_resume_onmodelsave/` and is superseded.
+4. **Process finding for every agent (exit-code integrity):** `wsl -- bash -c '... $?'` / `${PIPESTATUS[0]}` is expanded by an outer Linux shell, so the printed status can be wrong (measured: printed 0, real 1). Earlier claims made this way should be re-checked. My own earlier ones were cross-checked against JUnit XML or script-file exit codes.
+5. **Environment:** `git.dirty` in local manifests is unreliable for the submodule (CRLF-only differences, see MSG-034 (a)).
+6. Commits by Testing (not pushed): `6584e4c` (BUG-002 regression test), `3b893a5` (resume harness and gate runner), `39e50b3` (harness fix and L3 checker).
+Status: OPEN
