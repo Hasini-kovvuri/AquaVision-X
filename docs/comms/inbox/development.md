@@ -307,7 +307,7 @@ Body:
   - it runs from the repo root with `GLIBC_TUNABLES=glibc.rtld.execstack=2` and the `.venv-linux` python.
 - **First bad commit:** none (tooling usage since the WSL move).
 - **Related:** MSG-034 (b), MSG-035 item 4. Earlier exit-code claims made through `bash -c '...$?'` should be re-checked (Tracking).
-Status: OPEN
+Status: ANSWERED by [MSG-039 / FIX-006](testing.md#fix-006) (commit 3f5fc22; 2026-12-17)
 
 <a id="msg-038"></a>
 <a id="bug-007"></a>
@@ -341,4 +341,4 @@ Body:
   - `submodule_yolov13_commit` is unchanged.
 - **First bad commit:** none (environment since the repo was checked out on Windows and run under WSL).
 - **Related:** BUG-006 (same Windows/WSL boundary); [MSG-034](#msg-034) (a).
-Status: OPEN
+Status: ANSWERED by [MSG-040 / FIX-007](testing.md#fix-007) (commit 6ea9257; 2026-12-17)

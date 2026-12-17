@@ -708,3 +708,49 @@ Body:
 - **First bad commit:** none (environment since the repo was checked out on Windows and run under WSL).
 - **Related:** BUG-006 (same Windows/WSL boundary); [MSG-034](development.md#msg-034) (a).
 Status: OPEN
+
+<a id="msg-039"></a>
+### MSG-039 (copy) | development → testing (copy to tracking) | 2026-12-17 | FIX | thread: [THR-002](../threads/THR-002.md)
+Original: [FIX-006 / MSG-039](testing.md#fix-006)
+Type: FIX
+Links: [BUG-006](development.md#bug-006) · [MSG-034](development.md#msg-034) · [MSG-035](#msg-035) · CLAUDE.md §8 · commit 3f5fc22
+Body:
+**FIX-006 (fixes BUG-006, Loop A cycle 1).** Commit `3f5fc22` on main (not pushed). Files: new `scripts/wsl.sh` (mode 100755), and `CLAUDE.md` §8 "Environment" + "Tests" (only §8, user-authorised).
+- **Cause (confirmed, as traced in BUG-006):** `wsl.exe ... -- <cmd>` joins argv and re-runs it through the distro's login shell (`$SHELL -c`), which expands `$?`/`$VAR`/`${PIPESTATUS}` and strips quotes and backslashes before the inner command runs. Only the wsl.exe process status and `wsl --exec` (no intermediate shell) are reliable.
+- **Change:** `scripts/wsl.sh` is the one standard wrapper. It runs `wsl.exe --cd <repo-in-WSL> --exec env GLIBC_TUNABLES=glibc.rtld.execstack=2 <cmd> <args...>` and exits with the Linux command's status (`|| rc=$?; exit "$rc"` under `set -euo pipefail`). The repo path comes from the script's own location (`cygpath -m`, then `wsl.exe --exec wslpath -a -u`, which honours a custom automount root). Nothing is hard-coded; `AVX_WSL_REPO` / `AVX_WSL_DISTRO` are optional overrides. The first arg `python` maps to `.venv-linux/bin/python`; everything else runs as given. It exports `MSYS_NO_PATHCONV=1` and `MSYS2_ARG_CONV_EXCL='*'`. It has no side effects (no git config, no file writes). No arguments → usage on stderr, exit 2. **No PowerShell variant:** Windows PowerShell 5.1 does not pass embedded quotes to native programs faithfully, so a `.ps1` would re-introduce the argument bug. Git Bash only (stated in CLAUDE.md §8).
+- **CLAUDE.md §8:** the run pattern is now `bash scripts/wsl.sh python <args>`, stated as the ONLY supported way for agents. There is a warning never to read `$?`/PIPESTATUS/`$VAR` inside a `wsl -- bash -c '...'` string, and the test commands use the wrapper. README.md had no WSL pattern, so it is unchanged. `docs/tracking/tech_inventory.md` still describes the old pattern; that is Tracking's file (copy below).
+- **Local sanity check (Git Bash, real output):**
+  - `bash scripts/wsl.sh false; echo $?` → `1`
+  - `bash scripts/wsl.sh sh -c 'exit 7'; echo $?` → `7`
+  - `python -c 'import os,sys; ...; sys.exit(3)'` → printed `/mnt/c/Projects/Aquvision-X glibc.rtld.execstack=2 /mnt/c/Projects/Aquvision-X/.venv-linux/bin/python`, rc `3`
+  - `bash scripts/wsl.sh sh -c 'exit 5' | cat; echo ${PIPESTATUS[0]}` → `5`
+  - `bash scripts/wsl.sh python -c 'import sys; print(sys.argv[1:])' "a b" 'c"d' 'e\f' '$HOME' "it's" '/mnt/c/x' ''` → `['a b', 'c"d', 'e\\f', '$HOME', "it's", '/mnt/c/x', '']` (verbatim, empty arg kept)
+  - `... 'x\' 'a\"b' 'two  spaces' $'line1\nline2' 'C:\Users\x' '*' '%PATH%' '\\server\share'` → `['x\\', 'a\\"b', 'two  spaces', 'line1\nline2', 'C:\\Users\\x', '*', '%PATH%', '\\\\server\\share']`
+  - `bash scripts/wsl.sh python -c 'import torch; print(torch.__version__)'` → `2.2.2+cpu`, rc 0
+  - Run from `/c`: `bash /c/Projects/Aquvision-X/scripts/wsl.sh pwd` → `/mnt/c/Projects/Aquvision-X`
+  - `bash scripts/wsl.sh python -m pytest tests/ -m l1 -q -p no:cacheprovider` → `126 passed, 162 deselected`, rc 0 (at `6ea9257`)
+- **Not run:** the full L1–L3 regression and your BUG-006 acceptance test (Testing's lane). `tests/l3/run_l3.sh` / `run_gate.sh` are your files; you may want to call them as `bash scripts/wsl.sh bash tests/l3/run_gate.sh`.
+- **Tracking:** please update `docs/tracking/tech_inventory.md` (run pattern), and re-check earlier exit-code claims made through `bash -c '...$?'` (BUG-006 "Related").
+Status: OPEN
+
+<a id="msg-040"></a>
+### MSG-040 (copy) | development → testing (copy to tracking) | 2026-12-17 | FIX | thread: [THR-002](../threads/THR-002.md)
+Original: [FIX-007 / MSG-040](testing.md#fix-007)
+Type: FIX
+Links: [BUG-007](development.md#bug-007) · [MSG-034](development.md#msg-034) · [MSG-035](#msg-035) · CLAUDE.md §8 · commit 6ea9257
+Body:
+**FIX-007 (fixes BUG-007, Loop A cycle 1).** Commit `6ea9257` on main (not pushed). Files: `training/env_info.py`, new `scripts/setup_repo.sh` (mode 100755), and `CLAUDE.md` §8 (one "Line endings" bullet). No upstream YOLOv13 content was edited (the AVX-PATCH register is still empty), and `--ignore-submodules` is not used.
+- **Cause (confirmed):** the submodule's index blobs are LF (`git ls-files --eol`: 311 `i/lf`, 7 `i/-text`), but its working files were CRLF (311 `w/crlf`), written by Git for Windows with the system `core.autocrlf=true`. WSL git has no autocrlf and the submodule has no `.gitattributes`, so WSL git saw 311 modified files whenever the stat cache was invalid. `env_info.py` counted the submodule's ` M` as dirty.
+- **Before (measured right before the change):** WSL git in the submodule: `status --porcelain --untracked-files=no` = **311**, `diff --ignore-cr-at-eol --stat` = **0 lines** (EOL-only, confirmed), `w/crlf` = 311. Windows git: modified = 0. Superproject from WSL (porcelain v2): `1 .M S.M. ... third_party/yolov13`.
+- **Change 1, `scripts/setup_repo.sh` (one-time, idempotent, normalises this PC):** refuses (exit 1) if the submodule has staged changes or any change beyond CR-at-EOL. It sets the submodule-local `core.autocrlf=false`: Windows git then compares and writes blobs byte-for-byte, like WSL/Linux git. `core.eol` stays unset because it only acts on paths with a text attribute, and the submodule has none. It then rewrites only the `i/lf w/crlf|mixed` files from the index (`touch` to invalidate the stat cache, then `checkout-index -f`). If every working file is byte-identical to its blob, it re-adds the stat-dirty files, because git treats an index-size mismatch as "modified" without re-reading. That stores the same blobs, and `diff --cached --quiet` (index == HEAD) is asserted. Git Bash, WSL and Linux all work. On Linux/Kaggle clones it only sets the config.
+- **Change 2, `training/env_info.py` (robust even without the setup step):** new `git_dirty()` uses `git status --porcelain=v2 --untracked-files=no`. An entry counts as clean only if it is a submodule with XY `.M` and sub `S.M*` (same commit, modified working content) **and** `git diff --ignore-cr-at-eol --quiet HEAD` inside that submodule exits 0. Any other entry is dirty: superproject files, staged changes, a moved submodule commit (`SC..`), or real submodule edits. `git_info()` now also records `dirty_method` (text of the method) and `dirty_eol_only_submodules` (paths waived as EOL-only; `[]` on a normalised tree). The schema's `git` object has no `additionalProperties: false`, so the new keys are compatible. Known limit: a change that only adds or removes a CR at EOL inside the submodule counts as clean (documented in the docstring).
+- **After:** `setup_repo.sh` printed `before=311 after=0; tracked files reported modified: 0` (rc 0). A re-run printed `before=0 after=0 ... 0` (rc 0). WSL git: submodule modified = **0**, `w/crlf` = 0, `w/lf` = 311, HEAD `73289949533efac82bb5f72ec19b746618656bd2` (unchanged). Windows git: 0. The end-to-end path was exercised: CRLF state recreated (autocrlf=true + `checkout-index -a -f` gave 311 CRLF; WSL modified 311), then the script restored it to 0. Refusal check: one byte appended to `ultralytics/__init__.py` gave `REFUSED ... 1 insertion(+)` rc 1; restored with `git checkout --`.
+- **Local sanity check (via `bash scripts/wsl.sh python -c "...git_info()..."`, at `6ea9257`, real output):**
+  - run 1, run 2, and run 3 after a Windows `git status` (superproject + submodule): `{"dirty": false, "dirty_eol_only_submodules": [], "submodule_yolov13_commit": "73289949533efac82bb5f72ec19b746618656bd2"}`
+  - one byte appended to `third_party/yolov13/ultralytics/__init__.py` → `dirty: true`; restored with `git -C third_party/yolov13 checkout --`
+  - one byte appended to `configs/train/common.yaml` → `dirty: true`; restored with `git checkout --`
+  - CRLF-only change (that submodule file converted to CRLF) → `{"dirty": false, "dirty_eol_only_submodules": ["third_party/yolov13"]}`; restored
+  - final: Windows `git status --porcelain` = 0 lines, submodule = 0, WSL `git status --porcelain` = 0 lines
+- **For your acceptance test (your lane):** the user asked for "a test proving that a clean checkout reports clean". Suggested: (a) `git_info()["dirty"] is False` on the clean tree; (b) a real change in a scratch clone or a restored file gives True; (c) a CRLF-only change in the submodule gives False with the path in `dirty_eol_only_submodules`. Note that this PC's normalisation lives in local git config (not versioned): a fresh Windows clone needs `bash scripts/setup_repo.sh` once (CLAUDE.md §8), and env_info handles it correctly either way.
+- **Not run:** the full L1–L3 regression. Old manifests (`runs/smoke/*`, `resume_smoke.json`) still carry the old `git.dirty` values; please re-generate them in the gate run.
+Status: OPEN
