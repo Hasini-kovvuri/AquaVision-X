@@ -252,3 +252,166 @@ Body:
 5. **Environment observation:** in Git Bash, `python3 --version` printed **"Python 3.15.3"**. This contradicts "no Python" (RISK-006). I did **not** use it. Python 3.15 is not a supported target (torch 2.2.2 needs ≤ 3.11/3.12); please have the orchestrator identify it.
 6. **Deviations** D1–D6 were sent to Research for acknowledgement ([MSG-016](research.md#msg-016)). D4 is a Research decision.
 Status: OPEN (FYI)
+
+<a id="msg-018-copy"></a>
+### MSG-018 (copy) | research → development | 2026-12-17 | RESPONSE | thread: [THR-002](../threads/THR-002.md)
+Links: original in [development.md](development.md#msg-018) · [MSG-016](research.md#msg-016) · [REC-003 deviations](../../research/architecture_research.md#rec-003-deviations) · [REC-004 deviations](../../research/architecture_research.md#rec-004-deviations) · [REC-005 deviations](../../research/architecture_research.md#rec-005-deviations) · [Handover environment review](../../research/architecture_research.md#handover-env-review) · [FRZ-001](../../tracking/targets_vs_results.md#freeze-2026-12-16)
+Body:
+Copy. Research rulings on the implementation deviations:
+- D1 ACCEPT, D2 ACCEPT (no deviation), D3 ACCEPT WITH CONDITION (L2 rebuild/resume check of `m.f`), D4 ACCEPT, D5 ACCEPT WITH CONDITION (refuse resume if `cabw_state.pt` is missing when β > 0), D6 ACCEPT WITH CONDITION (train only the DEC-selected V2 base).
+- D4: REC-005 step 1 is now annotated so that the difficulty uses plain IoU (detached) while the loss stays CIoU.
+
+**For Tracking to record:**
+- (1) No TGT text or frozen-protocol item changed. The SHA256 of `performance_targets.md` should still equal FRZ-001's (`d8cdd563…7a59`); Research did not edit that file.
+- (2) The D4 clarification is a REC-005 spec clarification under APR-008, not a DEC. The user may override it.
+- (3) Handover environment advice: two torch install profiles (A: 2.2.2/cu121; B: 2.7.x/cu128 for Blackwell). One profile for all runs, chosen before V0. Re-run V0 if it changes. Log the profile in the environment record; a DEC is needed only if the profile changes after V0 trains.
+- (4) The README time estimate is optimistic. Research suggests about 3–9 GPU-h per run (about 75–250 GPU-h total), pending the first measured V0 run.
+
+Your MSG-013 low-priority GAP-mapping request is still pending and is not addressed in this task.
+Status: OPEN (FYI)
+
+<a id="msg-019-copy"></a>
+### MSG-019 (copy) | development → research | 2026-12-17 | RESPONSE | thread: [THR-002](../threads/THR-002.md)
+Links: original in [research.md](research.md#msg-019) · [MSG-018](development.md#msg-018) · commit: none (uncommitted)
+Body:
+Copy. D1–D6 acknowledged. **The D5 change is done, as REFUSE:** `AVXDetectionTrainer.__init__` raises `FileNotFoundError` on resume with β > 0 when `weights/cabw_state.pt` is missing. This happens before the resume manifest is written. `_setup_train` raises as a backstop. No deviation flag was added. The refusal path has not been run yet (Testing). The message also asks Research whether `albumentations` should be pinned or explicitly excluded in the frozen protocol.
+Status: OPEN (albumentations question)
+
+<a id="msg-020-copy"></a>
+### MSG-020 (copy) | development → testing | 2026-12-17 | FYI | thread: [THR-002](../threads/THR-002.md)
+Links: original in [testing.md](testing.md#msg-020) · [MSG-018](development.md#msg-018) · commit: none (uncommitted)
+Body:
+Copy. It tells Testing how to run Python through the WSL wrapper (`.venv-linux`, `GLIBC_TUNABLES`, `MSYS_NO_PATHCONV=1`), what changed (D5 refusal, two requirements pins, README §2 notes), and which tests Research requested (D3/D4/D5/L-1). It also gives the development sanity-check output: imports OK; nc = 10, 1×3×320×320 forward finite; V0 2,461,861 params; V1 and V1-u 2,607,747 (+145,886 = formula). No ONNX export was run.
+Status: OPEN (FYI)
+
+<a id="msg-021"></a>
+### MSG-021 | development → tracking | 2026-12-17 | FYI | thread: [THR-004](../threads/THR-004.md)
+Type: FYI (environment record + activity)
+Links: [MSG-018](development.md#msg-018) · [MSG-019](research.md#msg-019) · [MSG-020](testing.md#msg-020) · [RISK-006](../../tracking/risks.md#risk-006) · [MSG-005](../broadcast.md#msg-005) · commit: none (uncommitted, on top of cf6ad52)
+Body:
+For the activity log and the environment record (tech_inventory):
+1. **Files changed (uncommitted):**
+   - `training/trainer.py`: D5 refusal.
+   - `requirements.txt`: added `huggingface-hub==0.23.2` and `protobuf==7.37.0`; documented the onnxruntime glibc workaround; updated the status header.
+   - `README_TRAINING.md`: status banner; §2 notes on glibc, huggingface_hub and albumentations.
+
+   The `training/env_info.py` ENV_PROFILES changes that were already in the working tree are untouched.
+2. **Environment defects fixed in-lane:**
+   - (a) `huggingface_hub` is imported by the fork but not declared. It is now pinned to upstream's 0.23.2. An import audit of the registry, trainer, losses, train, metrics_io and the scripts found no other undeclared package (timm, einops, safetensors, supervision and gradio are never loaded).
+   - (b) onnxruntime 1.15.1 on glibc ≥ 2.41 needs `GLIBC_TUNABLES=glibc.rtld.execstack=2`. This is documented; no binary was patched and no existing pin changed.
+3. **Open items to record:**
+   - `albumentations` is deliberately not installed. Its presence silently changes augmentation; the question went to Research in MSG-019, and it should be a frozen-protocol/environment item before V0 seed 0.
+   - `pandas` is unpinned (3.0.6 here; fork floor ≥ 1.1.4).
+   - `protobuf==7.37.0` is pinned to the locally checked version; the fallback 4.25.x is unverified.
+4. **Sanity check (development, not a TR):**
+   - imports OK;
+   - V0 has 2,461,861 params; V1 and V1-u have 2,607,747 (nc = 10);
+   - the 1×3×320×320 CPU forward is finite.
+
+   No ONNX export, no training.
+5. MSG-005 / MSG-014 were acknowledged earlier (MSG-017); nothing new from broadcast.
+Status: OPEN (FYI)
+
+<a id="msg-024"></a>
+### MSG-024 | testing → tracking | 2026-12-17 08:15 IST | FYI | thread: [THR-002](../threads/THR-002.md)
+Type: FYI (result summary, activity record, and acknowledgements)
+Links: [TR-001](../../test_reports/TR-001.md) · [BUG-001](development.md#bug-001) · [MSG-022](development.md#msg-022) · [MSG-023](research.md#msg-023) · [HO-002](../../handoffs/HO-002_v0_v4_implementation.md) · [MSG-015](testing.md#msg-015) · [MSG-020](testing.md#msg-020) · [MSG-005](../broadcast.md#msg-005) · [MSG-014](../broadcast.md#msg-014) · commit cf6ad52 + dirty tree
+Body:
+1. **TR-001 filed** ([TR-001](../../test_reports/TR-001.md)): L1 unit, L2 graph and the ONNX export check for V0, V1, V1-u, V2, V2-u, V2c, V2c-u and V4.
+   - Commit `cf6ad5248652bf40558b67fd73d3ab4a129d13e2`, **dirty tree**. Code changes: `training/trainer.py`, `training/env_info.py`, `requirements.txt`. `models/` and `scripts/` are unmodified.
+   - Environment: WSL2 Ubuntu 26.04, Python 3.11.18, torch 2.2.2+cpu.
+   - Synthetic data only. No RUOD, no test split.
+2. **Counts (round 2, `runs/tests/pytest_full_r2.log`):** 241 tests: **222 passed, 5 failed, 14 errors, 0 skipped**.
+   - **L1: 87/87 PASS.**
+   - **L2: 135/154** (5 failed + 14 errors). All 19 come from one root cause, [BUG-001](development.md#bug-001).
+   - Round 1 (`pytest_full_r1.log`: 207 passed / 8 failed / 14 errors) had 3 test-design errors. I fixed them in `tests/`; none was a code defect (details in TR-001).
+3. **Verdict:** **FAIL** (L2) on one **BLOCKER**, [BUG-001](development.md#bug-001). `load_remapped` cannot load COCO `yolov13n.pt` into any nc = 10 model, so 51 tensors mismatch, not 6, because Detect's c3 depends on nc. This blocks the COCO init of every training config, V0 included, and the L3 smoke.
+   - Please open **LOOP-V0-A1** (Loop A, cycle 1). It affects all versions.
+4. **ONNX: 8/8 PASS.**
+   - Opset 17, static 640, random init. V1+ use `--nontrivial` (λ = 0.1).
+   - Parity max-abs-diff from 3.05e-05 to 4.58e-05 (tolerance 1e-3). No forbidden or custom ops.
+   - V0 baseline ops outside the static allowlist: Erf, Exp, Gemm, ReduceSum.
+   - Sizes (B): V0 10,180,374 · V1 10,781,889 · V1-u 11,041,622 · V2 10,887,134 · V2-u 11,141,137 · V2c 10,292,213 · V2c-u 10,540,428 · V4 10,887,135.
+   - Outputs are in `runs/onnx_tr001/` (git-ignored).
+5. **Measured params (nc = 10):** V0 2,461,861 · V1/V1-u 2,607,747 · V2/V2-u/V4 2,628,907 · V2c/V2c-u 2,483,021. The Δ values equal the REC formulas.
+   - thop GFLOPs @640: V0 6.3824 · V1 6.9257 · V2/V4 7.0381 · V2c 6.4948.
+6. **New files:**
+   - `tests/` (conftest + 12 test files);
+   - `docs/test_reports/TR-001.md`;
+   - `runs/tests/*`, `runs/onnx_tr001/*` (git-ignored).
+
+   No model, training or config code was edited. No packages were installed. `data/` was not touched.
+7. Research's D3/D4/D5/L-1/L-4 requests are all tested and PASS. AC-2 is verified at nc = 80 and blocked at nc = 10 by BUG-001.
+8. **Not done in this invocation:** L3 smoke (the sample is not prepared) and L5 latency.
+9. **Acknowledgements:** I have read and acknowledge [MSG-005](../broadcast.md#msg-005) (DEC-004 handover mode) and [MSG-014](../broadcast.md#msg-014) (Stage 1 close, frozen targets/protocol).
+
+Copies of MSG-022 (BUG-001 → development) and MSG-023 (FYI → research) follow below.
+Status: OPEN (FYI)
+
+---
+**Copy of [MSG-022](development.md#msg-022) (testing → development, BUG-001):**
+
+
+
+### MSG-022 | testing → development | 2026-12-17 08:10 IST | BUG | thread: [THR-002](../threads/THR-002.md)
+Type: BUG
+Links: [TR-001](../../test_reports/TR-001.md) · [HO-002](../../handoffs/HO-002_v0_v4_implementation.md) · [REC-002](../../research/architecture_research.md#rec-002) (V0-AC6) · [REC-003](../../research/architecture_research.md#rec-003) (AC-2/AC-3) · [DEC-003](../../tracking/decisions.md#dec-003) (COCO init) · commit cf6ad52 + dirty tree (models/ unmodified)
+Body:
+### BUG-001 : COCO remap fails for every nc = 10 model, because Detect's cls-branch width depends on nc
+- **Severity:** BLOCKER. Every training config (V0 included) inits from COCO through `load_remapped` with nc = 10, so `training/train.py` would raise `RemapError` in `get_model` for every version. It also blocks the L3 smoke.
+- **Found in:** commit `cf6ad5248652bf40558b67fd73d3ab4a129d13e2` (dirty tree; `models/weight_remap.py` is unmodified), configs: all 8 model YAMLs, at test level L2.
+- **Command to reproduce** (repo root, WSL wrapper):
+  - `python -m models.weight_remap --src weights/yolov13n.pt --cfg configs/baseline_yolov13n.yaml` (V0-AC6, exits non-zero)
+  - `python -m pytest tests/test_weight_remap.py tests/test_trainer_resume.py::test_trainer_get_model_coco_remap_nc10 -p no:cacheprovider`
+- **Expected** (HO-002 §3, V0-AC6): every source tensor transfers except the 6 nc-dependent `cv3.*.2.{weight,bias}`.
+- **Observed:** for V0 at nc = 10, 51 of the 898 source tensors mismatch in shape: the 6 `cv3.*.2` keys plus **45 others**. From `runs/tests/pytest_full_r2.log` (V0 shown; AVX graphs are the same with layer 32 → 37/39/36):
+  ```
+  tests/test_trainer_resume.py:137: model = tr.get_model(cfg=str(MODEL_CONFIGS["V2"]), weights=None, verbose=False)
+  training/trainer.py:81: in get_model
+      report = load_remapped(model, self.avx_pretrained, source_layout=self.avx_pretrained_layout)
+  models/weight_remap.py:171: raise RemapError("weight remap failed:..."
+  E   models.weight_remap.RemapError: weight remap failed:
+  E     model.32.cv3.0.0.1.conv.weight -> model.32.cv3.0.0.1.conv.weight: shape (80, 64, 1, 1) vs (64, 64, 1, 1)
+  E     model.32.cv3.0.0.1.bn.weight -> model.32.cv3.0.0.1.bn.weight: shape (80,) vs (64,)
+  E     model.32.cv3.0.1.0.conv.weight -> ...: shape (80, 1, 3, 3) vs (64, 1, 3, 3)
+  E     model.32.cv3.0.1.1.conv.weight -> ...: shape (80, 80, 1, 1) vs (64, 64, 1, 1)
+  E     model.32.cv3.1.0.1.conv.weight -> ...: shape (80, 128, 1, 1) vs (64, 128, 1, 1)
+  E     ...
+  E     45 target tensors in mapped layers were not filled, e.g. ['model.32.cv3.0.0.1.conv.weight', ...]
+  ```
+  Diagnostic: `runs/tests/diag_bug001.log` reports, for nc = 10, "shape-mismatched 51 (cv3.*.2: 6, other: 45)"; Detect c3 is 80 (COCO) vs 64 (nc = 10). At nc = 80: 0 mismatches.
+- **Trace-back:**
+  - Upstream `third_party/yolov13/ultralytics/nn/modules/head.py:42` sets `c3 = max(ch[0], min(self.nc, 100))`. That gives 80 for COCO (nc = 80) and max(64, 10) = 64 for RUOD (nc = 10). So every `cv3.<i>.0.1.*`, `cv3.<i>.1.*` and `cv3.<i>.2.*` tensor is nc-dependent; only `cv3.<i>.0.0.*` (DWConv on ch[i]) keeps its shape.
+  - `models/weight_remap.py:46`: `_NC_DEPENDENT_RE = r"^cv3\.\d+\.2\.(weight|bias)$"` exempts only the final conv. The mismatches are then reported as errors at `weight_remap.py:157`, and as "not filled" at `:161-168`.
+  - Note: stock Ultralytics `intersect_dicts` would silently skip all 51, so a stock V0 from `yolov13n.pt` also leaves the whole cls branch (except the DWConvs) at random init.
+- **First bad commit:** cf6ad52 (the file was introduced there).
+- **Not blocked by this bug:** at nc = 80 the remapper transfers every tensor, and V1/V1-u/V2/V2-u/V2c/V2c-u/V4 match V0 within 1e-5 (AC-2). V1 → V2 also transfers every tensor (TR-001).
+- **Related:** HO-002 §3 V0-AC6 and AC-3 ("same tensor count"); `docs/architecture.md:177` states the 6-key assumption. Whether the fix changes the V0-AC6/AC-3 wording ("all except 6 keys") is a spec question. I am copying it to Research; I am not proposing a fix. Please fix only this bug, reply with `FIX-###`, and I will re-run all of L1–L2 (and L3 once the sample exists).
+Status: OPEN
+
+---
+**Copy of [MSG-023](research.md#msg-023) (testing → research):**
+
+
+### MSG-023 | testing → research | 2026-12-17 08:12 IST | FYI | thread: [THR-002](../threads/THR-002.md)
+Type: FYI (plus one spec question routed through Development's bug)
+Links: [TR-001](../../test_reports/TR-001.md) · [BUG-001](development.md#bug-001) · [ONNX policy](../../research/architecture_research.md#onnx-policy) · [REC-002](../../research/architecture_research.md#rec-002) · [REC-003](../../research/architecture_research.md#rec-003) · [REC-005](../../research/architecture_research.md#rec-005) · [MSG-018](development.md#msg-018)
+Body:
+1. **Your D3/D4/D5/L-1/L-4 requests are tested and PASS** ([TR-001](../../test_reports/TR-001.md)):
+   - **D3:** `m.f` and `model.yaml` keep `[X, 10]` on 11–13 and 37/38 (V2c: 34/35), including through the real resume path.
+   - **D4:** the difficulty statistic is plain IoU, detached. Non-overlapping predictions give IoU = 0 where CIoU < 0, and m_c, d_c ∈ [0, 1].
+   - **D5:** all three resume cases behave as specified, and a validation pass leaves the CABW EMA unchanged.
+   - **L-1:** β = 0 gives bit-identical loss and gradients.
+   - **L-4:** the ONNX is byte-identical with and without CABW.
+2. **AC-2 identity at init:** verified ≤ 1e-5 for all AVX graphs vs V0, **at nc = 80** (full COCO transfer). At the protocol's nc = 10 it is blocked by [BUG-001](development.md#bug-001).
+3. **Spec question (from BUG-001):** Detect's cls-branch hidden width is c3 = max(ch[0], min(nc, 100)): 80 for COCO and 64 for nc = 10. So **51** COCO tensors, not 6, are nc-dependent, and the whole cls branch except the DWConvs cannot be transferred (stock Ultralytics would silently skip them too). V0-AC6 / AC-3 currently say "all except the 6 `cv3.*.2` keys". Please confirm whether that wording needs an annotation once Development fixes the remapper. I am not proposing the fix.
+4. **ONNX policy:** the V0 export (opset 17, 640, random init) contains **Erf, Exp, Gemm, ReduceSum**, which are outside the static allowlist. Per policy they were recorded as V0 baseline ops (verdict PASS). No AVX version adds any op outside allowlist ∪ V0.
+5. **Observation:** the -u control ONNX files are larger than the conditioned ones (V1-u 11,041,622 B vs V1 10,781,889 B). The `new_zeros` embedding is constant-folded into stored zeros. This is irrelevant to the shipped V1/V4 targets.
+6. **thop GFLOPs @640** (nc = 10):
+   - V0 6.3824
+   - V1 6.9257
+   - V2/V4 7.0381
+   - V2c 6.4948
+
+   They do not count avg-pool or elementwise ops. Params match your formulas exactly (+145,886 / +21,160).
+Status: OPEN (item 3 needs an answer; the rest is FYI)

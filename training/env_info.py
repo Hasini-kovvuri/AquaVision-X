@@ -14,6 +14,34 @@ from typing import Any
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 
+# GPU install profiles (README_TRAINING.md §2; Research MSG-018). ONE profile is chosen before
+# V0 seed 0 and used for every run of every version. Value = expected torch "major.minor".
+ENV_PROFILES: dict[str, dict[str, str]] = {
+    "A": {"torch": "2.2", "torchvision": "0.17", "cuda": "12.1", "gpus": "Ampere/Ada/Hopper (default)"},
+    "B": {"torch": "2.7", "torchvision": "0.22", "cuda": "12.8", "gpus": "Blackwell / RTX 50xx only"},
+}
+
+
+def torch_major_minor(version: str | None) -> str | None:
+    """'2.2.2+cu121' -> '2.2'; None stays None."""
+    if not version:
+        return None
+    parts = version.split("+")[0].split(".")
+    return ".".join(parts[:2]) if len(parts) >= 2 else None
+
+
+def nvidia_driver_version() -> str | None:
+    """Driver version from nvidia-smi (first GPU), or None if unavailable."""
+    try:
+        out = subprocess.run(
+            ["nvidia-smi", "--query-gpu=driver_version", "--format=csv,noheader"],
+            capture_output=True, text=True, timeout=30,
+        )
+        lines = out.stdout.strip().splitlines() if out.returncode == 0 else []
+        return lines[0].strip() if lines else None
+    except (OSError, subprocess.SubprocessError):
+        return None
+
 
 def sha256_file(path: str | Path, chunk: int = 1 << 20) -> str:
     h = hashlib.sha256()
@@ -51,6 +79,7 @@ def env_info() -> dict[str, Any]:
         import torch
 
         info["torch"] = torch.__version__
+        info["torch_major_minor"] = torch_major_minor(torch.__version__)
         info["cuda_available"] = torch.cuda.is_available()
         info["cuda_version"] = torch.version.cuda
         info["cudnn"] = torch.backends.cudnn.version() if torch.backends.cudnn.is_available() else None
@@ -63,8 +92,10 @@ def env_info() -> dict[str, Any]:
                 }
                 for i in range(torch.cuda.device_count())
             ]
+            info["nvidia_driver"] = nvidia_driver_version()
     except ImportError:
         info["torch"] = None
+        info["torch_major_minor"] = None
     for mod in ("torchvision", "ultralytics", "numpy", "onnx", "onnxruntime", "onnxslim", "cv2", "pycocotools"):
         try:
             m = __import__(mod)

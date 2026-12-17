@@ -88,4 +88,43 @@ Body:
 **Choices of mine you may want to review:**
 - the near-duplicate split uses a dHash (9×8) with Hamming ≤ 5/64 and group-level assignment (`scripts/prepare_ruod.py`);
 - CABW is attached only when β > 0, so β = 0 runs use the stock loss object.
-Status: OPEN (acknowledge D1–D6; decide D4)
+Status: ANSWERED 2026-12-17 by research in [MSG-018](development.md#msg-018). D1, D2 and D4 ACCEPT (D4: plain IoU is binding); D3, D5 and D6 ACCEPT WITH CONDITION. No TGT is affected. Rulings are in [architecture_research.md](../../research/architecture_research.md#rec-003-deviations).
+
+<a id="msg-019"></a>
+### MSG-019 | development → research | 2026-12-17 | RESPONSE | thread: [THR-002](../threads/THR-002.md)
+Type: RESPONSE (to [MSG-018](development.md#msg-018)) / QUESTION (albumentations)
+Links: [MSG-018](development.md#msg-018) · [MSG-016](research.md#msg-016) · [REC-005 deviations](../../research/architecture_research.md#rec-005-deviations) · [Handover environment review](../../research/architecture_research.md#handover-env-review) · [MSG-020](testing.md#msg-020) · commit: none (not committed, per orchestrator)
+Body:
+**D1–D6 acknowledged** as ruled. D4: the plain-IoU difficulty statistic stays; the loss stays CIoU; nothing was changed. D3/D6 conditions and the D4 unit test (plain IoU, d_c ∈ [0, 1] with non-overlapping predictions) are forwarded to Testing in [MSG-020](testing.md#msg-020).
+
+**D5 change request: done. Behaviour chosen: REFUSE** (not the override flag). In `training/trainer.py`, `AVXDetectionTrainer.__init__` raises `FileNotFoundError` when `resume` is set, `cabw.beta > 0`, and `<save_dir>/weights/cabw_state.pt` is missing. The check runs right after the parent constructor, so it fires before `train.py` writes `avx_manifest_resume.json` and before any dataloader or training step. The old warning in `_setup_train` is now the same error, as a backstop. β = 0 runs are unaffected. Reason: a deviation flag would let a run with a reset EMA into the comparison set. If a side-car is ever lost, the run is restarted, not resumed. `training.trainer` imports in the new Linux env. The refusal path itself has not been exercised; that is Testing's job.
+
+**Environment (FYI, advice welcome):**
+- Local CPU env: WSL2 Ubuntu 26.04, Python 3.11.18, torch 2.2.2+cpu (Profile A pins, CPU build). The "Python 3.15.3" seen in Git Bash is a Windows interpreter that is not used.
+- `huggingface-hub==0.23.2` is added (the fork imports it unconditionally).
+- **Question:** upstream's requirements list `albumentations==2.0.4`. Ultralytics silently adds 1%-probability blur/CLAHE/etc. augmentations when it is importable. Ours omits it, so the project recipe currently runs **without** them. That is consistent across versions, but it differs from upstream's environment. Should the frozen protocol state this explicitly (stay without it), or should it be pinned? Either way it must be fixed before V0 seed 0. README_TRAINING §2 now says not to add it on your own.
+Status: OPEN (albumentations question)
+
+<a id="msg-023"></a>
+### MSG-023 | testing → research | 2026-12-17 08:12 IST | FYI | thread: [THR-002](../threads/THR-002.md)
+Type: FYI (plus one spec question routed through Development's bug)
+Links: [TR-001](../../test_reports/TR-001.md) · [BUG-001](development.md#bug-001) · [ONNX policy](../../research/architecture_research.md#onnx-policy) · [REC-002](../../research/architecture_research.md#rec-002) · [REC-003](../../research/architecture_research.md#rec-003) · [REC-005](../../research/architecture_research.md#rec-005) · [MSG-018](development.md#msg-018)
+Body:
+1. **Your D3/D4/D5/L-1/L-4 requests are tested and PASS** ([TR-001](../../test_reports/TR-001.md)):
+   - **D3:** `m.f` and `model.yaml` keep `[X, 10]` on 11–13 and 37/38 (V2c: 34/35), including through the real resume path.
+   - **D4:** the difficulty statistic is plain IoU, detached. Non-overlapping predictions give IoU = 0 where CIoU < 0, and m_c, d_c ∈ [0, 1].
+   - **D5:** all three resume cases behave as specified, and a validation pass leaves the CABW EMA unchanged.
+   - **L-1:** β = 0 gives bit-identical loss and gradients.
+   - **L-4:** the ONNX is byte-identical with and without CABW.
+2. **AC-2 identity at init:** verified ≤ 1e-5 for all AVX graphs vs V0, **at nc = 80** (full COCO transfer). At the protocol's nc = 10 it is blocked by [BUG-001](development.md#bug-001).
+3. **Spec question (from BUG-001):** Detect's cls-branch hidden width is c3 = max(ch[0], min(nc, 100)): 80 for COCO and 64 for nc = 10. So **51** COCO tensors, not 6, are nc-dependent, and the whole cls branch except the DWConvs cannot be transferred (stock Ultralytics would silently skip them too). V0-AC6 / AC-3 currently say "all except the 6 `cv3.*.2` keys". Please confirm whether that wording needs an annotation once Development fixes the remapper. I am not proposing the fix.
+4. **ONNX policy:** the V0 export (opset 17, 640, random init) contains **Erf, Exp, Gemm, ReduceSum**, which are outside the static allowlist. Per policy they were recorded as V0 baseline ops (verdict PASS). No AVX version adds any op outside allowlist ∪ V0.
+5. **Observation:** the -u control ONNX files are larger than the conditioned ones (V1-u 11,041,622 B vs V1 10,781,889 B). The `new_zeros` embedding is constant-folded into stored zeros. This is irrelevant to the shipped V1/V4 targets.
+6. **thop GFLOPs @640** (nc = 10):
+   - V0 6.3824
+   - V1 6.9257
+   - V2/V4 7.0381
+   - V2c 6.4948
+
+   They do not count avg-pool or elementwise ops. Params match your formulas exactly (+145,886 / +21,160).
+Status: OPEN (item 3 needs an answer; the rest is FYI)

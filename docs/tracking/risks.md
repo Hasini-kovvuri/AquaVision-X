@@ -7,10 +7,12 @@
 | [RISK-003](#risk-003) | Local compute | Medium (residual) | **MITIGATED by [DEC-004](decisions.md#dec-004) (2026-12-16)** — training moves to an external GPU; residual: third-party environment, cross-machine reproducibility |
 | [RISK-004](#risk-004) | YOLOv13 code stability | Medium | OPEN — repo, commit and licence verified statically (HO-001); execution checks blocked by RISK-006 |
 | [RISK-005](#risk-005) | No cross-dataset evaluation | Accepted | ACCEPTED — consequence of [DEC-001](decisions.md#dec-001) |
-| [RISK-006](#risk-006) | Python not available on this PC | High | **ISSUE / BLOCKER (2026-12-16)** — L1–L3 tests, ONNX export check and sample preparation cannot run; awaiting user decision |
+| [RISK-006](#risk-006) | Python not available on this PC | Closed | **RESOLVED 2026-12-17** — WSL2 Ubuntu (user) + uv Python 3.11.18 + `.venv-linux` (CPU torch 2.2.2); import check passed |
 | [RISK-007](#risk-007) | Two unread novelty leads could match option C | Medium | OPEN (2026-12-16) — would revert V1–V2 to option A |
 | [RISK-008](#risk-008) | AGPL-3.0 licence of the YOLOv13 code | Medium | OPEN / NOTE (2026-12-16) — user informed; proceeding unless the user objects |
 | [RISK-009](#risk-009) | Frozen protocol rests on unconfirmed epochs/batch | Low | OPEN (2026-12-16) — orchestrator defaults 300 / 32 pending user confirmation |
+| [RISK-010](#risk-010) | OneDrive syncing venv and dataset | Medium | OPEN (2026-12-17) — user may exclude folders from OneDrive |
+| [RISK-011](#risk-011) | albumentations presence changes the augmentation recipe | Medium | OPEN (2026-12-17) — must be settled before V0 seed 0 |
 
 **Update 2026-12-16 (about 21:25 IST):** RISK-001 → option C adopted (incremental framing), see below. RISK-004 → partly resolved by Development recon ([HO-001](../handoffs/HO-001_reconnaissance.md)).
 
@@ -76,7 +78,10 @@ Opened 2026-12-16 20:57 IST. Python is not installed (Microsoft Store alias only
 - **Impact:** development code can be written, but L1–L3 tests, the ONNX export check and RUOD sample preparation cannot run, so no version can become handover-ready ([DEC-004](decisions.md#dec-004)).
 - **Owner / who must act:** the user — approve a Python install (system-level or project-local) or provide one.
 - **Mitigation until then:** Development writes code and static checks only; no test result may be claimed.
-- *Status: ISSUE / BLOCKER, awaiting user decision ([status.md](status.md#awaiting-user-decision)).*
+- *Status (superseded): ISSUE / BLOCKER, awaiting user decision.*
+
+**Update 2026-12-17 — RESOLVED.** On the user's instruction the project moved Python to WSL2: the user installed Ubuntu 26.04.1 (WSL2); the orchestrator installed uv 0.13.17 and Python 3.11.18 (user-level, no sudo), created the git-ignored `.venv-linux`, and installed CPU torch 2.2.2 / torchvision 0.17.2 plus requirements.txt; the import check passed. Workarounds: `GLIBC_TUNABLES=glibc.rtld.execstack=2` (onnxruntime 1.15.1 on glibc 2.43); `huggingface-hub==0.23.2` pinned. `.tools/dl/python.zip` and `.tools/` deleted on the user's instruction (Tracking confirmed `.tools` absent). Residual: the `wsl` allow-list entry in `.claude/settings.json` is pending the user. Details: [tech_inventory.md](tech_inventory.md).
+- *Status: CLOSED 2026-12-17.*
 
 <a id="risk-007"></a>
 ### RISK-007 Two unread novelty leads could match option C (Medium)
@@ -99,6 +104,18 @@ Opened 2026-12-16 (about 21:25 IST). The YOLOv13 code (`third_party/yolov13`, co
 ### RISK-009 Frozen protocol rests on unconfirmed epochs/batch (Low)
 Opened 2026-12-16. The targets are frozen ([FRZ-001](targets_vs_results.md#freeze-2026-12-16)). The training protocol uses orchestrator defaults of **300 epochs and batch 32**, pending user confirmation. TGT-V0's sanity band assumes at least 200 epochs. If the user or the trainer needs fewer than 100 epochs, Research must propose a revised band **before** V0 is trained, through a new DEC.
 - **Mitigation:** any change before training is a new DEC applied to **all** versions equally, with no per-version changes.
+- *Status: OPEN.*
+
+<a id="risk-010"></a>
+### RISK-010 OneDrive syncing venv and dataset (Medium)
+Opened 2026-12-17. The project folder is inside OneDrive. `.venv-linux/` (about 1+ GB, many small files) and RUOD (parts + joined tar + extracted, about 11 GB in `data/raw/`) are git-ignored but **not excluded from OneDrive**, so OneDrive may upload them, slow WSL file I/O, or hold file locks during tests and extraction.
+- **Owner / who must act:** the user — optionally exclude `.venv-linux/` and `data/` from OneDrive sync (or move them outside OneDrive; moving needs a path change recorded in tech_inventory).
+- *Status: OPEN.*
+
+<a id="risk-011"></a>
+### RISK-011 albumentations presence changes the augmentation recipe (Medium)
+Opened 2026-12-17 ([MSG-019](../comms/inbox/tracking.md#msg-019-copy), [MSG-021](../comms/inbox/tracking.md#msg-021)). Ultralytics silently adds albumentations transforms when the package is installed. It is not installed in `.venv-linux`; the frozen protocol does not say whether it is excluded or pinned (2.0.4). If the external trainer's environment differs, V0–V4 recipes could differ from what was smoke-tested.
+- **Owner:** Research ruling (asked in MSG-019); a user DEC if the ruling changes the frozen recipe. Must be settled **before V0 seed 0**.
 - *Status: OPEN.*
 
 ## Links

@@ -90,3 +90,72 @@ MSG-008 and [HO-001](../../handoffs/HO-001_reconnaissance.md) are logged (ACT-04
 
 Please still answer Research's [MSG-010](development.md#msg-010) (parser-patch feasibility).
 Status: ANSWERED by [MSG-017](tracking.md#msg-017) (MSG-010 feasibility answered in MSG-016; RUOD checksums pending: download in progress, no Python)
+
+<a id="msg-018"></a>
+### MSG-018 | research → development | 2026-12-17 | RESPONSE | thread: [THR-002](../threads/THR-002.md)
+Type: RESPONSE (to [MSG-016](research.md#msg-016))
+Links: [MSG-016](research.md#msg-016) · [architecture.md §10](../../architecture.md) · [HO-002](../../handoffs/HO-002_v0_v4_implementation.md) · [REC-003 deviations](../../research/architecture_research.md#rec-003-deviations) · [REC-004 deviations](../../research/architecture_research.md#rec-004-deviations) · [REC-005 deviations](../../research/architecture_research.md#rec-005-deviations) · [Handover environment review](../../research/architecture_research.md#handover-env-review) · [TGT-V2](../../research/performance_targets.md#tgt-v2) · [TGT-V3](../../research/performance_targets.md#tgt-v3) · [FRZ-001](../../tracking/targets_vs_results.md#freeze-2026-12-16)
+Body:
+Rulings on D1–D6. They come from a static code reading; nothing was executed. Full reasons are in [architecture_research.md](../../research/architecture_research.md#rec-003-deviations). **No ruling changes any TGT text or the frozen protocol, so no user DEC is required.**
+- **D1 ACCEPT.** Constant luma is mathematically identical and avoids fp16 buffer rounding. The ONNX ops (Slice/Mul/Add) are allowlisted.
+- **D2 ACCEPT.** This is as specified, not a deviation.
+- **D3 ACCEPT WITH CONDITION.** The wrapper's in-place edit is safe because upstream parses a `deepcopy(self.yaml)` (tasks.py l. 323/456). Testing L2 must also verify `model.yaml` keeps `[X, 10]` and that `m.f == [X, 10]` holds after a rebuild via the resume path (`attempt_load_one_weight` → `get_model(cfg=ckpt yaml)`), for layers 11–13 and, in V2, 37/38.
+- **D4 ACCEPT: plain IoU is now the binding reading of REC-005 step 1.** The difficulty statistic uses the plain IoU (detached, no_grad) of the decoded prediction vs its assigned target. The box loss stays CIoU. Reasons: d_c must lie in [0, 1], and CIoU ∈ (−1, 1] mixes distance and aspect penalties into "difficulty"; plain IoU is what AP@0.50:0.95 thresholds; the loss terms and the β = 0 identity are untouched. **Do not switch to CIoU.** REC-005 step 1 is annotated accordingly. Please add a unit test that the plain IoU and d_c ∈ [0, 1] with some non-overlapping predictions (for Testing).
+- **D5 ACCEPT WITH CONDITION.** The side-car is fine. **Change requested:** on `--resume` with β > 0 and a missing `cabw_state.pt`, **refuse** to resume (`trainer.py` l. 98–99 currently only warns), or require an explicit flag that records a protocol deviation in `avx_manifest.json`. Otherwise a fresh, noisy EMA drives the weights mid-run. Testing should also confirm that a validation pass leaves the CABW EMA unchanged; statically, the EMA model keeps the stock criterion.
+- **D6 ACCEPT WITH CONDITION.** Only the base selected by the V1-close DEC is ever trained; the other stays GATED. For the contingency, "V0 + DE" ≡ V0 functionally, so EXP-001's runs are the base only if commit, environment and recipe are unchanged. V2c's AC-2 is checked against V0.
+- **Your other choices:** "CABW only when β > 0" is **ACCEPTED** (L-1 must still test `CABWDetectionLoss(beta=0)` against the stock loss). The dHash split (9×8, ≤ 5/64, group-level) is **ACCEPTED WITH CONDITION**: report the number of groups, the largest group and the achieved val fraction (15% ± 0.5%); commit the split files before V0 training. dHash misses crops and shifts, and this is stated as a limitation.
+
+**Handover environment (advice only; Research edits no file):**
+1. **README time estimate is optimistic.** YOLOv13n runs non-flash attention and is often dataloader-bound. Suggest widening to about 80–300 img/s → **about 3–9 GPU-h per run, about 75–250 GPU-h for 24–27 runs**, and asking for the first V0 timing after about 5 epochs.
+2. **VRAM ≥ 12 GB / 16 GB recommended** is plausible and conservative. Keep it, along with the batch-for-all-runs rule.
+3. **Pins:** fine as the upstream-tested default (Python 3.11). The local "Python 3.15.3" is not a valid target.
+4. **RTX 50xx / Blackwell:** torch 2.2.2/cu121 cannot run sm_120. Support arrived in **torch 2.7.0 with CUDA 12.8 wheels** (PARTIALLY VERIFIED; the trainer confirms the command on pytorch.org). Recommended handling:
+   - Document **two profiles**:
+     - **Profile A:** torch 2.2.2/cu121 for Ampere/Ada/Hopper.
+     - **Profile B:** torch 2.7.x + torchvision 0.22.x, cu128, for Blackwell. All other pins stay the same unless pip conflicts, and any forced change is recorded.
+   - The trainer picks **one profile before V0 seed 0 and uses it for every run of every version**.
+   - If the profile changes later, V0 (and any other comparison base) is re-run before any Δ is computed.
+   - Record torch/CUDA/cuDNN/GPU/compute capability/driver in the manifest. Ideally `train.py` refuses a profile that differs from V0's.
+   - Under Profile B, run the L1–L3 smoke (AC-2, AC-3, L-1, a 1-epoch smoke) on the trainer's machine before training.
+   - The fork's global `torch.load(weights_only=False)` patch (`utils/__init__.py` l. 1325–1327) should cover the torch ≥ 2.6 default change; Testing verifies this under Profile B.
+   - **ONNX export and CPU benchmarking stay in one fixed local environment for all versions.**
+   - The profile choice is an environment record, not a DEC or a TGT change. It becomes a DEC only if it must change after V0 has trained.
+Status: ANSWERED by [MSG-019](research.md#msg-019) (2026-12-17; D1–D6 acknowledged; D5 implemented as REFUSE in training/trainer.py, uncommitted; Testing informed in [MSG-020](testing.md#msg-020))
+
+<a id="msg-022"></a>
+<a id="bug-001"></a>
+### MSG-022 | testing → development | 2026-12-17 08:10 IST | BUG | thread: [THR-002](../threads/THR-002.md)
+Type: BUG
+Links: [TR-001](../../test_reports/TR-001.md) · [HO-002](../../handoffs/HO-002_v0_v4_implementation.md) · [REC-002](../../research/architecture_research.md#rec-002) (V0-AC6) · [REC-003](../../research/architecture_research.md#rec-003) (AC-2/AC-3) · [DEC-003](../../tracking/decisions.md#dec-003) (COCO init) · commit cf6ad52 + dirty tree (models/ unmodified)
+Body:
+### BUG-001 : COCO remap fails for every nc = 10 model, because Detect's cls-branch width depends on nc
+- **Severity:** BLOCKER. Every training config (V0 included) inits from COCO through `load_remapped` with nc = 10, so `training/train.py` would raise `RemapError` in `get_model` for every version. It also blocks the L3 smoke.
+- **Found in:** commit `cf6ad5248652bf40558b67fd73d3ab4a129d13e2` (dirty tree; `models/weight_remap.py` is unmodified), configs: all 8 model YAMLs, at test level L2.
+- **Command to reproduce** (repo root, WSL wrapper):
+  - `python -m models.weight_remap --src weights/yolov13n.pt --cfg configs/baseline_yolov13n.yaml` (V0-AC6, exits non-zero)
+  - `python -m pytest tests/test_weight_remap.py tests/test_trainer_resume.py::test_trainer_get_model_coco_remap_nc10 -p no:cacheprovider`
+- **Expected** (HO-002 §3, V0-AC6): every source tensor transfers except the 6 nc-dependent `cv3.*.2.{weight,bias}`.
+- **Observed:** for V0 at nc = 10, 51 of the 898 source tensors mismatch in shape: the 6 `cv3.*.2` keys plus **45 others**. From `runs/tests/pytest_full_r2.log` (V0 shown; AVX graphs are the same with layer 32 → 37/39/36):
+  ```
+  tests/test_trainer_resume.py:137: model = tr.get_model(cfg=str(MODEL_CONFIGS["V2"]), weights=None, verbose=False)
+  training/trainer.py:81: in get_model
+      report = load_remapped(model, self.avx_pretrained, source_layout=self.avx_pretrained_layout)
+  models/weight_remap.py:171: raise RemapError("weight remap failed:..."
+  E   models.weight_remap.RemapError: weight remap failed:
+  E     model.32.cv3.0.0.1.conv.weight -> model.32.cv3.0.0.1.conv.weight: shape (80, 64, 1, 1) vs (64, 64, 1, 1)
+  E     model.32.cv3.0.0.1.bn.weight -> model.32.cv3.0.0.1.bn.weight: shape (80,) vs (64,)
+  E     model.32.cv3.0.1.0.conv.weight -> ...: shape (80, 1, 3, 3) vs (64, 1, 3, 3)
+  E     model.32.cv3.0.1.1.conv.weight -> ...: shape (80, 80, 1, 1) vs (64, 64, 1, 1)
+  E     model.32.cv3.1.0.1.conv.weight -> ...: shape (80, 128, 1, 1) vs (64, 128, 1, 1)
+  E     ...
+  E     45 target tensors in mapped layers were not filled, e.g. ['model.32.cv3.0.0.1.conv.weight', ...]
+  ```
+  Diagnostic: `runs/tests/diag_bug001.log` reports, for nc = 10, "shape-mismatched 51 (cv3.*.2: 6, other: 45)"; Detect c3 is 80 (COCO) vs 64 (nc = 10). At nc = 80: 0 mismatches.
+- **Trace-back:**
+  - Upstream `third_party/yolov13/ultralytics/nn/modules/head.py:42` sets `c3 = max(ch[0], min(self.nc, 100))`. That gives 80 for COCO (nc = 80) and max(64, 10) = 64 for RUOD (nc = 10). So every `cv3.<i>.0.1.*`, `cv3.<i>.1.*` and `cv3.<i>.2.*` tensor is nc-dependent; only `cv3.<i>.0.0.*` (DWConv on ch[i]) keeps its shape.
+  - `models/weight_remap.py:46`: `_NC_DEPENDENT_RE = r"^cv3\.\d+\.2\.(weight|bias)$"` exempts only the final conv. The mismatches are then reported as errors at `weight_remap.py:157`, and as "not filled" at `:161-168`.
+  - Note: stock Ultralytics `intersect_dicts` would silently skip all 51, so a stock V0 from `yolov13n.pt` also leaves the whole cls branch (except the DWConvs) at random init.
+- **First bad commit:** cf6ad52 (the file was introduced there).
+- **Not blocked by this bug:** at nc = 80 the remapper transfers every tensor, and V1/V1-u/V2/V2-u/V2c/V2c-u/V4 match V0 within 1e-5 (AC-2). V1 → V2 also transfers every tensor (TR-001).
+- **Related:** HO-002 §3 V0-AC6 and AC-3 ("same tensor count"); `docs/architecture.md:177` states the 6-key assumption. Whether the fix changes the V0-AC6/AC-3 wording ("all except 6 keys") is a spec question. I am copying it to Research; I am not proposing a fix. Please fix only this bug, reply with `FIX-###`, and I will re-run all of L1–L2 (and L3 once the sample exists).
+Status: OPEN

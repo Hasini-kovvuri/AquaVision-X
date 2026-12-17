@@ -1,6 +1,6 @@
 # AquaVision-X: training handover (for the external GPU trainer)
 
-> **Status: code written, NOT executed.** The development PC has no Python yet ([RISK-006](docs/tracking/risks.md#risk-006)). No command below has been run by the project. Testing's L1–L3 and ONNX checks are pending. Do not start training until Tracking marks the version "handover-ready".
+> **Status: code written; only import/build sanity checks executed.** Since 2026-12-17 a CPU-only Linux environment exists (WSL2 Ubuntu 26.04, Python 3.11.18, torch 2.2.2+cpu; [RISK-006](docs/tracking/risks.md#risk-006)). Development has run imports and one V0/V1 forward pass there; no training command below has been run by the project. Testing's L1–L3 and ONNX checks are pending. Do not start training until Tracking marks the version "handover-ready".
 > Nothing in this package is a result. Numbers marked **ESTIMATE** are planning guesses with the basis stated.
 
 AquaVision-X studies small, ONNX-exportable additions to **YOLOv13n** for underwater detection on **RUOD only** ([DEC-001](docs/tracking/decisions.md#dec-001)). Your job: train each configuration for 3 seeds with an identical recipe, then return the files listed in [handover/results_template/README.md](handover/results_template/README.md).
@@ -48,7 +48,19 @@ python -c "import models, ultralytics, ultralytics.nn.modules.block as b; print(
 pip freeze > pip_freeze.txt
 ```
 
-Do **not** install `flash-attn`, the PyPI `ultralytics` package, or `third_party/yolov13/requirements.txt`. The reasons are in `requirements.txt`. All commands run from the **repo root**: checkpoints contain classes from `models/` and only load when the repo root is importable.
+Do **not** install `flash-attn`, the PyPI `ultralytics` package, or `third_party/yolov13/requirements.txt`. The reasons are in `requirements.txt`.
+
+**Linux with a new glibc (>= 2.41, e.g. Ubuntu 26.04):** the pinned `onnxruntime==1.15.1` wheel's shared library requests an executable stack, and glibc >= 2.41 refuses to load it (`ImportError: ... cannot enable executable stack as shared object requires: Invalid argument`). Set this in the shell that runs export, benchmark or the ONNX tests (no binary is patched; the pin stays unchanged):
+
+```bash
+export GLIBC_TUNABLES=glibc.rtld.execstack=2
+python -c "import onnxruntime as ort; print(ort.__version__)"   # must print 1.15.1
+```
+Observed in the project's local WSL2 Ubuntu 26.04 environment (glibc 2.43), 2026-12-17. Older glibc (e.g. Ubuntu 22.04/24.04) does not need it. Record it in the manifest notes if you use it.
+
+**`huggingface_hub`:** the YOLOv13 fork imports it unconditionally (`ultralytics/engine/model.py`) but does not declare it in its pyproject, so `import ultralytics` fails without it. `requirements.txt` now pins upstream's `huggingface-hub==0.23.2`.
+
+**Albumentations: not in `requirements.txt`; do not add it on your own.** Ultralytics silently enables extra 1%-probability augmentations (blur, CLAHE, ...) whenever `albumentations` is importable, so its presence changes the training recipe. Upstream's `requirements.txt` lists `albumentations==2.0.4`; the project's environment does not include it. Whatever the final choice is (open item, flagged to Research/Tracking 2026-12-17), it must be the same for every run, and `pip_freeze.txt` records it. All commands run from the **repo root**: checkpoints contain classes from `models/` and only load when the repo root is importable.
 
 **Pretrained weights** (COCO, [DEC-003](docs/tracking/decisions.md#dec-003)):
 

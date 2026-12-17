@@ -1,36 +1,34 @@
-# AquaVision-X Status — 2026-12-16 (updated about 21:25 IST)
-**Current phase / gate:** **Handover build ([DEC-004](decisions.md#dec-004)).** Stage 1 is CLOSED for V0–V4: option C adopted, REC-002…REC-006 accepted, and **TGT-V0…V4 FROZEN** ([RPT-003](reports/RPT-003.md)). Next: Development builds V0 + harness (Stage 2). **Testing is BLOCKED: no Python** ([RISK-006](risks.md#risk-006)). L4 and Loop B are **DEFERRED** (DEC-004).          **Week (of 12):** 1 (start date to be reconciled, see [IF-001](#if-001))
+# AquaVision-X Status — 2026-12-17
+**Current phase / gate:** **Handover build ([DEC-004](decisions.md#dec-004)), Stage 3 (testing) starting for V0–V4.** Stage 1 closed and TGT-V0…V4 FROZEN ([FRZ-001](targets_vs_results.md#freeze-2026-12-16)). Stage 2 code committed in `cf6ad52`; later fixes uncommitted. Python now available via WSL2 ([RISK-006](risks.md#risk-006) CLOSED).  **Week (of 12):** 1
 
-Scope: RUOD only ([DEC-001](decisions.md#dec-001)). Deliverable: a tested codebase + training handover package. No full training on this PC; modules must be ONNX-exportable ([DEC-004](decisions.md#dec-004)). Standing approvals: [DEC-003](decisions.md#dec-003). Rule applications: [APR-007…APR-010](approvals.md#apr-007). Version map: [PROJECT_DIRECTION §8](../../PROJECT_DIRECTION.md).
+Scope: RUOD only ([DEC-001](decisions.md#dec-001)). Deliverable: a tested codebase + training handover package; every version must export to ONNX ([DEC-004](decisions.md#dec-004)). Standing approvals: [DEC-003](decisions.md#dec-003).
 
 ## Active tasks
 | TASK | Owner | State | Links |
 |---|---|---|---|
-| <a id="task-001"></a>TASK-001 | research | DONE 2026-12-16: option-C search, REC-002…006, TGT-V0…V4, EXP-001…008. Follow-ups: the two unread leads ([RISK-007](risks.md#risk-007)) and the GAP mapping for V2–V4 | [MSG-009](../comms/inbox/tracking.md#msg-009), [MSG-013](../comms/inbox/research.md#msg-013) |
-| <a id="task-002"></a>TASK-002 | development | DONE 2026-12-16 21:16: static recon ([HO-001](../handoffs/HO-001_reconnaissance.md)) | [MSG-008](../comms/inbox/tracking.md#msg-008) |
-| <a id="task-004"></a>TASK-004 | development | READY: build V0 + shared harness per [REC-002](../research/architecture_research.md#rec-002), then V1/V1-u per [REC-003](../research/architecture_research.md#rec-003); handover package. Reply to [MSG-010](../comms/inbox/development.md#msg-010) (feasibility of the parser patches) | [MSG-012](../comms/inbox/development.md#msg-012), [APR-008](approvals.md#apr-008) |
-| <a id="task-005"></a>TASK-005 | testing | WAITING (no Python; no code yet). Acknowledge [MSG-005](../comms/broadcast.md#msg-005) | [MSG-011](../comms/inbox/testing.md#msg-011), [RISK-006](risks.md#risk-006) |
-| <a id="task-006"></a>TASK-006 | tracking | DONE about 21:25: Stage 1 close recorded; [FRZ-001](targets_vs_results.md#freeze-2026-12-16); EXPs registered; [RPT-003](reports/RPT-003.md) | [MSG-014](../comms/broadcast.md#msg-014) |
+| <a id="task-001"></a>TASK-001 | research | DONE (Stage 1). Open follow-ups: albumentations ruling ([MSG-019](../comms/inbox/tracking.md#msg-019-copy)), GAP mapping ([MSG-013](../comms/inbox/research.md#msg-013), low priority), unread leads ([RISK-007](risks.md#risk-007)) | [MSG-018](../comms/inbox/tracking.md#msg-018-copy) |
+| <a id="task-004"></a>TASK-004 | development | DONE: V0–V4 code + handover package (`cf6ad52`, [HO-002](../handoffs/HO-002_v0_v4_implementation.md)); D5 refusal and requirements pins done, **uncommitted**. Sanity check only (not a TR): V0 2,461,861 params; V1/V1-u 2,607,747 | [MSG-017](../comms/inbox/tracking.md#msg-017), [MSG-021](../comms/inbox/tracking.md#msg-021) |
+| <a id="task-005"></a>TASK-005 | testing | **RUNNING:** L1 + L2 tests and ONNX export checks for V0, V1, V1u, V2, V2u, V2c, V2cu, V4. No results yet | [MSG-020](../comms/inbox/tracking.md#msg-020-copy) |
+| <a id="task-007"></a>TASK-007 | orchestrator | **RUNNING:** RUOD join + extraction into `data/raw/ruod/` (`scripts/download_ruod.py`). Download complete, sizes match, SHA256 recorded | [tech_inventory.md](tech_inventory.md) |
+| <a id="task-008"></a>TASK-008 | development / testing | PENDING (after extraction): `prepare_ruod.py` (dHash split) → `make_sample.py` (≤ 200 train/val images) → L3 smoke (V1 and V3 configs, CPU, 1 epoch) | — |
 
 ## Blocked
-- **L1–L3 tests, ONNX export check, EXP-008 benchmarks, RUOD sample preparation.** BLOCKER: no Python ([RISK-006](risks.md#risk-006)). Who must act: **the user**.
-- **L4 controlled runs, Loop B, final test evaluation:** DEFERRED until the external GPU trainer returns results ([DEC-004](decisions.md#dec-004)).
-- **V2+ code:** only after V1 closes (sequencing in [research_methodology.md §2](../research/research_methodology.md#run-budget)).
+- **`wsl` allow-list in `.claude/settings.json`:** the auto-mode classifier denied the edit (agent editing its own permissions). Who must act: **the user**. wsl commands still run under auto mode meanwhile.
+- **L3 smoke, G1:** waiting on extraction (not a defect).
+- **L4, Loop B, final test evaluation:** DEFERRED to the external GPU trainer ([DEC-004](decisions.md#dec-004)).
 
 ## Awaiting user decision
-0. **Python on this PC** ([RISK-006](risks.md#risk-006)): approve an install (system-level, or extracting `.tools/dl/python.zip`), or provide Python.
-1. **Epochs/batch:** orchestrator defaults are 300 / 32, pending confirmation. A change before training is a new DEC that applies to all versions ([RISK-009](risks.md#risk-009)).
-2. **AGPL-3.0:** the user was informed and work proceeds unless they object. The project licence is not decided ([RISK-008](risks.md#risk-008)). Related: submodule vs vendoring (HO-001 Q4).
-3. **Institutional access** to read the two unresolved novelty leads ([RISK-007](risks.md#risk-007)).
-- Resolved by rule application (no new DEC): V1 direction → option C ([APR-007](approvals.md#apr-007)); REC approval ([APR-008](approvals.md#apr-008)); target freeze ([APR-009](approvals.md#apr-009)); local ONNX/CPU benchmarking ([APR-010](approvals.md#apr-010)); flash-attn disabled in training (part of the [frozen protocol](targets_vs_results.md#frozen-protocol)); RUOD download (in progress under [APR-002](approvals.md#apr-002)).
-- Earlier: validation split and pretrained weights resolved ([DEC-003](decisions.md#dec-003)); 3 seeds resolved ([DEC-004](decisions.md#dec-004)); GPU blocker resolved (DEC-004).
+1. **settings.json `wsl` allow-list** — make or approve the edit yourself.
+2. **albumentations** ([RISK-011](risks.md#risk-011)) — exclude or pin 2.0.4; Research ruling pending; a DEC is needed if it changes the frozen recipe. Must be settled before V0 seed 0.
+3. **Commit** the uncommitted work (D5 refusal, requirements pins, README, env_info, checksums, `tests/`, .gitignore). Nothing committed this session.
+4. **OneDrive** ([RISK-010](risks.md#risk-010)) — optionally exclude `.venv-linux/` and `data/` (~1 GB + ~11 GB) from sync.
+5. Still open from before: epochs/batch 300 / 32 ([RISK-009](risks.md#risk-009)); AGPL objection ([RISK-008](risks.md#risk-008)); institutional access for the unread leads ([RISK-007](risks.md#risk-007)); which instruction governs V2+ code before V1 close ([MSG-017](../comms/inbox/tracking.md#msg-017) §3; configs are GATED meanwhile).
 
 ## Recently completed
-- 2026-12-16 about 21:25: **Stage 1 closed for V0–V4** ([RPT-003](reports/RPT-003.md)). Option C adopted; REC-002…006 accepted; PROJECT_DIRECTION §8/§9/§11 updated ("(DEC-003 rule, option C)"); **TGT-V0…V4 frozen**, SHA256 `d8cdd563a0a5f3a4d841b7550d7120371f43f8981019a8de60215fc87d0f7a59`; EXP-001…008 registered as PLANNED; RISK-007/008/009 opened. Not committed.
-- 2026-12-16 21:16: Development static recon [HO-001](../handoffs/HO-001_reconnaissance.md). Submodule pinned at `7328994` (AGPL-3.0); COCO weights verified by SHA256.
-- 2026-12-16: Research Stage 1 Cycle 2 ([novelty_option_c.md](../research/novelty_option_c.md), [MSG-009](../comms/inbox/tracking.md#msg-009)).
-- 2026-12-16 20:57: [DEC-004](decisions.md#dec-004) logged ([RPT-002](reports/RPT-002.md)).
-- 2026-12-16 20:18: [DEC-003](decisions.md#dec-003) logged ([RPT-001](reports/RPT-001.md)).
+- 2026-12-17: WSL2 Ubuntu 26.04.1 (user); uv 0.13.17, Python 3.11.18, `.venv-linux`, CPU torch 2.2.2 / torchvision 0.17.2; import check passed; `.tools/` deleted on the user's instruction ([RISK-006](risks.md#risk-006) closed).
+- 2026-12-17: RUOD download complete under [APR-002](approvals.md#apr-002); SHA256 in `configs/data/ruod_checksums.json` (no published values to compare).
+- 2026-12-17: Development D5 refusal, `huggingface-hub==0.23.2` / `protobuf==7.37.0` pins, glibc workaround documented ([MSG-021](../comms/inbox/tracking.md#msg-021)). Research rulings D1–D6 ([MSG-018](../comms/inbox/tracking.md#msg-018-copy)).
+- 2026-12-17 06:52: `cf6ad52` Stage 2 code + handover package; 06:39 `f8cc676` Stage 1 close.
 
 ## Integrity flags
 <a id="if-001"></a>
@@ -41,26 +39,25 @@ Scope: RUOD only ([DEC-001](decisions.md#dec-001)). Deliverable: a tested codeba
 - **IF-003 (low): missing copies.** Development's [MSG-006](../comms/inbox/research.md#msg-006) (to research) and [MSG-007](../comms/inbox/testing.md#msg-007) (to testing) were not copied to the tracking inbox (CLAUDE.md §3). Both are summarised in [MSG-008](../comms/inbox/tracking.md#msg-008). Tracking read the originals and logged them (ACT-046). Development has been reminded ([MSG-012](../comms/inbox/development.md#msg-012)).
 <a id="if-004"></a>
 - **IF-004 (note): lane exception.** On the orchestrator's instruction, Tracking edited two files outside `docs/tracking/`. In `PROJECT_DIRECTION.md` §8/§9/§11 it applied the version map; old text is kept struck through, and each edit is marked "(DEC-003 rule, option C)". In `docs/research/performance_targets.md` it changed only the freeze markers; the pre-freeze banner is quoted. Research has been informed ([MSG-013](../comms/inbox/research.md#msg-013)).
-- No metric integrity issue: no AquaVision-X result exists (checked at the freeze, [FRZ-001](targets_vs_results.md#freeze-2026-12-16)).
-- Watch items: (a) no agent may report L1–L3 or ONNX results while [RISK-006](risks.md#risk-006) is open; (b) no document may call option C "novel" or "first" ([RISK-001](risks.md#risk-001)); (c) any edit to `performance_targets.md` target text must match a new DEC (check the SHA256).
+- <a id="if-005"></a>**IF-005 (low): stale board.** Commits `f8cc676`/`cf6ad52` and MSG-017/MSG-018 were not in the activity log until today (now ACT-057…059, retroactive).
+- No AquaVision-X metric exists. The parameter counts above are a Development sanity check, not a TR. No L1–L3 or ONNX result may be reported until Testing files a TR.
+- Watch: `performance_targets.md` SHA256 must still equal FRZ-001 (Research reports no edit; re-check at G-A).
 
 ## Gates
 | Gate | State | Evidence |
 |---|---|---|
-| G0 Recon | PASSED for static checks only; execution checks blocked (no Python) | [HO-001](../handoffs/HO-001_reconnaissance.md), [RISK-006](risks.md#risk-006) |
-| G2.5 Novelty (V1–V2) | PASSED by rule: option C adopted ([APR-007](approvals.md#apr-007)); residual [RISK-007](risks.md#risk-007) | [novelty_option_c.md](../research/novelty_option_c.md#verdict) |
-| **G-TGT V0–V4** | **PASSED 2026-12-16**: frozen before any code or training | [FRZ-001](targets_vs_results.md#freeze-2026-12-16) |
-| G1 Data | NOT STARTED: RUOD download in progress, partial (interrupted, resuming with `curl -C -`); checksums pending | [tech_inventory.md](tech_inventory.md) |
-| G-A (L1–L3 + ONNX), all versions | BLOCKED (no Python; no code yet) | [RISK-006](risks.md#risk-006) |
-| L4 / Loop B (G-B) | DEFERRED per [DEC-004](decisions.md#dec-004) | [loops.md](loops.md#loop-b) |
-| G-Close (test eval once) | DEFERRED: run once per version by the external trainer | [DEC-004](decisions.md#dec-004) |
-| G2–G9 (others) | NOT STARTED | — |
+| G0 Recon | PASSED (static); environment now available for execution checks | [HO-001](../handoffs/HO-001_reconnaissance.md), [tech_inventory.md](tech_inventory.md) |
+| G2.5 Novelty (V1–V2) | PASSED by rule ([APR-007](approvals.md#apr-007)); residual [RISK-007](risks.md#risk-007) | [novelty_option_c.md](../research/novelty_option_c.md#verdict) |
+| G-TGT V0–V4 | PASSED 2026-12-16 | [FRZ-001](targets_vs_results.md#freeze-2026-12-16) |
+| G1 Data | NOT PASSED: download verified; extraction running; validation not run | [tech_inventory.md](tech_inventory.md) |
+| G-A (L1–L3 + ONNX), all versions | IN PROGRESS (L1/L2/ONNX running; L3 pending data) | TR not yet filed |
+| L4 / Loop B / G-Close | DEFERRED ([DEC-004](decisions.md#dec-004)) | [loops.md](loops.md#loop-b) |
 
 ## Next 3 actions
-1. User (via orchestrator): Python ([RISK-006](risks.md#risk-006)); confirm or change epochs/batch ([RISK-009](risks.md#risk-009)); any AGPL objection ([RISK-008](risks.md#risk-008)).
-2. Development: V0 + harness per [REC-002](../research/architecture_research.md#rec-002), then V1/V1-u per [REC-003](../research/architecture_research.md#rec-003); verify the RUOD download when it completes (it was interrupted and is resuming; check sizes and record SHA256, since none are published).
-3. Once Python exists, Testing runs L1–L3, ONNX and EXP-008, and Tracking records Loop A. Then the handover package and the handover report.
+1. Testing finishes L1/L2/ONNX and files a TR; any failure opens Loop A (Tracking records it).
+2. After extraction: prepare_ruod → make_sample → L3 smoke; G1 check.
+3. User: allow-list, albumentations, commit, OneDrive (above).
 
 ## Links
-- Depends on: [decisions.md](decisions.md), [approvals.md](approvals.md), [risks.md](risks.md), [tech_inventory.md](tech_inventory.md), [loops.md](loops.md), [activity_log.md](activity_log.md), [comms_index.md](comms_index.md), [traceability.md](traceability.md), [targets_vs_results.md](targets_vs_results.md), [experiments.md](experiments.md), [RPT-001](reports/RPT-001.md), [RPT-002](reports/RPT-002.md), [RPT-003](reports/RPT-003.md), [PROJECT_DIRECTION.md §8, §14](../../PROJECT_DIRECTION.md)
+- Depends on: [decisions.md](decisions.md), [approvals.md](approvals.md), [risks.md](risks.md), [tech_inventory.md](tech_inventory.md), [loops.md](loops.md), [activity_log.md](activity_log.md), [comms_index.md](comms_index.md), [traceability.md](traceability.md), [targets_vs_results.md](targets_vs_results.md)
 - Used by: orchestrator, all agents, [weekly/](weekly/README.md), [reports/](reports/README.md)

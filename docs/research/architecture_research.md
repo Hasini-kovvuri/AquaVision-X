@@ -1,6 +1,6 @@
 # Architecture Research — Component Specifications (REC-###)
 
-**Last updated:** 2026-12-16 · **Version:** 0.2 (Stage 1, Cycle 2) · **Change summary:** Option C adopted under the [DEC-003](../tracking/decisions.md#dec-003) rule ([novelty_option_c.md](novelty_option_c.md#verdict)). New specs [REC-002](#rec-002) (V0), [REC-003](#rec-003) (V1: degradation estimator + LACFM-DC), [REC-004](#rec-004) (V2: DC-EP edge prior), [REC-005](#rec-005) (V3: category-adaptive box weighting, replication-labelled), [REC-006](#rec-006) (V4: consolidation and ONNX deployment package). [REC-001](#rec-001) is **SUPERSEDED** by REC-003 (text kept below). Every module now satisfies the [DEC-004](../tracking/decisions.md#dec-004) ONNX constraint.
+**Last updated:** 2026-12-17 · **Version:** 0.3 · **Change summary (v0.3):** Research rulings on Development's implementation deviations D1–D6 ([architecture.md §10](../architecture.md), [MSG-016](../comms/inbox/research.md#msg-016)) added as "Implementation deviations" subsections under [REC-003](#rec-003-deviations), [REC-004](#rec-004-deviations) and [REC-005](#rec-005-deviations). REC-005 step 1 is clarified (D4: plain IoU, detached, for the difficulty statistic; the box loss stays CIoU). Handover environment advice is in [§Handover environment review](#handover-env-review). **No TGT text changed; the frozen targets (FRZ-001) are unaffected.** · **Change summary (v0.2, 2026-12-16):** Option C adopted under the [DEC-003](../tracking/decisions.md#dec-003) rule ([novelty_option_c.md](novelty_option_c.md#verdict)). New specs [REC-002](#rec-002) (V0), [REC-003](#rec-003) (V1: degradation estimator + LACFM-DC), [REC-004](#rec-004) (V2: DC-EP edge prior), [REC-005](#rec-005) (V3: category-adaptive box weighting, replication-labelled), [REC-006](#rec-006) (V4: consolidation and ONNX deployment package). [REC-001](#rec-001) is **SUPERSEDED** by REC-003 (text kept below). Every module now satisfies the [DEC-004](../tracking/decisions.md#dec-004) ONNX constraint.
 
 > **Nothing in this file is approved for implementation.** Development may start a version only after the user approves its REC **and** its TGT and Tracking logs the DEC (CLAUDE.md §2, Stage 1 gate). Under [DEC-004](../tracking/decisions.md#dec-004), "implementation" means code plus CPU-only tests plus a handover package. **No training runs on this PC.**
 > All cost figures are **analytical estimates** from **derived** channel counts. All expected benefits are `[HYPOTHESIS]`. Paper numbers are "reported by <paper>".
@@ -168,7 +168,22 @@ Module `LACFM_DC` args: `[c, cond=True, kernels=(3,5,7), m=8, lambda_init=0.0]`.
 **PARTIALLY VERIFIED.** Mechanism lineage verified (LSKNet Eqs. 5–10 from v2 HTML; UADet Eqs. 8–15 and DeCoDet Eqs. 2–5 from full-text HTML; MIP-YOLO11 Eq. 1). Insertion points verified from the yaml. Channels derived. Benefit unverified.
 
 ### Date / version
-2026-12-16, v0.2, DRAFT, not approved.
+2026-12-16, v0.2, DRAFT, not approved. (Accepted for implementation under APR-008; see Tracking.)
+
+<a id="rec-003-deviations"></a>
+### Implementation deviations (Research rulings, 2026-12-17)
+Source: [architecture.md §10](../architecture.md) and [HO-002](../handoffs/HO-002_v0_v4_implementation.md). Basis: a static reading of `models/modules/degradation.py`, `models/registry.py` and upstream `ultralytics/nn/tasks.py` @ `7328994`. **Nothing was executed.** Every ruling below is `[INTERPRETATION]` until Testing's L1–L3 pass.
+
+| # | Ruling | Reason | TGT impact |
+|---|---|---|---|
+| **D1** (luma as Python constants, not a buffer conv) | **ACCEPT** | The maths is identical: Y = 0.299R + 0.587G + 0.114B (`degradation.py` l. 23, 68). It avoids fp16 rounding of a float buffer in Ultralytics' half-precision checkpoints. The exported ops change from Conv to Slice + Mul + Add, which are all on the [allowlist](#onnx-policy) and already listed in this REC's ONNX section. The parameter count is unchanged (0). AC-9 (DE analytics) still applies unchanged. | None |
+| **D2** (DE at YAML index 10, `from: 0`) | **ACCEPT** (no deviation) | This matches the spec ("after the backbone", `from: 0`). | None |
+| **D3** (runtime wrapper around `parse_model`, no upstream patch) | **ACCEPT WITH CONDITION** | The spec allowed "a parser patch or wrapper". The wrapper mutates the layer list in place, but upstream calls `parse_model(deepcopy(self.yaml), …)` (tasks.py l. 323, 456). The stored `model.yaml` therefore keeps `[X, D]`, so a rebuild from a checkpoint's yaml goes through the wrapper again (`[INTERPRETATION]`, static). **Condition:** Testing L2 must also check (i) that after the build, `model.yaml` still holds `from: [X, 10]` for the AVX layers, and (ii) that `m.f == [X, 10]` holds on a model rebuilt the way the resume path rebuilds it (`attempt_load_one_weight` → `get_model(cfg=ckpt yaml)`). A wrapper that silently stops applying would make LACFM_DC read only X and crash, or worse, read the wrong tensor. | None |
+
+**Other points reviewed (not deviations):**
+- RGB input in [0, 1] has been statically confirmed by Development. That meets this REC's "Development must verify" item, pending AC-9.
+- λ falls in optimizer group g[0] (weight decay), the same group as FullPAD's `gate`. That is what this REC required ("treat it exactly like FullPAD's gate"). **ACCEPT.**
+- The DE's Laplacian conv runs in fp16 under AMP, while μ and σ stay fp32 (`degradation.py` l. 74–75). The precision of h is then about 1e-3 relative. That is acceptable for a pooled statistic `[INTERPRETATION]`. Testing should still watch for NaN in the first GPU epochs (HO-002 risk 4). This is a trainer-side check, not a code change.
 
 ---
 
@@ -225,6 +240,14 @@ Edge amplification of seabed texture (coral, sand) → more false positives (wat
 ### Evidence status
 PARTIALLY VERIFIED (operators verified in MIP-YOLO11, SBAM, UADet; benefit unverified). 2026-12-16, v0.2, DRAFT.
 
+<a id="rec-004-deviations"></a>
+### Implementation deviations (Research rulings, 2026-12-17)
+
+| # | Ruling | Reason | TGT impact |
+|---|---|---|---|
+| **D3** (parser wrapper) | **ACCEPT WITH CONDITION**, the same as [REC-003 D3](#rec-003-deviations) | The same wrapper is used. The L2 check must cover layers 37/38 (`from: [28,10]`, `[32,10]`) and Detect re-pointing to `[37, 38, 36]`. | None |
+| **D6** (both V2 bases provided: `aquavision_v2_dcep.yaml` on V1, `aquavision_v2c_v0base_dcep.yaml` on V0 + DE) | **ACCEPT WITH CONDITION** | This spec named both bases. Writing both now does not pre-empt the V1-close DEC. **Conditions:** (i) **only one** base is trained, the one the V1-close DEC selects, and the other set stays GATED. Running both and choosing afterwards would be selection on results. (ii) For the contingency, "base = V0 + DE" in [TGT-V2](performance_targets.md#tgt-v2) is functionally identical to V0. The DE has no parameters and, with no consumer, does not change the Detect output. So the V0 runs (EXP-001) serve as the Part-A base **only if** commit, environment and recipe are unchanged. Otherwise V0 is re-run. (iii) V2c's identity-at-init check (AC-2) is made against V0 with the V0→V2c remap. | None. TGT-V2 already defines both bases; no target text changes. |
+
 ---
 
 <a id="rec-005"></a>
@@ -236,7 +259,7 @@ PARTIALLY VERIFIED (operators verified in MIP-YOLO11, SBAM, UADet; benefit unver
 
 ### Mechanism (our own design; not YOLO-CAB's equation)
 Applies to the repo's existing detection loss. Development statically confirmed it ([MSG-006](../comms/inbox/research.md#msg-006)): `v8DetectionLoss` with BCE classification, **CIoU** box and DFL (reg_max 16), TAL assigner (topk 10, α 0.5, β 6.0), gains box 7.5 / cls 0.5 / dfl 1.5. The `target_scores` weighting inside `BboxLoss` still needs to be read in code before implementation.
-1. For each training batch, for each foreground anchor i with assigned class c_i and IoU_i (prediction vs target, already computed by the loss): ū_c = mean IoU_i over i with c_i = c (only classes present in the batch).
+1. For each training batch, for each foreground anchor i with assigned class c_i and IoU_i (prediction vs target, already computed by the loss) **[clarified 2026-12-17, [D4 ruling](#rec-005-deviations): IoU_i is the *plain* IoU ∈ [0, 1] of the detached decoded prediction vs its assigned target box. The loss computes CIoU, which is not in [0, 1], so the original wording was inaccurate. The box loss itself stays CIoU]**: ū_c = mean IoU_i over i with c_i = c (only classes present in the batch).
 2. EMA (training-state buffer, saved in the checkpoint): m_c ← γ·m_c + (1 − γ)·ū_c, with **γ = 0.99** and m_c initialised from the first observation. γ is **our choice**; YOLO-CAB's γ is not reported.
 3. Difficulty d_c = 1 − m_c. Weight **w_c = clip(d_c / mean_{c'} d_{c'}, 1 − β, 1 + β)**, with **β = 0.5**. The mean is over classes with an EMA value.
 4. The per-anchor box and DFL weights become `target_scores.sum(-1)[fg] × w_{c_i}`. The **classification loss is unchanged** (one variable at a time).
@@ -254,6 +277,19 @@ L-1: with β = 0, the loss equals the baseline loss on the same batch (≤ 1e-7 
 
 ### Risks
 Up-weighting low-IoU classes may raise mAP50 but lower mAP50:95, as reported for MCAWIoU. EMA noise with rare classes. Interaction with the TAL assigner (weights are applied after assignment). Evidence status: PARTIALLY VERIFIED (concept verified in YOLO-CAB; repo loss unverified). 2026-12-16, v0.2, DRAFT.
+
+<a id="rec-005-deviations"></a>
+### Implementation deviations (Research rulings, 2026-12-17)
+Basis: a static reading of `training/losses.py` and `training/trainer.py`. Not executed.
+
+| # | Ruling | Reason | TGT impact |
+|---|---|---|---|
+| **D4** (difficulty statistic uses the **plain IoU** of the detached decoded box vs its target; the box loss stays CIoU) | **ACCEPT. This is now the binding reading of step 1.** | (1) **Spec intent.** d_c = 1 − m_c is defined as a difficulty in [0, 1]. CIoU = IoU − ρ²/c² − αv lies in (−1, 1], which would give d_c ∈ [0, 2). It would also mix centre-distance and aspect-ratio penalties into "difficulty", so classes with elongated boxes (for example, fish or holothurian) could look hard for reasons unrelated to overlap `[INTERPRETATION]`. (2) **Metric alignment.** AP@0.50:0.95, the TGT-V3 primary metric, thresholds plain IoU. A difficulty measured in plain IoU therefore tracks the evaluated quantity `[INTERPRETATION]`. (3) **Variable isolation.** The CIoU loss term, the classification loss and the β = 0 identity (L-1) are untouched, so CABW still changes **only** the per-anchor box/DFL weight. (4) The plain IoU is computed under `no_grad` on a detached prediction (`losses.py` l. 128–130), so it adds no gradient path. Its compute cost is negligible against the TGT-V3 wall-time limit (+5%) `[INTERPRETATION]`. **Known trade-off:** early non-overlapping predictions all give IoU = 0 (d = 1), whereas CIoU would still rank them by distance. The 3-epoch warm-up (w ≡ 1) covers this phase. **Additional tests (Testing):** a unit test that the captured plain IoU and d_c lie in [0, 1] on a synthetic batch with some non-overlapping predictions, and a check that `loss_iou` still equals the stock CIoU term when w ≡ 1 (covered by L-1). | **None.** TGT-V3 is defined only on val metrics of β = 0.5 vs β = 0, cost and wall-time. The IoU variant inside the difficulty statistic does not enter any target. No user DEC is required. Tracking records this as a spec clarification under APR-008, and the user may override it. If CIoU were preferred, it would be a one-line change, but Research does not recommend it. |
+| **D5** (CABW EMA saved in the side-car `weights/cabw_state.pt`) | **ACCEPT WITH CONDITION** | Ultralytics checkpoints store the EMA model and not the training criterion. A side-car written in the same `save_model` call as `last.pt` (`trainer.py` l. 105–109) meets the spec's purpose (resume continuity). The validation loss uses the EMA model's own lazily created stock criterion (`trainer.py` docstring l. 9–10; `ModelEMA` deep-copies the model before CABW is attached in `_setup_train`), so **validation data does not update the CABW EMA** (`[INTERPRETATION]`, static; Testing should confirm with a counter or by checking that the EMA is unchanged across a val pass). **Condition:** on `--resume` with β > 0 and a **missing** side-car, the code currently logs a warning and restarts the EMA (`trainer.py` l. 98–99). After warm-up, that applies weights from a fresh, noisy EMA mid-run. It must instead **refuse to resume**, or require an explicit flag that writes the event to `avx_manifest.json` as a protocol deviation. The results template already lists `cabw_state.pt` and `cabw_log.csv` (`handover/results_template/README.md` l. 18). | None |
+
+**Development choices reviewed:**
+- **CABW attached only when β > 0** (β = 0 runs use the stock `v8DetectionLoss`): **ACCEPT.** This makes the TGT-V3 β = 0 arm literally the base version's loss, so the "reuse the base runs" clause of TGT-V3 is honest. L-1 must still compare `CABWDetectionLoss(beta=0)` with the stock loss, because L-1 validates the class itself.
+- **Near-duplicate split** (`scripts/prepare_ruod.py`: 9×8 dHash, Hamming ≤ 5/64, group-level assignment): **ACCEPT WITH CONDITION.** The threshold is a conventional, conservative choice for near-identical frames `[INTERPRETATION]`. dHash on the full image will **miss** crops, shifts and strong re-encodings of the same scene, so it is a lower bound on leakage control. **Conditions:** (i) the script reports the number of duplicate groups, the largest group size, and the achieved val fraction (it must stay 15% ± 0.5% of train images). (ii) The resulting `configs/splits/ruod_{train,val}.txt` are committed **before** any V0 training and never recomputed (any recompute needs a user DEC). (iii) This limitation is stated in the paper's methodology. The threshold does not touch any TGT.
 
 ---
 
@@ -279,6 +315,35 @@ Up-weighting low-IoU classes may raise mAP50 but lower mAP50:95, as reported for
 - **Allowlist (expected sufficient):** Conv, BatchNormalization, Relu, Sigmoid, Mul, Add, Sub, Div, Abs, Sqrt, Pow, AveragePool, MaxPool, GlobalAveragePool, ReduceMean, ReduceMax, Softmax, Concat, Split, Slice, Gather, Reshape, Transpose, Resize (nearest), MatMul, Constant, Shape, Unsqueeze, Squeeze, Cast, Expand, Where, Equal, ConstantOfShape, Range, Clip, plus anything the **unmodified V0 graph** already uses (recorded at V0-AC4).
 - **Forbidden:** DFT, STFT, DeformConv (and torchvision deform_conv2d), GridSample, any custom or non-default domain op, flash-attn kernels.
 - Any op that is not in the allowlist and not in V0's graph needs a Research review before it is accepted.
+
+---
+
+<a id="handover-env-review"></a>
+## Handover environment review (README_TRAINING.md estimates, requirements.txt pins), 2026-12-17
+
+Advice to Development only. Research edits no code or handover file. **Nothing here changes a TGT or the [frozen protocol](../tracking/targets_vs_results.md#frozen-protocol)**: the protocol fixes the data, recipe, seeds, checkpoint and attention path, and does not fix a torch version.
+
+### Plausibility of the README ESTIMATEs (`[INTERPRETATION]`, no measurement exists)
+- **Train size.** 85% of the RUOD train set is about 8,330 images. This is consistent with RUOD's 14,000 images minus 4,200 test images (DEC-003 split; the test count is still "to be confirmed").
+- **Throughput 150–300 img/s, so 3–6 GPU-h per V0 run.** This is **optimistic**. The 150–300 img/s band is typical of the lighter YOLOv8n/11n-class models. YOLOv13n adds HyperACE and A2C2f area attention, which run on the manual (non-flash) softmax path here. Ultralytics training is also often **dataloader-bound** (mosaic on CPU), so CPU core count matters as much as the GPU. Research suggests the README widen the band to **about 80–300 img/s → about 3–9 GPU-h per run**. On that basis the 24–27-run plan is **about 75–250 GPU-h**. The README should keep its request to report the real time of the first V0 run, ideally after about 5 epochs, so Tracking can re-plan early. No source reports YOLOv13n training throughput without flash-attn. `[UNVERIFIED]`
+- **VRAM ≥ 12 GB (16 GB recommended) for batch 32 @ 640 with AMP.** This is plausible and conservative. A rough derivation: the area-attention score tensors at P4 (40×40 split into 4 areas of 400 tokens) are about 400² per head per area. That is tens of MB per head at batch 32 in fp16, which is small next to activation memory. The ≥ 12 GB guidance is therefore unlikely to be under-stated. The OOM rule ("reduce batch for **all** runs and record it") matches the protocol. Keep it.
+- **Validation about 10 s/epoch** (about 1,470 images): plausible, except in early epochs, where NMS is slow while there are many low-confidence boxes. This is a minor point.
+
+### requirements.txt pins
+- The pins (torch 2.2.2/cu121, numpy 1.26.4, onnx 1.14.0, onnxruntime 1.15.1, onnxslim 0.1.31) follow upstream's tested set. That is the correct default for reproducing YOLOv13 at `7328994`. Python 3.11 is a sound target. The "Python 3.15.3" seen in Git Bash on this PC is **not** a valid target for any profile below.
+- **torch ≥ 2.6 `weights_only` default.** If the torch version is raised, the default `torch.load(weights_only=True)` could break checkpoint loading. Statically, the fork patches `torch.load` globally to `weights_only=False` when `ultralytics.utils` is imported (`ultralytics/utils/__init__.py` l. 1325–1327; `utils/patches.py` l. 83–84). `import models` imports it first. `[INTERPRETATION]`; Testing must confirm this under the newer profile.
+
+### Modern GPUs (RTX 50xx / Blackwell): recommendation
+- Fact base: PyTorch added Blackwell (sm_120) support in **2.7.0** with prebuilt **CUDA 12.8** wheels (pytorch.org 2.7 release post; PyTorch forum staff answer). Binaries built with CUDA ≤ 12.6, including torch 2.2.2/cu121, cannot run on sm_120. Evidence: **PARTIALLY VERIFIED** (the release post was seen through search results; the official install matrix was not opened). The trainer must confirm the exact command on pytorch.org.
+- **Recommendation (for Development's README/requirements, REC-style, `[INTERPRETATION]`):**
+  1. Document **two install profiles**, chosen **once, before the first V0 run**, and used for **every** run of **every** version and seed:
+     - **Profile A (default):** torch 2.2.2 + torchvision 0.17.2, cu121, for Ampere/Ada/Hopper (e.g. RTX 30xx/40xx, A100, H100).
+     - **Profile B (Blackwell only):** torch 2.7.x + matching torchvision (0.22.x), cu128 index, NVIDIA driver new enough for CUDA 12.8. Keep every other pin unchanged (numpy 1.26.4, onnx, onnxruntime, onnxslim) unless pip reports a conflict. Any forced change is recorded.
+  2. **No mixing.** Compared runs (V0 vs V1 vs V1-u, β = 0 vs β = 0.5, and so on) must share one profile. If the hardware or profile changes mid-project, every base version used in a comparison (V0 at least) is **re-run** in the new profile before any Δ is computed. Profile changes alter cuDNN/cuBLAS kernels, AMP behaviour and `deterministic` coverage, so seed-level results are not comparable across profiles.
+  3. `train.py`'s manifest should record the profile letter, `torch.__version__`, `torch.version.cuda`, cuDNN version, GPU name and compute capability, and driver version. Ideally `train.py` warns or refuses when a run's profile differs from the one recorded for V0 (Development's choice of mechanism).
+  4. **Before the first Profile B training run**, the trainer re-runs the L1–L3 smoke on that machine with Profile B: identity at init (AC-2), remap (AC-3), a CABW unit test (L-1), and a short 1-epoch smoke. Testing's CPU results under Profile A do not prove Profile B correct.
+  5. **ONNX export and CPU benchmarking stay in one fixed local environment** (the project's CPU profile), whatever GPU profile the trainer used. The V0 op-baseline report and every later version's export must come from the same torch/onnx versions, so that the allowlist diff and the TGT-V4 ONNX-size and latency ratios compare like with like.
+  6. Profile choice is an **environment record** (Tracking environment log), **not a DEC and not a target change**. It becomes a DEC only if the profile has to change after V0 has been trained, because V0 must then be re-run.
 
 ---
 
@@ -336,4 +401,5 @@ Up-weighting low-IoU classes may raise mAP50 but lower mAP50:95, as reported for
 ## Links
 - **Depends on:** [novelty_option_c.md](novelty_option_c.md), [architecture_comparison.md](architecture_comparison.md), [literature_review.md](literature_review.md), [PROJECT_DIRECTION §5, §8, §9](../../PROJECT_DIRECTION.md), [DEC-003](../tracking/decisions.md#dec-003), [DEC-004](../tracking/decisions.md#dec-004), [RISK-001](../tracking/risks.md#risk-001), [RISK-004](../tracking/risks.md#risk-004)
 - **Also depends on:** Development [MSG-006](../comms/inbox/research.md#msg-006) (static G0 answers and parser constraints), [architecture.md](../architecture.md), [HO-001](../handoffs/HO-001_reconnaissance.md)
+- **v0.3 deviation rulings depend on:** [MSG-016](../comms/inbox/research.md#msg-016), [architecture.md §10](../architecture.md), [HO-002](../handoffs/HO-002_v0_v4_implementation.md), `training/losses.py`, `training/trainer.py`, `models/registry.py`, `models/modules/degradation.py`, [README_TRAINING.md](../../README_TRAINING.md), [requirements.txt](../../requirements.txt); rulings sent to Development in [MSG-018](../comms/inbox/development.md#msg-018)
 - **Used by:** [research_questions.md](research_questions.md) (H-002 to H-007), [performance_targets.md](performance_targets.md) (TGT-V0 to TGT-V4), [research_methodology.md](research_methodology.md) (EXP-001 to EXP-008), Development ([MSG-010](../comms/inbox/development.md#msg-010)), Testing ([MSG-011](../comms/inbox/testing.md#msg-011)), Tracking ([MSG-009](../comms/inbox/tracking.md#msg-009), [traceability.md](../tracking/traceability.md))

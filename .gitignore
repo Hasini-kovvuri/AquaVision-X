@@ -17,6 +17,7 @@ sources/papers/*.pdf
 __pycache__/
 *.pyc
 .venv/
+.venv-linux/
 venv/
 .ipynb_checkpoints/
 

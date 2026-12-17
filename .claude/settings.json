@@ -1,6 +1,11 @@
 {
   "permissions": {
     "allow": [
+      "Bash(wsl)",
+      "Bash(wsl *)",
+      "PowerShell(wsl)",
+      "PowerShell(wsl *)",
+
       "Edit(/**)",
 
       "Bash(git *)",
