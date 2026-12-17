@@ -9,8 +9,10 @@ in-memory test changes only (no repo file is edited):
   * SMOKE_SETTINGS["epochs"] = 2 (recorded by train.py as a smoke deviation in avx_manifest.json);
   * the run name gets the suffix ``_resume`` (run dir runs/smoke/<name>_resume_s0), so the regular L3
     run directory is never touched;
-and an ``on_model_save`` callback raises KeyboardInterrupt after epoch 1's last.pt is saved (the same
-state as a SIGINT between epochs). Phase B is the unmodified CLI:
+and an ``on_train_epoch_start`` callback raises KeyboardInterrupt when epoch index 1 starts, i.e. after
+every epoch-1 callback (last.pt saved, per-epoch logs written) and before any epoch-2 step: the state of a
+SIGINT early in epoch 2. (Interrupting in ``on_model_save`` would be too early: upstream runs
+``on_fit_epoch_end``, where the AVX logs are written, after it.) Phase B is the unmodified CLI:
     training/train.py --config <cfg> --seed 0 --smoke --device cpu --resume <run>/weights/last.pt
 Results -> runs/tests/l3/resume_smoke.json (+ resume_phase_a.log, resume_phase_b.log). Exit 0 = all checks pass.
 Smoke metrics are not results.
@@ -48,10 +50,10 @@ def phase_a(config: str) -> int:
     T.load_run_config = lrc
 
     def stop(trainer):
-        if int(trainer.epoch) == 0:
-            raise KeyboardInterrupt("L3 resume smoke: simulated interruption after the epoch-1 save")
+        if int(trainer.epoch) == 1:
+            raise KeyboardInterrupt("L3 resume smoke: simulated interruption at the start of epoch 2")
 
-    base.default_callbacks["on_model_save"].append(stop)
+    base.default_callbacks["on_train_epoch_start"].append(stop)
     try:
         T.main(["--config", config, "--seed", "0", "--smoke", "--device", "cpu"])
     except KeyboardInterrupt as e:
@@ -88,6 +90,13 @@ def rows(p: Path) -> int:
         return -1
     with open(p, newline="", encoding="utf-8") as f:
         return max(0, sum(1 for _ in csv.reader(f)) - 1)
+
+
+def epoch_col(p: Path) -> list[int] | None:
+    if not p.exists():
+        return None
+    with open(p, newline="", encoding="utf-8") as f:
+        return [int(r["epoch"]) for r in csv.DictReader(f)]
 
 
 def sha(p: Path) -> str | None:
@@ -133,6 +142,8 @@ def main() -> int:
     res["phase_a_cabw_state_sha256"] = sha(cabw_side)
     chk["A_cabw_state_written"] = cabw_side.exists()
     chk["A_no_post_eval"] = not (run_dir / "avx_val_last.json").exists()
+    res["phase_a_log_epochs"] = {f: epoch_col(run_dir / f) for f in ("avx_lambda_log.csv", "cabw_log.csv")}
+    chk["A_logs_one_row_epoch_0"] = all(v == [0] for v in res["phase_a_log_epochs"].values())
 
     rc_b = run([py, "training/train.py", "--config", a.config, "--seed", "0", "--smoke", "--device", "cpu",
                 "--resume", str(last)], OUT / "resume_phase_b.log")
@@ -142,8 +153,11 @@ def main() -> int:
     chk["B_resumed_from_epoch_2_of_2"] = "from epoch 2 to 2 total epochs" in log_b
     chk["B_cabw_state_restored"] = "AVX: CABW state restored" in log_b
     chk["B_results_rows_2"] = rows(run_dir / "results.csv") == 2
-    chk["B_cabw_log_rows_2"] = rows(run_dir / "cabw_log.csv") == 2
-    chk["B_lambda_log_rows_2"] = rows(run_dir / "avx_lambda_log.csv") == 2
+    res["phase_b_log_epochs"] = {f: epoch_col(run_dir / f) for f in ("avx_lambda_log.csv", "cabw_log.csv")}
+    # resume continuity: both epochs present (phase A's row kept, phase B appended)
+    chk["B_logs_cover_epochs_0_1"] = all(v is not None and set(v) == {0, 1} for v in res["phase_b_log_epochs"].values())
+    # spec: exactly one row per epoch
+    chk["B_logs_exactly_one_row_per_epoch"] = all(v == [0, 1] for v in res["phase_b_log_epochs"].values())
     chk["B_manifest_resume_written"] = (run_dir / "avx_manifest_resume.json").exists()
     if (run_dir / "avx_manifest_resume.json").exists():
         m = json.loads((run_dir / "avx_manifest_resume.json").read_text())
