@@ -182,16 +182,18 @@ Details: [docs/architecture.md](docs/architecture.md) (Development's notes), [RE
 
 ### Environment
 - **All Python runs inside WSL2 (Ubuntu 26.04), not on Windows.** The project environment is the git-ignored Linux venv `.venv-linux` in the repo root (uv, Python 3.11.18, torch 2.2.2+cpu, from `requirements.txt`; rebuilt 2026-12-17 after the repo moved out of OneDrive, see `docs/tracking/tech_inventory.md`). There is no Windows Python environment for the project.
-- Run pattern: `wsl --cd /mnt/c/Projects/Aquvision-X -- env GLIBC_TUNABLES=glibc.rtld.execstack=2 .venv-linux/bin/python <args>`. The `GLIBC_TUNABLES` setting is required for `onnxruntime==1.15.1` on glibc ≥ 2.41.
+- **Run pattern: `scripts/wsl.sh` is the ONLY supported way for agents to run commands in WSL** (FIX-006, BUG-006). From Git Bash, in any directory: `bash scripts/wsl.sh python <args>` (`python` maps to `.venv-linux/bin/python`); any other command runs as given, e.g. `bash scripts/wsl.sh git status`. It runs `wsl.exe --cd <repo> --exec env GLIBC_TUNABLES=glibc.rtld.execstack=2 <cmd> <args>`: there is no intermediate shell, so arguments arrive unchanged, and the wrapper's exit status is the Linux command's exit status. Read it with `$?` in Git Bash after the wrapper returns. Put multi-step work in a script file and run `bash scripts/wsl.sh bash <script>`. The `GLIBC_TUNABLES` setting is required for `onnxruntime==1.15.1` on glibc ≥ 2.41. There is no PowerShell variant: Windows PowerShell 5.1 does not pass embedded quotes to native programs faithfully, so use Git Bash.
+- **Never** read `$?`, `${PIPESTATUS[...]}` or `$VAR` inside a `wsl -- bash -c '...'` string, and never use `wsl -- <cmd>` for commands with quoted arguments. wsl.exe re-parses the joined string in another Linux shell, which expands variables too early and strips quotes and backslashes (BUG-006: it printed `CHECK_RC=0` when the real exit was 1).
 - Install order is torch first (CPU or CUDA index), then `pip install -r requirements.txt`, which installs `third_party/yolov13` (a git submodule pinned at `7328994`) in editable mode. Never install `flash-attn`, the PyPI `ultralytics` package, `albumentations` (if it is importable it silently changes the augmentation recipe) or `third_party/yolov13/requirements.txt`.
 - Always run from the repo root: checkpoints pickle `models.modules.*`, and a missing `models` package makes Ultralytics report a misleading "YOLOv5 model" error.
 
 ### Tests (pytest, CPU, synthetic data only)
 ```bash
-python -m pytest tests/ -p no:cacheprovider -rA          # full L1+L2 suite
-python -m pytest tests/ -m l1                            # L1 unit;  -m l2 = graph tests; marker "slow" also exists
-python -m pytest tests/test_lacfm.py::<test_name>        # a single test
+bash scripts/wsl.sh python -m pytest tests/ -p no:cacheprovider -rA     # full L1+L2 suite
+bash scripts/wsl.sh python -m pytest tests/ -m l1                       # L1 unit;  -m l2 = graph tests; marker "slow" also exists
+bash scripts/wsl.sh python -m pytest tests/test_lacfm.py::<test_name>   # a single test
 ```
+(Inside WSL, or on Linux/Kaggle, drop the `bash scripts/wsl.sh` prefix and use the venv's `python`.)
 `tests/conftest.py` imports `models` before any model is built and provides `build_model("V1")`, `model_factory` (a session-cached deepcopy) and `synthetic_batch()`. Tests must never read RUOD's test split.
 
 ### Main entry points
