@@ -1,0 +1,116 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "aquavision-x/kaggle_run_manifest.schema.json",
+  "title": "AquaVision-X Kaggle run manifest (avx_kaggle/kaggle_run_manifest.json)",
+  "description": "Written by handover/kaggle/avx_train.ipynb at the end of every session, cumulative over sessions (sessions_history). It complements training/train.py's avx_manifest.json, which it does not replace. Values the notebook could not determine are null, never 0.",
+  "type": "object",
+  "required": ["schema", "platform", "run_name", "config", "version", "experiment", "seed", "status", "epochs_target",
+               "epochs_completed", "session", "sessions_history", "sessions_total", "resumes", "train_wall_hours_total",
+               "kaggle_accounts", "gpu_types", "machine", "repo", "env_check", "data", "remap", "test_eval", "deviations"],
+  "properties": {
+    "schema": {"const": "aquavision-x/kaggle_run_manifest v1"},
+    "platform": {"const": "kaggle"},
+    "run_name": {"type": "string", "examples": ["v0_baseline_s0"]},
+    "config": {"type": "string", "pattern": "^configs/train/[a-z0-9_]+\\.yaml$"},
+    "config_name": {"type": "string"},
+    "version": {"type": "string", "examples": ["V0", "V1", "V1-u"]},
+    "experiment": {"type": "string", "pattern": "^EXP-[0-9]{3}$"},
+    "seed": {"type": "integer", "enum": [0, 1, 2]},
+    "cabw_beta": {"type": "number"},
+    "status": {"type": "string", "enum": ["complete", "incomplete_resume_needed", "failed"],
+               "description": "complete = all epochs done and avx_val_last.json written; incomplete_resume_needed = stopped by the session time budget with last.pt saved; failed = anything else (see the session's train.log)"},
+    "epochs_target": {"type": ["integer", "null"], "description": "epochs in the run's args.yaml"},
+    "epochs_completed": {"type": "integer", "description": "data rows in results.csv"},
+    "session": {"$ref": "#/$defs/session"},
+    "sessions_history": {"type": "array", "items": {"$ref": "#/$defs/session"}, "minItems": 1},
+    "sessions_total": {"type": "integer", "minimum": 1},
+    "resumes": {"type": "integer", "minimum": 0, "description": "sessions_total - 1"},
+    "train_wall_hours_total": {"type": "number", "description": "sum of train_wall_hours over all sessions (training process only; setup excluded)"},
+    "kaggle_accounts": {"type": "array", "items": {"type": "string"}},
+    "gpu_types": {"type": "array", "items": {"type": "string"}, "description": "must hold exactly one GPU type for a valid run"},
+    "machine": {
+      "type": "object",
+      "properties": {
+        "gpus_visible": {"type": "array", "description": "nvidia-smi rows (index, name, memory_total, driver) before CUDA_VISIBLE_DEVICES=0"},
+        "gpu_used": {"type": "string"},
+        "cuda_visible_devices": {"const": "0"},
+        "cpu_count": {"type": ["integer", "null"]},
+        "ram_gb": {"type": ["number", "null"]},
+        "free_gb_work_root": {"type": "number"},
+        "free_gb_out_root": {"type": "number"},
+        "kaggle_kernel_run_type": {"type": ["string", "null"]}
+      }
+    },
+    "repo": {
+      "type": "object",
+      "required": ["url", "commit", "submodule_yolov13_commit"],
+      "properties": {
+        "url": {"type": "string"},
+        "commit": {"type": "string", "pattern": "^[0-9a-f]{40}$"},
+        "submodule_yolov13_commit": {"type": "string", "pattern": "^[0-9a-f]{40}$"},
+        "clean": {"type": "boolean"}
+      }
+    },
+    "env_check": {"type": "object", "description": "torch, cuda, cudnn, gpu, capability, ultralytics path, use_flash_attn (must be false)"},
+    "flash_attn_disabled": {"type": ["boolean", "string", "null"], "description": "copied from avx_manifest.json env.flash_attn_disabled; must be true"},
+    "data": {
+      "type": "object",
+      "required": ["source", "split_check", "split_verified", "exif_corrected_count"],
+      "properties": {
+        "source": {"enum": ["kaggle_dataset", "github_release"]},
+        "dataset": {"type": ["string", "null"], "description": "owner/slug of the private RUOD dataset"},
+        "layout": {"enum": ["extracted folder", "tar parts", "zip", "github release parts"]},
+        "annotation_sha256": {"type": "object", "description": "must equal configs/splits/split_manifest.json source_json_sha256"},
+        "split_check": {"type": "object", "description": "per split: images, label_files, split_file_sha256; plus split_manifest_sha256"},
+        "split_verified": {"const": true},
+        "exif_corrected_count": {"type": "integer", "minimum": 0, "description": "len(prepare_manifest.json exif_orientation.corrected) (DEC-006)"},
+        "exif_corrected_files": {"type": "array", "items": {"type": ["string", "null"]}},
+        "prepare_manifest": {"type": "string"}
+      }
+    },
+    "remap": {
+      "type": "object",
+      "description": "from the run's avx_remap_report.json (DEC-005). Expected for COCO -> nc 10: source 898, loaded 847, skipped 51 (Testing TR-002). Values are copied, not assumed.",
+      "properties": {
+        "source_tensors": {"type": ["integer", "null"]},
+        "loaded_tensors": {"type": ["integer", "null"]},
+        "skipped_tensors": {"type": ["integer", "null"]},
+        "source_nc": {"type": ["integer", "null"]},
+        "target_nc": {"type": ["integer", "null"]}
+      }
+    },
+    "test_eval": {
+      "type": "object",
+      "properties": {
+        "requested": {"type": "boolean"},
+        "version": {"type": ["string", "null"]},
+        "ran": {"type": "boolean"},
+        "exit_code": {"type": ["integer", "null"]}
+      }
+    },
+    "deviations": {"type": "array", "items": {"type": "string"}}
+  },
+  "$defs": {
+    "session": {
+      "type": "object",
+      "required": ["index", "started_utc", "ended_utc", "session_wall_hours", "train_wall_hours", "train_exit_code", "timed_out", "gpu"],
+      "properties": {
+        "index": {"type": "integer", "minimum": 1},
+        "kaggle_account": {"type": ["string", "null"]},
+        "kernel": {"type": ["string", "null"], "description": "owner/slug of the notebook that ran this session"},
+        "resumed_from_kernel": {"type": ["string", "null"]},
+        "resumed_from_epoch_index": {"type": ["integer", "null"], "description": "'epoch' stored in the restored last.pt (0-based)"},
+        "started_utc": {"type": "string"},
+        "ended_utc": {"type": "string"},
+        "session_wall_hours": {"type": "number"},
+        "train_wall_hours": {"type": "number"},
+        "train_budget_hours": {"type": "number"},
+        "train_exit_code": {"type": ["integer", "null"], "description": "124/137 = stopped by the time budget"},
+        "timed_out": {"type": "boolean"},
+        "train_skipped": {"type": "boolean"},
+        "epochs_completed_at_end": {"type": "integer"},
+        "gpu": {"type": "string"}
+      }
+    }
+  }
+}

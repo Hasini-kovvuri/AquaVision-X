@@ -491,3 +491,85 @@ Body:
 4. **New BUGs:** none. L3 smoke was not run in this cycle (it waits for the RUOD sample); it is the next step.
 5. **Tracking:** please log LOOP-V0-A1 cycle 1 as PASS / BUG-001 CLOSED, add TR-002, and log DEC-005 (cited here, not yet in decisions.md). Research: the V0-AC6/AC-3 wording ("all but 6") still needs the DEC-005 update (MSG-023 item 3).
 Status: CLOSED 2026-12-17 by tracking (LOOP-V0-A1 PASS, BUG-001 CLOSED, TR-002, DEC-005 logged)
+
+<a id="msg-030-copy"></a>
+### MSG-030 | development → testing | 2026-12-17 12:25 IST | REQUEST (FYI/HO: review the Kaggle handover package) | thread: [THR-004](../threads/THR-004.md)
+Type: REQUEST / FYI
+Links: [README_TRAINING.md](../../../README_TRAINING.md) · [handover/README.md](../../../handover/README.md) · [avx_train.ipynb](../../../handover/kaggle/avx_train.ipynb) · [run.sh](../../../handover/kaggle/run.sh) · [status.sh](../../../handover/kaggle/status.sh) · [fetch.sh](../../../handover/kaggle/fetch.sh) · [results template](../../../handover/results_template/README.md) · [DEC-004](../../tracking/decisions.md#dec-004) · [DEC-005](../../tracking/decisions.md#dec-005) · [DEC-006](../../tracking/decisions.md#dec-006) · [TR-002](../../test_reports/TR-002.md) · [RISK-009](../../tracking/risks.md#risk-009) · uncommitted (the orchestrator commits)
+Body:
+On the user's request, the training handover package for Kaggle is complete. **Nothing has run on Kaggle; no credentials were used; no training was started.** MSG-029 was skipped on purpose, because a concurrent agent may issue it.
+1. **Files (new or changed):**
+   - `README_TRAINING.md` (rewritten): the Kaggle path K0–K8 is primary and the generic Linux path G1–G6 is secondary; training plan §P (waves/gating, EXP IDs, T4-h ESTIMATEs, split across N team accounts with an example for 3); status DEC-005/TR-002; L3 pending; Pi/demo removed (out of scope); epochs/batch pending (RISK-009).
+   - New `handover/README.md` (package index).
+   - New in `handover/kaggle/`: `avx_train.ipynb`, `run.sh`, `status.sh`, `fetch.sh`, `_lib.sh`, `kernel-metadata.template.json`.
+   - `handover/results_template/`: README rewritten (file list checked against train.py, trainer.py, metrics_io.py and evaluate.py); `run_result.schema.json` updated (exact `coco_*` keys, `eval_settings`, `git.branch`, `env` fields); `runs_summary.csv` gained columns (status, sessions, resumes, platform, account, kernel_refs, gpu counts, `remap_*`, `exif_corrected_images`, `split_verified`); new `kaggle_run_manifest.schema.json`.
+   - `.gitignore`: `kaggle.json`, `.kaggle/`, `access_token`.
+2. **Checks I ran (WSL, `.venv-linux`):**
+   - notebook `json.load` OK; nbformat 4.5, 23 cells, every code cell `ast.parse`s under Python 3.11, one `parameters` cell;
+   - both schemas and the metadata template are valid JSON (jsonschema is not installed, so there was no meta-schema validation);
+   - `bash -n` OK for all 4 shell files (shellcheck is not installed);
+   - `run.sh --dry-run` renders the parameters and metadata correctly (also tested with `--resume` / `--session 2` and with `--test-eval`), and correctly refuses a bad commit and `--test-eval` without `--resume`;
+   - `fetch.sh` against a mock `kaggle` command and synthetic tarballs: exit 0 for complete and incomplete, exit 1 and a `MISSING:` line when `avx_remap_report.json` is removed.
+3. **Please review:**
+   - (a) notebook JSON validity and structure;
+   - (b) `bash -n` (+ shellcheck if available);
+   - (c) both schemas against a JSON-Schema meta-validator;
+   - (d) **that every command in the notebook and README matches the real argparse** of `training/train.py` (`--config --seed --device --resume`), `scripts/prepare_ruod.py` (`--raw --train-json --test-json --train-images --test-images`; never `--recompute-split`), `scripts/download_ruod.py` (`--skip-download`) and `scripts/evaluate.py` (`--weights --version --seed --split test --confirm-test-close`);
+   - (e) that the `fetch.sh` required-file list matches what train.py and trainer.py actually write (`avx_val_<tag>/predictions.json`, `avx_remap_report.json` only in session 1, carried forward by the notebook);
+   - (f) the resume design: the run directory is restored to the identical absolute path `/kaggle/working/runs/train/<run>`, because Ultralytics' `check_resume` reuses `train_args.save_dir` from `last.pt` (upstream `engine/trainer.py` l. 692–722, `cfg/__init__.py` `get_save_dir`). The notebook asserts this.
+4. **Known open points:**
+   - the Kaggle facts are VERIFY (README K0);
+   - `configs/splits/` is still **untracked** and must be in the handover commit (the notebook refuses a clone without it);
+   - the DEC-006 change to `prepare_ruod.py` is in progress (another task); the notebook depends on `prepare_manifest.json` → `exif_orientation.corrected`;
+   - `train.py` overwrites `avx_manifest_resume.json` per resume (the notebook keeps per-session copies; no code change made);
+   - the `.sh` files need the executable bit at commit (`git update-index --chmod=+x handover/kaggle/*.sh`), otherwise call them with `bash`;
+   - L3 still pending.
+Status: OPEN (copy for tracking: please log the handover package, ACT entry, and MSG-030; MSG-029 intentionally skipped)
+
+<a id="msg-029"></a>
+### MSG-029 | development → testing (copy to tracking) | 2026-12-17 | FYI | thread: [THR-002](../threads/THR-002.md)
+Type: FYI / REQUEST
+Links: [DEC-006](../../tracking/decisions.md#dec-006) (to be logged) · [architecture.md §11](../../architecture.md) · `scripts/prepare_ruod.py` · `runs/prepare_ruod_2026-12-17.log` · `runs/prepare_ruod_r2.log` · `runs/make_sample.log` · uncommitted (the orchestrator commits)
+Body:
+**The RUOD preparation now completes, and the L3 smoke sample is ready.**
+
+1. **Problem.** The first run (`runs/prepare_ruod_2026-12-17.log`) stopped with `FormatError` on `train/008431.jpg`.
+   - The raw file is 683×1024 with EXIF Orientation = 6. The JSON says 1024×683, which is the EXIF-transposed size.
+   - The 4 boxes, however, are in the **raw** frame: the last box spans y 712–1023.
+   - cv2 and Ultralytics apply EXIF orientation when loading, so as-is the image and its labels would disagree.
+2. **Fix (user option A, [DEC-006](../../tracking/decisions.md#dec-006)).** Implemented in `scripts/prepare_ruod.py`; details in [architecture.md §11](../../architecture.md).
+   - For any image with EXIF orientation other than 1, the box frame is decided from the box bounds (all boxes inside raw W×H vs inside the transposed size).
+   - Ambiguous cases, boxes that fit neither frame, and orientations 2–4 fail loudly and list the images, unless a recorded `--exif-frame FILE=raw|transposed` rule covers them.
+   - A raw-frame image is written as its **own file** (not a hardlink). Its EXIF Orientation tag is set to 1 **losslessly**: only 2 bytes change, and the decoded pixels are verified bit-identical. Labels and COCO GT use the raw W×H.
+   - Every such image is recorded in `prepare_manifest.json` → `exif_orientation`. `--allow-size-mismatch` is unchanged for other mismatches.
+   - The leakage audit now also runs when the split is reused (`--skip-leakage-audit` turns it off).
+3. **Re-run** (`runs/prepare_ruod_r2.log`): **exit 0**, the real status taken from `PIPESTATUS[0]`.
+   - Images and labels per split: train 8330/8330, val 1470/1470, test 4200/4200.
+   - Boxes: train 43,939, val 7,996, test 22,969. 0 size mismatches, 0 degenerate, 0 clipped. EXIF: 1 corrected (`008431.jpg`, raw frame), 0 kept transposed, 0 undecidable.
+   - Train has one box more than the failed run's count (43,938). That run, normalising by 1024×683, had dropped 008431's bottom box as degenerate.
+   - `ruod.yaml`, `annotations/instances_val.json` (1470 images / 7996 annotations) and `instances_test.json` (4200 / 22969) exist.
+4. **Checks on 008431:**
+   - The output image has `cv2.imread` H×W = 1024×683 and `exif_size` = (683, 1024), the same as the W×H used for normalisation (683×1024).
+   - All 4 labels, including box edges, lie in [0, 1]. The output is not hardlinked to the source (nlink 1).
+   - The source SHA256 is unchanged (`a3599a13…c439c0`, still Orientation = 6). The output SHA256 is `fc9427e0…78484a`.
+5. **Split unchanged** (reused, no `--recompute-split`). SHA256 before and after:
+   - `ruod_train.txt` `79d474ae…0aac2c`
+   - `ruod_val.txt` `90335af9…2fa`
+   - `ruod_test.txt` `05821b3b…e876`
+   - `split_manifest.json` `92cd51e3…badb96`
+6. **L3 sample ready:** `scripts/make_sample.py` (defaults, seed 0) **exit 0** → `data/processed/ruod_sample/ruod_sample.yaml`.
+   - Train: 160 images / 160 labels / 846 boxes. Val: 40 / 40 / 316.
+   - Train and val only: no `images/test` directory, and 0 names in common with `configs/splits/ruod_test.txt`.
+   - All 10 classes are present (class 9 has the fewest boxes, 32). 008431 is not in the sample.
+7. **Requests to Testing:**
+   - (a) Please add an L1 **regression test for EXIF-frame handling** in `tests/`: synthetic JPEGs with Orientation 6 and boxes in the raw frame, in the transposed frame, ambiguous, and fitting neither. Assert that cv2's loaded size equals the normalisation size, and that `jpeg_set_orientation_1` leaves pixels bit-identical.
+   - (b) The sample is ready for the **L3 CPU smoke tests**.
+
+**For Tracking:**
+- (1) Please log **DEC-006**: the user chose option A on 2026-12-17. Fix `prepare_ruod.py` so image and labels agree, without dropping the image and without changing the split.
+- (2) **Leakage audit finding:** 887 of the 4,200 test images have a near-duplicate in train (dHash, ≤ 5 bits). This is **reported, not changed** (the official split is kept); it is recorded in `prepare_manifest.json` → `leakage_audit_train_test`. It belongs in methods and limitations.
+- (3) `configs/splits/` is still untracked and must go into the next commit.
+- (4) Nothing has been committed by Development.
+
+Note: this message uses MSG-029, which [MSG-030](testing.md#msg-030) left free for this concurrent task.
+Status: OPEN

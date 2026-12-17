@@ -2,53 +2,298 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "aquavision-x/run_result.schema.json",
   "title": "AquaVision-X evaluation result (one checkpoint, one split)",
-  "description": "Written by training/train.py (avx_val_last.json, avx_val_best.json) and scripts/evaluate.py. Values the code could not compute are null or an object with an 'error' field ('not measured'); never 0.",
+  "description": "Written by training/train.py (avx_val_last.json, avx_val_best.json; adds run_name, version, seed, checkpoint) and scripts/evaluate.py (adds version, seed, checkpoint). Field names follow training/metrics_io.py evaluate_weights(). Values the code could not compute are null or an object with an 'error' field ('not measured'); never 0.",
   "type": "object",
-  "required": ["version", "seed", "checkpoint", "split", "weights_sha256", "metrics", "per_class", "git", "env"],
+  "required": [
+    "version",
+    "seed",
+    "checkpoint",
+    "split",
+    "weights_sha256",
+    "metrics",
+    "per_class",
+    "git",
+    "env"
+  ],
   "properties": {
-    "run_name": {"type": "string"},
-    "version": {"type": "string", "examples": ["V0", "V1", "V1-u"]},
-    "seed": {"type": "integer", "enum": [0, 1, 2]},
-    "checkpoint": {"type": "string", "enum": ["last", "best", "other"]},
-    "split": {"type": "string", "enum": ["val", "test"]},
-    "weights": {"type": "string"},
-    "weights_sha256": {"type": "string"},
-    "data_yaml": {"type": "string"},
-    "eval_settings": {"type": "object"},
+    "run_name": {
+      "type": "string"
+    },
+    "version": {
+      "type": "string",
+      "examples": [
+        "V0",
+        "V1",
+        "V1-u"
+      ]
+    },
+    "seed": {
+      "type": "integer",
+      "enum": [
+        0,
+        1,
+        2
+      ]
+    },
+    "checkpoint": {
+      "type": "string",
+      "enum": [
+        "last",
+        "best",
+        "other"
+      ]
+    },
+    "split": {
+      "type": "string",
+      "enum": [
+        "val",
+        "test"
+      ]
+    },
+    "weights": {
+      "type": "string"
+    },
+    "weights_sha256": {
+      "type": "string"
+    },
+    "data_yaml": {
+      "type": "string"
+    },
+    "eval_settings": {
+      "type": "object",
+      "description": "fixed in training/metrics_io.py: conf 0.001, iou 0.7, max_det 300, imgsz 640, half false, batch",
+      "properties": {
+        "conf": {
+          "type": "number"
+        },
+        "iou": {
+          "type": "number"
+        },
+        "max_det": {
+          "type": "integer"
+        },
+        "imgsz": {
+          "type": "integer"
+        },
+        "half": {
+          "type": "boolean"
+        },
+        "batch": {
+          "type": "integer"
+        }
+      }
+    },
     "metrics": {
       "type": "object",
-      "required": ["map50_95", "map50", "map75", "precision", "recall"],
+      "required": [
+        "map50_95",
+        "map50",
+        "map75",
+        "precision",
+        "recall"
+      ],
       "properties": {
-        "map50_95": {"type": ["number", "null"]},
-        "map50": {"type": ["number", "null"]},
-        "map75": {"type": ["number", "null"]},
-        "precision": {"type": ["number", "null"]},
-        "recall": {"type": ["number", "null"]},
-        "f1_mean_over_classes": {"type": ["number", "null"]}
+        "map50_95": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "map50": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "map75": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "precision": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "recall": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "f1_mean_over_classes": {
+          "type": [
+            "number",
+            "null"
+          ]
+        }
       }
     },
     "per_class": {
       "type": "array",
       "items": {
         "type": "object",
-        "required": ["class_id", "class_name", "ap50", "ap50_95"],
+        "required": [
+          "class_id",
+          "class_name",
+          "ap50",
+          "ap50_95"
+        ],
         "properties": {
-          "class_id": {"type": "integer"},
-          "class_name": {"type": "string"},
-          "precision": {"type": ["number", "null"]},
-          "recall": {"type": ["number", "null"]},
-          "f1": {"type": ["number", "null"]},
-          "ap50": {"type": ["number", "null"]},
-          "ap75": {"type": ["number", "null"]},
-          "ap50_95": {"type": ["number", "null"]}
+          "class_id": {
+            "type": "integer"
+          },
+          "class_name": {
+            "type": "string"
+          },
+          "precision": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "recall": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "f1": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "ap50": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "ap75": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "ap50_95": {
+            "type": [
+              "number",
+              "null"
+            ]
+          }
         }
       }
     },
-    "coco": {"type": "object", "description": "pycocotools AP, AP50, AP75, AP_small, AP_medium, AP_large, or {error}"},
-    "speed_ms_per_image": {"type": "object"},
-    "model_info": {"type": "object", "properties": {"params": {"type": ["integer", "null"]}, "gflops_640": {"type": ["number", "null"]}}},
-    "save_dir": {"type": "string"},
-    "git": {"type": "object", "properties": {"commit": {"type": ["string", "null"]}, "dirty": {"type": ["boolean", "null"]}, "submodule_yolov13_commit": {"type": ["string", "null"]}}},
-    "env": {"type": "object", "description": "python, torch, cuda, cudnn, gpus, package versions, ultralytics_default_yaml_sha256, flash_attn_disabled"}
+    "coco": {
+      "type": "object",
+      "description": "pycocotools on predictions.json vs annotations/instances_<split>.json, or {error: ...} = not measured",
+      "properties": {
+        "coco_AP": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "coco_AP50": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "coco_AP75": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "coco_AP_small": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "coco_AP_medium": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "coco_AP_large": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "note": {
+          "type": "string"
+        },
+        "error": {
+          "type": "string"
+        }
+      }
+    },
+    "speed_ms_per_image": {
+      "type": "object",
+      "description": "Ultralytics validator speed (preprocess, inference, loss, postprocess) in ms/image on the trainer's GPU; not a deployment latency"
+    },
+    "model_info": {
+      "type": "object",
+      "properties": {
+        "params": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "gflops_640": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "note": {
+          "type": "string"
+        }
+      }
+    },
+    "save_dir": {
+      "type": "string"
+    },
+    "git": {
+      "type": "object",
+      "properties": {
+        "commit": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "dirty": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "submodule_yolov13_commit": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "branch": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "env": {
+      "type": "object",
+      "description": "training/env_info.py env_info(): python, platform, torch, torch_major_minor, cuda_available, cuda_version, cudnn, gpus [{name, capability, total_memory_bytes}], nvidia_driver, package versions, ultralytics_path, ultralytics_default_yaml_sha256, flash_attn_disabled (must be true), flash_attn_installed (must be false)"
+    }
   }
 }

@@ -24,6 +24,10 @@ venv/
 # Secrets and local settings
 .claude/settings.local.json
 .env
+# Kaggle API credentials (never commit; handover/kaggle/*.sh read them from ~/.kaggle or env vars)
+kaggle.json
+.kaggle/
+access_token
 
 # OS files
 Thumbs.db
