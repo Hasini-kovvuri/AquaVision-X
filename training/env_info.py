@@ -59,12 +59,60 @@ def _git(args: list[str], cwd: Path = REPO_ROOT) -> str | None:
         return None
 
 
+def _git_rc(args: list[str], cwd: Path = REPO_ROOT) -> int | None:
+    """Exit status of a git command (None if git cannot run)."""
+    try:
+        return subprocess.run(["git", *args], cwd=cwd, capture_output=True, timeout=60).returncode
+    except (OSError, subprocess.SubprocessError):
+        return None
+
+
+DIRTY_METHOD = (
+    "git status --porcelain=v2 --untracked-files=no; a submodule whose only change is modified "
+    "working-tree content (XY '.M', sub 'S.M.') is re-checked with "
+    "'git diff --ignore-cr-at-eol --quiet HEAD' inside it and counted clean if that passes"
+)
+
+
+def git_dirty() -> tuple[bool | None, list[str]]:
+    """(dirty, eol_only_submodules) for tracked files in the superproject and its submodules.
+
+    BUG-007: on a Windows checkout used from WSL, submodule files can differ from the index only by
+    CRLF line endings (Windows git autocrlf vs WSL git), so plain ``git status`` flags the submodule
+    as modified depending on stat-cache timing. Real content changes (superproject or submodule,
+    staged or not, or a submodule at a different commit) still count as dirty. Submodules are NOT
+    ignored: only their CR-at-EOL-only differences are, and the affected paths are reported.
+    """
+    status = _git(["status", "--porcelain=v2", "--untracked-files=no"])  # tracked changes only
+    if status is None:
+        return None, []
+    dirty = False
+    eol_only: list[str] = []
+    for line in status.splitlines():
+        if not line or line.startswith("#"):
+            continue
+        fields = line.split(" ", 8)
+        # Ordinary changed entry: "1 XY sub mH mI mW hH hI path"
+        if fields[0] == "1" and len(fields) == 9 and fields[1] == ".M" and fields[2].startswith("S.M"):
+            sub_path = fields[8]
+            rc = _git_rc(["diff", "--ignore-cr-at-eol", "--quiet", "HEAD"], cwd=REPO_ROOT / sub_path)
+            if rc == 0:
+                eol_only.append(sub_path)
+                continue
+            if rc is None:
+                return None, eol_only
+        dirty = True
+    return dirty, eol_only
+
+
 def git_info() -> dict[str, Any]:
-    status = _git(["status", "--porcelain", "--untracked-files=no"])  # tracked changes only
+    dirty, eol_only = git_dirty()
     return {
         "commit": _git(["rev-parse", "HEAD"]),
         "branch": _git(["rev-parse", "--abbrev-ref", "HEAD"]),
-        "dirty": bool(status) if status is not None else None,
+        "dirty": dirty,
+        "dirty_method": DIRTY_METHOD,
+        "dirty_eol_only_submodules": eol_only,
         "submodule_yolov13_commit": _git(["rev-parse", "HEAD"], cwd=REPO_ROOT / "third_party" / "yolov13"),
     }
 
