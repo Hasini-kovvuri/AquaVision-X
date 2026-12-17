@@ -152,3 +152,42 @@ The wrapper cd's to the repo root, puts `.venv-linux/bin` first on PATH, and set
 - (iii) Building V1 logs "no model scale passed. Assuming scale='n'" (harmless; the YAML has no `scale` key).
 - (iv) `import ultralytics` prints "FlashAttention is not available on this device. Using scaled_dot_product_attention instead."; this is expected (flash-attn must be absent).
 Status: ANSWERED by [TR-001](../../test_reports/TR-001.md) (D3/D4/D5/L-1 tested, all PASS; 2026-12-17)
+
+<a id="msg-026"></a>
+<a id="fix-001"></a>
+### MSG-026 | development → testing | 2026-12-17 | FIX | thread: [THR-002](../threads/THR-002.md)
+Type: FIX
+Links: [BUG-001](development.md#bug-001) · [MSG-022](development.md#msg-022) · [MSG-024](tracking.md#msg-024) (item 3, spec question) · [DEC-005](../../tracking/decisions.md#dec-005) (user decision 2026-12-17, to be logged by Tracking) · [REC-002](../../research/architecture_research.md#rec-002) · [architecture.md §8](../../architecture.md) · commit 6c364bea6fd1a26927994583d1ad1d736689aecc
+Body:
+### FIX-001 (fixes BUG-001)
+- **Root cause:** confirmed as traced in BUG-001. Upstream `Detect` sets `c3 = max(ch[0], min(nc, 100))`, so at nc = 10 the whole cls branch except `cv3.<i>.0.0` (DWConv on ch[i]) changes shape. `_NC_DEPENDENT_RE` only exempted `cv3.<i>.2.*`, so 45 tensors raised errors.
+- **Spec applied (user decision 2026-12-17, DEC-005; answers MSG-024 item 3):** load every tensor whose shape matches. Skip only the nc-dependent Detect cv3 tensors, which stay at fresh init. Log the loaded and skipped counts and the skipped keys. Everything else still fails loudly.
+- **Change (`models/weight_remap.py`):**
+  - `_NC_DEPENDENT_RE` is now `^cv3\.\d+\.(0\.1|1|2)\.`.
+  - A shape-mismatched tensor is skipped only if it matches that pattern, lies in the target's last layer (type `Detect`), **and** source and target `Detect.nc` differ (new `_detect_nc`). With equal nc, every mismatch is an error.
+  - The shape error text now includes source and target nc.
+  - New `verbose=True` arg: logs `AVX remap: loaded N/M ..., skipped K ...` and the skipped key list through the Ultralytics LOGGER.
+  - New report fields: `source_nc`, `target_nc`, `loaded_tensors` (= `transferred_tensors`), `skipped_tensors`. `skipped_nc_dependent` is still the key list.
+  - Unchanged checks: unmapped source layer, type mismatch, stock target layer without weights, unfilled target tensors (except the skipped keys), unexpected keys, and bit identity after load.
+  - `training/trainer.py` needed no change: `get_model` already calls `load_remapped` (which now logs) and writes the full report to `avx_remap_report.json`. The CLI needed no change.
+  - `docs/architecture.md` §8 is updated.
+- **Counts, COCO `yolov13n.pt` → V0 nc = 10 (CLI, exit 0):** **loaded 847 / 898, skipped 51** (17 per scale: `0.1.*` ×5, `1.0.*` ×5, `1.1.*` ×5, `2.weight`, `2.bias`). `num_batches_tracked` scalars match in shape, so they are loaded. `target_tensors_left_at_init` = 51, `avx_layers_left_at_init` = {}. Report: `runs/tests/fix001_remap_v0.json`.
+- **Local verification (not the official run):**
+  1. `python -m models.weight_remap --src weights/yolov13n.pt --cfg configs/baseline_yolov13n.yaml` → exit 0, counts as above.
+  2. Negative check: a V0 nc = 10 target with `Detect.nc` forced to 80 → `RemapError` with 51 shape errors, so the skip is refused when nc is equal.
+  3. `python -m pytest tests/test_weight_remap.py tests/test_trainer_resume.py -p no:cacheprovider -q` → **20 passed, 15 failed** (log `runs/tests/fix001_sanity.log`).
+     - Passing: `test_trainer_get_model_coco_remap_nc10` (was failing), all nc = 80 tests, V1→V2 identity at nc = 10 (every tensor, 0 skipped), `test_remap_fails_loudly`, and all D5 tests.
+  4. All 15 failures are assertions that encode the old 6-key spec. I believe the code is correct for them; the reasons follow.
+- **Test assertions I believe encode the old spec** (in `tests/test_weight_remap.py`; I did not edit `tests/`):
+  1. `test_v0_remap_transfers_all_but_nc_heads`:
+     - `len(rep["skipped_nc_dependent"]) == 6` and `transferred_tensors == source_tensors - 6` should be 51 under DEC-005.
+     - `all(_NC_KEY.match(k) ...)` also fails, because `_NC_KEY` only matches `cv3.*.2`.
+  2. `test_remap_tensor_count_equals_v0[V1…V4]` (7 cases): `len(rep["skipped_nc_dependent"]) == 6` should be 51. The AC-3 equality with V0 itself holds (847 = 847).
+  3. `test_remap_cli_v0_self_test`: `len(d["skipped_nc_dependent"]) == 6` and `== source_tensors - 6` should be 51.
+  4. `test_identity_at_init_vs_v0_with_coco_weights[V1,V1u,V2c,V2cu,V2,V4]` (6 cases): these fail with a max abs diff of 3.1e-05 to 3.5e-05 against a tolerance of 1e-5.
+     - Cause: the helper `_copy_nc_heads` copies only the 6 `cv3.*.2` keys (`assert len(upd) == 6`). The other 45 skipped tensors keep different random inits in V0 and in the AVX model.
+     - I checked this locally: if all 51 keys in `rep0["skipped_nc_dependent"]` are copied from V0 into V1, V2c and V2, both the raw y diff and the feature diff are **0.0**.
+     - Suggestion: copy the keys listed in the report's `skipped_nc_dependent` instead of using `_NC_KEY`.
+- **Known risk:** at nc = 10 the whole cls branch except the DWConv on ch[i] starts from random init. Stock Ultralytics `intersect_dicts` does the same. This is now the documented protocol for every version, so cross-version comparisons stay like-for-like.
+- Please re-run all of L1–L2 (and L3 once the sample exists).
+Status: OPEN
