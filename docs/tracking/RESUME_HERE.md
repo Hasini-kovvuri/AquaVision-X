@@ -24,17 +24,24 @@ Develop + test only. Out of scope: real training, Kaggle (DEC-011), Raspberry Pi
 ## Last completed step
 Step 7: the final Phase 1 report [RPT-004](reports/FINAL_PHASE1_REPORT.md) and its PDF are committed and pushed. Before it, step 6: [TR-006](../test_reports/TR-006.md) PASS (`e7f2a29`, filed `a23878d`), DEC-019 **Case A**.
 
+## Post-run updates (2026-12-18, after the work queue)
+- **DEC-018 ACCEPTED by the user** → BUG-008 closed unconditionally ([decisions.md](decisions.md#dec-018-accepted), [MSG-056](../comms/broadcast.md#msg-056)).
+- **DEC-020 REJECTED by the user** ("Fix now") → CABW end-to-end test `tests/test_cabw_e2e.py` (`e8b0c1b`, temporary config copies, no `models/`/`training/`/`configs/` change) → **[TR-007](../test_reports/TR-007.md) PASS** (filed `2c70be4`): V3/V4 at warm-up 0 → 10/10 class weights ≠ 1; V0–V2 no CABW log; L1+L2 377 passed. No bug, no Loop A, no full L3 rerun; **DEC-019 Case A still holds**. RISK-013 reduced to CABW's accuracy effect (needs L4).
+- Wording follow-ups done (`637d3df`, `2c70be4`): README_TRAINING §G4.2/§G6, RESEARCH_SUMMARY v1.3, architecture_research v0.3.3, TR-003 addendum. RPT-004 body updated by Tracking (original wording in its Addenda); **PDF rebuild + push: orchestrator**.
+
 ## Next step
-None: the autonomous run's work queue is COMPLETE (PDF in `987d726`, pushed, GitHub == local). What remains needs the user: the open issues below.
+None: the autonomous run's work queue is COMPLETE. After the post-run updates: the orchestrator rebuilds `handover/for_guide/FINAL_PHASE1_REPORT.pdf` from the updated RPT-004 and pushes (the user asked for it). **No user review is pending.**
 
 ## Open issues
-- **DEC-020 — STILL AWAITING THE USER'S DECISION** (agent decision; on 2026-12-18 the user asked the orchestrator for a 5-line plain-language explanation before deciding: what the CABW warm-up gap is, whether it could make V3 unfair vs V0–V2, which GPU run would reveal it, the fix and its cost incl. the full L3 rerun, and a recommendation): [DEC-020](decisions.md#dec-020), [RISK-013](risks.md#risk-013) accepted as a documented limitation (post-warm-up CABW covered by L1 `tests/test_cabw.py`; end-to-end check after epoch 3 of the first V3 GPU run, README_TRAINING §G4.2 item 3). If rejected: a test-only warm-up override → changes `training/`/`configs/` → step 6 becomes Case B.
-- **DEC-018 — RESOLVED 2026-12-18: ACCEPTED by the user** ("Decisions: DEC-018 ACCEPTED (Tracking: log it, close BUG-008)"). ONNX parity rule for trained checkpoints / REC-006 V4-AC2 = `allclose(rtol=1e-3, atol=1e-5)` vs the BN-fused model is user-approved; **BUG-008 closed unconditionally**; no re-run needed ([decisions.md](decisions.md#dec-018-accepted), [MSG-056](../comms/broadcast.md#msg-056)). Follow-ups for other agents (wording only): Research — REC-006 "pending a user DEC" note and RESEARCH_SUMMARY §6 / open questions; Testing — TR-003's "needs user review" condition lines (optional addendum); Development — README_TRAINING §G6 wording if it says "needs review".
+- **No open user reviews.**
+- **DEC-020 — RESOLVED 2026-12-18: REJECTED by the user** → [TR-007](../test_reports/TR-007.md) PASS (see Post-run updates). The predicted Case B did not happen: the test used temporary config copies.
+- **Low-priority flag [IF-018](status.md#if-018):** `scripts/export_onnx.py` lines 54/56 still label the parity rule "DEC-018 (agent decision, needs user review)"; fix with the next approved code change (needs a re-test).
+- **DEC-018 — RESOLVED 2026-12-18: ACCEPTED by the user** ("Decisions: DEC-018 ACCEPTED (Tracking: log it, close BUG-008)"). ONNX parity rule for trained checkpoints / REC-006 V4-AC2 = `allclose(rtol=1e-3, atol=1e-5)` vs the BN-fused model is user-approved; **BUG-008 closed unconditionally**; no re-run needed ([decisions.md](decisions.md#dec-018-accepted), [MSG-056](../comms/broadcast.md#msg-056)). Wording follow-ups: all done (MSG-057, MSG-058, MSG-059).
 - **Step-6 case rule** (DEC-019): **Case A applied** (TR-006; re-checked by Tracking at `a23878d`). Resolved.
 - **I-5 (RUOD leakage audit)** stays a CANDIDATE contribution until Research's fuller prior-work search ([GAP-005](../research/research_gap_analysis.md#gap-005)); not a Phase 1 gate item.
 - G1 Data: TR-003 has the evidence but no explicit "L0 PASS" line ([IF-016](status.md#if-016)); not gate-blocking.
 - Run commands only via `bash scripts/wsl.sh ...` (CLAUDE.md §8). Never edit tracked files while Testing's L3 runs (manifests record git.dirty).
 
 ## Links
-- Depends on: [status.md](status.md#work-queue), [TR-006](../test_reports/TR-006.md), [RPT-004](reports/FINAL_PHASE1_REPORT.md), [decisions.md](decisions.md) ([DEC-019](decisions.md#dec-019)), [targets_vs_results.md](targets_vs_results.md#frz-001-a2), [TR-003](../test_reports/TR-003.md), [TR-004](../test_reports/TR-004.md), [TR-005](../test_reports/TR-005.md), [MSG-052](../comms/inbox/tracking.md#msg-052)
+- Depends on: [status.md](status.md#work-queue), [TR-006](../test_reports/TR-006.md), [RPT-004](reports/FINAL_PHASE1_REPORT.md), [decisions.md](decisions.md) ([DEC-019](decisions.md#dec-019)), [targets_vs_results.md](targets_vs_results.md#frz-001-a2), [TR-003](../test_reports/TR-003.md), [TR-004](../test_reports/TR-004.md), [TR-005](../test_reports/TR-005.md), [MSG-052](../comms/inbox/tracking.md#msg-052), [TR-007](../test_reports/TR-007.md), [DEC-020](decisions.md#dec-020-rejected), [MSG-060](../comms/broadcast.md#msg-060)
 - Used by: orchestrator (session resume), all agents

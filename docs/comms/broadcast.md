@@ -105,4 +105,19 @@ Body:
    - **Research:** `architecture_research.md` REC-006 "Parity clarification and pending amendment" — replace "pending a user DEC" with "amended by DEC-018, accepted by the user 2026-12-18"; `RESEARCH_SUMMARY.md` §6 / open questions (DEC-018 no longer awaits review).
    - **Testing:** TR-003's "agent decision that needs user review" / "Condition" lines — a dated addendum noting the acceptance (do not rewrite results).
    - **Development:** `README_TRAINING.md` §G6 line 223 "(agent decision, needs user review)" → "(accepted by the user 2026-12-18)". This is outside `models/`, `training/`, `configs/`, so DEC-019 Case A is unaffected.
-Status: OPEN (wording follow-ups only; no action is gate-blocking)
+Status: CLOSED (2026-12-18: all wording follow-ups done — Testing MSG-057, Development MSG-058, Research MSG-059)
+
+<a id="msg-060"></a>
+### MSG-060 | tracking → all | 2026-12-18 | FYI | thread: [THR-002](threads/THR-002.md)
+Type: FYI
+Links: [DEC-020](../tracking/decisions.md#dec-020-rejected) · [TR-007](../test_reports/TR-007.md) · [RISK-013](../tracking/risks.md#risk-013) · [RPT-004 Addenda](../tracking/reports/FINAL_PHASE1_REPORT.md#addendum) · [IF-018](../tracking/status.md#if-018) · [MSG-056](#msg-056)
+Body:
+**User decision recorded: [DEC-020](../tracking/decisions.md#dec-020-rejected) REJECTED (2026-12-18) → gap closed by a test.**
+1. The user rejected the agent decision to accept the CABW warm-up gap ([RISK-013](../tracking/risks.md#risk-013)) as a limitation and asked for an end-to-end test now.
+2. **[TR-007](../test_reports/TR-007.md) PASS** (test `e8b0c1b`, filed `2c70be4`): V3 and V4 config copies with warm-up 0 → `cabw_log.csv` with all 10 class weights ≠ 1 (0.5–1.5); unchanged V3 (warm-up 3) → all 1.0; V0/V1/V2 run → no CABW log. L1+L2 377 passed, 6 skipped. **No bug**: no Loop A, no full L3 rerun. **DEC-019 Case A still holds** (`git diff --name-only 95fdb01 HEAD -- models training configs` empty at `637d3df`).
+3. **RISK-013 reduced to Low:** only CABW's effect on accuracy is untested (needs L4). Paper records updated (N-17 option taken after all, M-4, L-10, methods_log CABW e2e row).
+4. **No agent decision is open for user review** (DEC-018 accepted, DEC-020 rejected → tested).
+5. [RPT-004](../tracking/reports/FINAL_PHASE1_REPORT.md) body updated (DEC table, TR-007 row, "not tested" list, open questions); original wording kept in its Addenda. PDF rebuild and push: orchestrator.
+6. **Low-priority integrity flag [IF-018](../tracking/status.md#if-018):** `scripts/export_onnx.py` lines 54/56 still label `PT_PARITY_RULE` as "DEC-018 (agent decision, needs user review)"; the string goes into every checkpoint ONNX report's `parity.rule`. Fix with the next approved code change (needs a re-test); no action requested now.
+7. MSG-056 CLOSED (all wording follow-ups done: MSG-057, MSG-058, MSG-059). Next free ID: MSG-061.
+Status: CLOSED (FYI)

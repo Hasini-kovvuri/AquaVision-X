@@ -4,13 +4,13 @@
 | | |
 |---|---|
 | Report ID | **RPT-004** (kind: phase report; file `FINAL_PHASE1_REPORT.md`) |
-| Date | 2026-12-18 |
+| Date | 2026-12-18 (body updated the same day after the user's decisions on DEC-018 and DEC-020; original wording kept in the [Addenda](#addendum)) |
 | Written by | Tracking agent |
 | Audience | The project owner and the academic guide (written for readers who are not ML-tooling experts) |
 | Code state described | `main` at `a23878d` (pushed; GitHub == local, verified by the orchestrator). Last code tested: `e7f2a29` ([TR-006](../../test_reports/TR-006.md)). Final full L3 gate: `95fdb01` ([TR-003](../../test_reports/TR-003.md)) |
 | Scope of Phase 1 | Build and test the models on a CPU-only PC. **No real training was done and no accuracy numbers exist** (see §7) |
 
-**In one paragraph.** We built five versions of an underwater object detector (V0 to V4) on top of the unmodified YOLOv13n code, plus six control and ablation variants, giving **11 training configurations**. All of them build, train for a short "smoke" run, save and reload checkpoints, resume after interruption, and export to ONNX. The final automated test run passed 376 of 376 unit and graph tests and 11 of 11 quick smoke runs ([TR-006](../../test_reports/TR-006.md)). Eight bugs were found: six are fixed and closed, and two (Kaggle only) are deferred because Kaggle work is paused. We also audited the RUOD dataset and found that **887 of the 4,200 official test images (21.1 %) are duplicates or near-duplicates of training images** ([TR-005](../../test_reports/TR-005.md)). Whether any of the new modules actually improves detection is **not known yet**. That needs GPU training on the campus machine, which is the next phase.
+**In one paragraph.** We built five versions of an underwater object detector (V0 to V4) on top of the unmodified YOLOv13n code, plus six control and ablation variants, giving **11 training configurations**. All of them build, train for a short "smoke" run, save and reload checkpoints, resume after interruption, and export to ONNX. The final regression passed 376 of 376 unit and graph tests and 11 of 11 quick smoke runs ([TR-006](../../test_reports/TR-006.md)); a later end-to-end test of the CABW loss weighting also passed ([TR-007](../../test_reports/TR-007.md), see the [Addenda](#addendum)). Eight bugs were found: six are fixed and closed, and two (Kaggle only) are deferred because Kaggle work is paused. We also audited the RUOD dataset and found that **887 of the 4,200 official test images (21.1 %) are duplicates or near-duplicates of training images** ([TR-005](../../test_reports/TR-005.md)). Whether any of the new modules actually improves detection is **not known yet**. That needs GPU training on the campus machine, which is the next phase.
 
 <a id="dec-019-case"></a>
 > **DEC-019 case: Case A applied.** Under the user's L3 rule ([DEC-019](../decisions.md#dec-019)), the final full 11-config smoke run is required again only if a file under `models/`, `training/` or `configs/` changed after the TR-003 gate. None did. Evidence: `git diff --name-only 95fdb01 HEAD -- models training configs` gave **no output (exit 0)**. Testing ran it at `aa8002a` and at the tested commit `e7f2a29` ([TR-006 §Case A evidence](../../test_reports/TR-006.md)), and Tracking re-ran it at `a23878d` for this report (no output; `git diff --stat 95fdb01 a23878d` = 45 files changed, none of them in those three folders). So the final regression was **L1 + L2 + quick smoke** ([TR-006](../../test_reports/TR-006.md)), and **[TR-003](../../test_reports/TR-003.md)'s full 11-config L3 counts as the final full L3**.
@@ -107,8 +107,10 @@ Each version goes Research → Development → Testing → Close ([CLAUDE.md §2
 | [TR-004](../../test_reports/TR-004.md) | 2026-12-18 | `5092798` | Tests for the GPU pre-flight script `check_gpu_env.py`; quick-smoke path (V0) | **PASS**: 368/368; on this PC the script correctly reports "no GPU" (exit 2); V0 quick smoke exit 0 |
 | [TR-005](../../test_reports/TR-005.md) | 2026-12-18 | `c5f762c` | RUOD leakage audit (data only, no model) | **PASS**: 8/8 audit tests; counts in §6 |
 | [TR-006](../../test_reports/TR-006.md) | 2026-12-18 | `e7f2a29` | **Final regression: L1 + L2 + quick smoke (11 configs)**, Case A | **PASS**: L1 198 + L2 178 = **376/376**; quick smoke **11/11** exit 0, all manifests clean, remap 847/898 |
+| [TR-007](../../test_reports/TR-007.md) | 2026-12-18 | `e8b0c1b` (adds only `tests/test_cabw_e2e.py` and an opt-in `--run-l3` marker) | **CABW end to end** (after the user rejected [DEC-020](../decisions.md#dec-020)): V3 and V4 config copies with warm-up 0, one quick-smoke epoch each; V0/V1/V2 run to confirm they write no CABW log; L1 + L2 regression | **PASS**: e2e 7/7 (exit 0, 426 s): V3 and V4 class weights moved away from 1.0 for **10 of 10 classes** (range 0.5–1.5, the clamp bounds); unchanged V3 (warm-up 3) stays at 1.0; V0/V1/V2 write no `cabw_log.csv`. L1 198 + L2 179 = **377 passed**, 6 skipped (the opt-in e2e tests). No bug |
 
 - **TR-003 is the final full L3** (all 11 configs, full smoke sample). **TR-006 is the final regression.** Resume and ONNX checks were not repeated in TR-006 because the code did not change after TR-003 (Case A); their evidence is TR-003.
+- **TR-007** changed only `tests/`; no file under `models/`, `training/` or `configs/` changed, so **DEC-019 Case A still holds** and no full L3 rerun was needed (`git diff --name-only 95fdb01 HEAD -- models training configs` empty, re-checked by Tracking at `637d3df`). The V3/V4 smoke runs in TR-007 used temporary copies of the configs (warm-up 0) written outside the repository.
 - **Smoke runs are not results.** One epoch on 24–160 images tells us only that the code runs; their detection metrics are deliberately not reported anywhere.
 
 ---
@@ -124,7 +126,7 @@ Each version goes Research → Development → Testing → Close ([CLAUDE.md §2
 | [BUG-005](../../comms/inbox/development.md#bug-005) | Minor | Per-epoch λ and CABW log files got a duplicate last row; resume produced epochs `[0, 1, 1]` | FIX-005 `e66d623` | **CLOSED** ([TR-003](../../test_reports/TR-003.md)) |
 | [BUG-006](../../comms/inbox/development.md#bug-006) | Major (process) | The way commands were sent from Windows into WSL could report the wrong exit code (it printed success when the command had failed) and could mangle quoted arguments | FIX-006 `3f5fc22`: the `scripts/wsl.sh` wrapper | **CLOSED** ([TR-003](../../test_reports/TR-003.md)) |
 | [BUG-007](../../comms/inbox/development.md#bug-007) | Major (provenance) | The "modified tree" flag was wrongly raised by Windows line-ending differences in the YOLOv13 submodule | FIX-007 `6ea9257`: `scripts/setup_repo.sh` + line-ending-aware dirty check | **CLOSED** ([TR-003](../../test_reports/TR-003.md)) |
-| [BUG-008](../../comms/inbox/development.md#bug-008) | Major | ONNX check failed for all 11 trained checkpoints: box outputs differed by 0.0030–0.0057 px, above the 0.001 absolute tolerance | FIX-008 `bac7448` + `5bf1070`: compare against the BN-fused model, with a relative + absolute tolerance per [DEC-018](../decisions.md#dec-018) | **CLOSED, conditional** on the user's review of DEC-018 ([TR-003](../../test_reports/TR-003.md)) |
+| [BUG-008](../../comms/inbox/development.md#bug-008) | Major | ONNX check failed for all 11 trained checkpoints: box outputs differed by 0.0030–0.0057 px, above the 0.001 absolute tolerance | FIX-008 `bac7448` + `5bf1070`: compare against the BN-fused model, with a relative + absolute tolerance per [DEC-018](../decisions.md#dec-018) | **CLOSED** ([TR-003](../../test_reports/TR-003.md)); unconditional since the user accepted DEC-018 on 2026-12-18 ([Addenda](#addendum)) |
 
 No bug needed more than one Loop A cycle (cap 5), so no escalation was needed ([loops.md](../loops.md#loop-a-closure-2026-12-18)). After TR-006 there is **no open bug** apart from the deferred Kaggle bugs BUG-003 and BUG-004.
 
@@ -132,7 +134,7 @@ No bug needed more than one Loop A cycle (cap 5), so no escalation was needed ([
 
 ## 5. Decisions (DEC-001 … DEC-020)
 
-"User" = decided by the user (including the decisions the user pre-approved in the autonomous-run instruction of 2026-12-18). **Agent** = decided by the orchestrator under the autonomous-run rule; **these need your review.**
+"User" = decided by the user (including the decisions the user pre-approved in the autonomous-run instruction of 2026-12-18). **Agent** = decided by the orchestrator under the autonomous-run rule. Both agent decisions (DEC-018, DEC-020) have since been reviewed by the user (2026-12-18); **none is open** ([Addenda](#addendum)).
 
 | DEC | By | Decision (one line) | Status |
 |---|---|---|---|
@@ -153,11 +155,11 @@ No bug needed more than one Loop A cycle (cap 5), so no escalation was needed ([
 | [DEC-015](../decisions.md#dec-015) | User | Δ targets are in mAP percentage points (wording only; values unchanged) | Active |
 | [DEC-016](../decisions.md#dec-016) | User | Clean test subset = official test minus exact and near-duplicates of train/val, fixed before any test evaluation | Active (counts in §6) |
 | [DEC-017](../decisions.md#dec-017) | User | Epochs and batch size deferred until the campus GPU is known; then one value for all versions | Active (deferred) |
-| [DEC-018](../decisions.md#dec-018) | **Agent — REVIEW NEEDED** | ONNX check for trained checkpoints: compare with the BN-fused model, pass if `allclose(rtol=1e-3, atol=1e-5)`. Chosen **after** the 1e-3 absolute check failed (disclosed as [N-12](../../paper/negative_results.md#n-12)). **BUG-008's closure depends on it** | Active, awaiting user review |
+| [DEC-018](../decisions.md#dec-018-accepted) | Agent → **User (accepted 2026-12-18)** | ONNX check for trained checkpoints: compare with the BN-fused model, pass if `allclose(rtol=1e-3, atol=1e-5)`. Chosen **after** the 1e-3 absolute check failed (disclosed as [N-12](../../paper/negative_results.md#n-12)). BUG-008 closed unconditionally | **Accepted** by the user; active ([Addenda](#addendum)) |
 | [DEC-019](../decisions.md#dec-019) | User | L3 policy: quick smoke by default; full 11-config L3 once at the end unless Case A | Active (**Case A applied**) |
-| [DEC-020](../decisions.md#dec-020) | **Agent — REVIEW NEEDED** | Accept as a documented limitation that no smoke run exercises CABW after its 3-epoch warm-up ([RISK-013](../risks.md#risk-013)); checked instead on the first V3 GPU run (README_TRAINING §G4.2 item 3) | Active, awaiting user review |
+| [DEC-020](../decisions.md#dec-020) | Agent → **User (rejected 2026-12-18)** | Proposed: accept as a documented limitation that no smoke run exercises CABW after its 3-epoch warm-up ([RISK-013](../risks.md#risk-013)). The user rejected this and asked for a test instead | **Rejected → tested ([TR-007](../../test_reports/TR-007.md) PASS, no bug)** ([Addenda](#addendum)) |
 
-No other DEC is marked as an agent decision ([decisions.md](../decisions.md)).
+No other DEC is marked as an agent decision ([decisions.md](../decisions.md)). No agent decision awaits review.
 
 ---
 
@@ -175,13 +177,14 @@ No other DEC is marked as an agent decision ([decisions.md](../decisions.md)).
 
 - **No GPU training and no test-set evaluation of any model.** There are **no accuracy or speed numbers** for any version. Nothing in this report shows that any module improves detection.
 - **L4 (controlled training runs) and Loop B are deferred** to the campus GPU ([DEC-004](../decisions.md#dec-004), [DEC-013](../decisions.md#dec-013)). No version can be "closed" yet.
-- **CABW end to end:** its weighting logic is unit-tested with warm-up 0 (`tests/test_cabw.py`), but no training run reached epoch 3, so the weights never left 1.0 in a real run ([RISK-013](../risks.md#risk-013), [DEC-020](../decisions.md#dec-020)).
+- **CABW: accuracy effect only (needs GPU).** The code path is now tested end to end: with warm-up 0, one quick-smoke epoch of V3 and of V4 moved all 10 class weights away from 1.0, and V0–V2 write no CABW log ([TR-007](../../test_reports/TR-007.md)). Whether the reweighting **improves detection** is not measured and needs L4 on the GPU ([RISK-013](../risks.md#risk-013)). The two V4 leave-one-out configs were not run with warm-up 0 (same code path). The epoch-3 check in the first V3 GPU run stays as a run-time confirmation (README_TRAINING §G4.2 item 3).
 - **`check_gpu_env.py` GPU success path:** only tested with simulated GPUs; on this PC it correctly reports "no GPU" ([TR-004](../../test_reports/TR-004.md)).
 - **CUDA install options** in README_TRAINING §G2.3 (cu121, cu118, cu128 for RTX 50xx) are **not verified** on any GPU.
 - **Kaggle:** paused; the package is an **untested draft** with two deferred bugs ([DEC-011](../decisions.md#dec-011)).
 - **Raspberry Pi deployment and the demo app:** out of scope ([DEC-007](../decisions.md#dec-007)).
 - **Not covered by smoke tests:** multi-seed variance, GPU/mixed-precision behaviour, full 640-pixel training, the V4 ONNX parity check on 20 fixed val images, latency targets ([TR-003 verdict](../../test_reports/TR-003.md)).
 - **G1 (data) gate** is not formally signed off: the evidence exists in TR-003/TR-005, but no TR states "L0 dataset validation PASS" ([IF-016](../status.md#if-016)).
+- **Stale label in `scripts/export_onnx.py`** (lines 54 and 56): the `PT_PARITY_RULE` label still says "DEC-018 (agent decision, needs user review)", and that string is written into every checkpoint ONNX report's `parity.rule` field. DEC-018 is accepted; the label is wrong only in wording and the rule itself is correct. Changing it is a code change that needs a re-test, so it is left for the next approved code change (low priority, [IF-018](../status.md#if-018)).
 
 ---
 
@@ -198,23 +201,40 @@ No other DEC is marked as an agent decision ([decisions.md](../decisions.md)).
 Frozen targets in brief (the frozen file governs): V1 must gain ≥ +0.5 mAP50:95 points over V0 and ≥ +0.3 over V1-u; V2 ≥ +0.3 over its base and ≥ +0.2 over V2-u; V3 ≥ +1.0 on the hard-class mean without losing more than 0.1 overall; V4 within 0.2 of the best closed version, with CPU latency ≤ 1.25 × V0 and ONNX size ≤ 1.10 × V0 ([TGT-V0…V4](../../research/performance_targets.md)).
 
 ### 8.2 Open questions for the guide
-1. **Review [DEC-018](../decisions.md#dec-018)** (ONNX parity tolerance for trained checkpoints). If rejected, BUG-008 reopens; only the tolerance and the 11 checkpoint checks are re-run.
-2. **Review [DEC-020](../decisions.md#dec-020)** (CABW warm-up limitation). If rejected, a test-only warm-up override is added; that changes `training/`/`configs/`, so a full 11-config L3 is needed again (DEC-019 Case B).
-3. **Epochs and batch size** ([DEC-017](../decisions.md#dec-017), [RISK-009](../risks.md#risk-009)): one value for all versions, decided once the GPU is known. The placeholders are 300 epochs / batch 32.
-4. **Campus GPU specification:** model, VRAM, CUDA driver and PyTorch version are unknown; they decide the install option and whether batch 32 fits.
-5. **Prior-work search for the leakage audit ([I-5](../../paper/paper_ledger.md#i-5), [GAP-005](../../research/research_gap_analysis.md#gap-005)):** a fuller search (Google Scholar, citations of the RUOD paper, the RUOD-R full text) before it can be claimed as a contribution.
-6. **Two unread related papers ([RISK-007](../risks.md#risk-007)):** institutional access is needed to rule out a closer overlap with V1/V2 ([IF-002](../status.md#if-002)).
-7. **Version gating ([MSG-017](../../comms/inbox/tracking.md#msg-017)):** V2–V4 code was written before V1 closed, at the orchestrator's request; the guide may confirm this is acceptable (training still follows the version gates).
-8. **Housekeeping (user only):** adding `wsl` to the command allow-list in `.claude/settings.json` (agents may not edit their own permissions); formal G1 sign-off wording ([IF-016](../status.md#if-016)).
+*(The two review items for DEC-018 and DEC-020 were removed on 2026-12-18 after the user decided both; see the [Addenda](#addendum).)*
+
+1. **Epochs and batch size** ([DEC-017](../decisions.md#dec-017), [RISK-009](../risks.md#risk-009)): one value for all versions, decided once the GPU is known. The placeholders are 300 epochs / batch 32.
+2. **Campus GPU specification:** model, VRAM, CUDA driver and PyTorch version are unknown; they decide the install option and whether batch 32 fits.
+3. **Prior-work search for the leakage audit ([I-5](../../paper/paper_ledger.md#i-5), [GAP-005](../../research/research_gap_analysis.md#gap-005)):** a fuller search (Google Scholar, citations of the RUOD paper, the RUOD-R full text) before it can be claimed as a contribution.
+4. **Two unread related papers ([RISK-007](../risks.md#risk-007)):** institutional access is needed to rule out a closer overlap with V1/V2 ([IF-002](../status.md#if-002)).
+5. **Version gating ([MSG-017](../../comms/inbox/tracking.md#msg-017)):** V2–V4 code was written before V1 closed, at the orchestrator's request; the guide may confirm this is acceptable (training still follows the version gates).
+6. **Housekeeping (user only):** adding `wsl` to the command allow-list in `.claude/settings.json` (agents may not edit their own permissions); formal G1 sign-off wording ([IF-016](../status.md#if-016)).
 
 ---
 
 <a id="addendum"></a>
-## Addenda (dated; the body above is unchanged)
+## Addenda (dated)
+*Until 2026-12-18 the body above was unchanged and these addenda recorded later events. On 2026-12-18 (after the DEC-020 outcome) the body was updated in the places a reader looks first (header, summary paragraph, §3 TR-007 row, §4 BUG-008 status, §5 DEC-018/DEC-020 rows, §7 CABW and export-label items, §8.2 open questions). The superseded original wording is quoted below so it stays traceable.*
+
 - **2026-12-18 (Tracking):** [DEC-018](../decisions.md#dec-018-accepted) was **ACCEPTED by the user on 2026-12-18** ("Decisions: DEC-018 ACCEPTED (Tracking: log it, close BUG-008)"), and **[BUG-008](../../comms/inbox/development.md#bug-008) is closed unconditionally**. The trained-checkpoint ONNX parity rule (`allclose(rtol=1e-3, atol=1e-5)` against the BN-fused model; REC-006 V4-AC2 amended accordingly) is now user-approved. The body's "REVIEW NEEDED" marks for DEC-018 (§5 table, §8.2 item 1) are superseded by this line. [DEC-020](../decisions.md#dec-020) is still awaiting the user's decision. No code changed ([MSG-056](../../comms/broadcast.md#msg-056)).
+- **2026-12-18 (Tracking) — DEC-020 rejected, then fixed by a test.** The user **rejected** [DEC-020](../decisions.md#dec-020) and asked for a test now. User's words: "DEC-020: REJECTED as a limitation. Fix now, as you recommended: Add a test that runs V3's config with CABW warm-up = 0 for one quick-smoke epoch, and asserts that the class weights in cabw_log.csv move away from 1.0 (and that V0–V2 have no CABW log at all). Do the same for V4, since it includes CABW. If the config-file route doesn't work as described, stop and tell me before changing training/. If the test exposes a real bug: Loop A fix → full 11-config L3 → new TR. Update FINAL_PHASE1_REPORT (and the PDF) with the outcome. Commit and push."
+  - **Route:** the config-file route worked. `tests/test_cabw_e2e.py` (commit `e8b0c1b`, committed before any run) writes temporary copies of the configs outside the repository with `cabw.warmup_epochs: 0` and runs the normal `training/train.py --smoke` entry point. No file under `models/`, `training/` or `configs/` changed.
+  - **Result: [TR-007](../../test_reports/TR-007.md) PASS** (filed `2c70be4`): e2e 7/7, exit 0, 426 s. V3 and V4 at warm-up 0: `cabw_log.csv` written, **all 10 class weights ≠ 1** (min 0.5, max 1.5). The V3 and V4 logs are byte-identical because the provisional V4 model YAML is a comment-only copy of V2's. Unchanged V3 (warm-up 3): all weights 1.0 after 1 epoch. V0, V1, V2 actually run: no `cabw_log.csv`, no `cabw_state.pt`, no CABW attach line. The V4 leave-one-out configs were not run with warm-up 0. L1 198 + L2 179 = 377 passed, 6 skipped (opt-in e2e), exit 0.
+  - **No bug**, so no Loop A and no full L3 rerun. **DEC-019 Case A still holds** (`git diff --name-only 95fdb01 HEAD -- models training configs` empty; re-checked by Tracking at `637d3df`).
+  - **Remaining gap ([RISK-013](../risks.md#risk-013), reduced):** only CABW's effect on accuracy is untested; it needs L4 on the GPU.
+  - Wording follow-ups: RESEARCH_SUMMARY v1.3, architecture_research v0.3.3 (Research, [MSG-059](../../comms/inbox/tracking.md#msg-059)); README_TRAINING §G4.2 item 3 now a run-time confirmation and §G6 "accepted" (Development, [MSG-058](../../comms/inbox/tracking.md#msg-058)); TR-003 addendum (Testing, [MSG-057](../../comms/inbox/tracking.md#msg-057)); all in `637d3df`/`2c70be4`.
+- **Original wording superseded on 2026-12-18 (quoted for traceability):**
+  - §5 intro: "**Agent** = decided by the orchestrator under the autonomous-run rule; **these need your review.**"
+  - §5 DEC-018 row: "**Agent — REVIEW NEEDED** | … **BUG-008's closure depends on it** | Active, awaiting user review".
+  - §5 DEC-020 row: "**Agent — REVIEW NEEDED** | Accept as a documented limitation that no smoke run exercises CABW after its 3-epoch warm-up (RISK-013); checked instead on the first V3 GPU run (README_TRAINING §G4.2 item 3) | Active, awaiting user review".
+  - §4 BUG-008 status: "**CLOSED, conditional** on the user's review of DEC-018 (TR-003)".
+  - §7 CABW item: "**CABW end to end:** its weighting logic is unit-tested with warm-up 0 (`tests/test_cabw.py`), but no training run reached epoch 3, so the weights never left 1.0 in a real run (RISK-013, DEC-020)."
+  - §8.2 items 1–2: "**Review DEC-018** (ONNX parity tolerance for trained checkpoints). If rejected, BUG-008 reopens; only the tolerance and the 11 checkpoint checks are re-run." and "**Review DEC-020** (CABW warm-up limitation). If rejected, a test-only warm-up override is added; that changes `training/`/`configs/`, so a full 11-config L3 is needed again (DEC-019 Case B)." (The second prediction did not come true: the test used temporary config copies, so Case A held.) Items 3–8 were renumbered 1–6.
+  - Summary paragraph: "The final automated test run passed 376 of 376 unit and graph tests and 11 of 11 quick smoke runs (TR-006)."
+
 
 ---
 
 ## Links
-- **Depends on:** [TR-001](../../test_reports/TR-001.md) · [TR-002](../../test_reports/TR-002.md) · [TR-003](../../test_reports/TR-003.md) · [TR-004](../../test_reports/TR-004.md) · [TR-005](../../test_reports/TR-005.md) · [TR-006](../../test_reports/TR-006.md) · [decisions.md](../decisions.md) · [risks.md](../risks.md) · [loops.md](../loops.md) · [traceability.md](../traceability.md) · [targets_vs_results.md](../targets_vs_results.md) · [tech_inventory.md](../tech_inventory.md) · [status.md](../status.md) · [comms_index.md](../comms_index.md) · [architecture.md](../../architecture.md) · [README_TRAINING.md](../../../README_TRAINING.md) · [performance_targets.md](../../research/performance_targets.md) · [docs/paper/](../../paper/paper_ledger.md) · [MSG-054](../../comms/inbox/tracking.md#msg-054) · git `95fdb01`, `e7f2a29`, `a23878d`
+- **Depends on:** [TR-001](../../test_reports/TR-001.md) · [TR-002](../../test_reports/TR-002.md) · [TR-003](../../test_reports/TR-003.md) · [TR-004](../../test_reports/TR-004.md) · [TR-005](../../test_reports/TR-005.md) · [TR-006](../../test_reports/TR-006.md) · [TR-007](../../test_reports/TR-007.md) · [decisions.md](../decisions.md) · [risks.md](../risks.md) · [loops.md](../loops.md) · [traceability.md](../traceability.md) · [targets_vs_results.md](../targets_vs_results.md) · [tech_inventory.md](../tech_inventory.md) · [status.md](../status.md) · [comms_index.md](../comms_index.md) · [architecture.md](../../architecture.md) · [README_TRAINING.md](../../../README_TRAINING.md) · [performance_targets.md](../../research/performance_targets.md) · [docs/paper/](../../paper/paper_ledger.md) · [MSG-054](../../comms/inbox/tracking.md#msg-054) · [MSG-057](../../comms/inbox/tracking.md#msg-057)…[MSG-059](../../comms/inbox/tracking.md#msg-059) · git `95fdb01`, `e7f2a29`, `a23878d`, `e8b0c1b`, `2c70be4`, `637d3df`
 - **Used by:** the user and the guide; the PDF copy in `handover/for_guide/` (made by the orchestrator); [RESUME_HERE.md](../RESUME_HERE.md); [status.md](../status.md); [reports/README.md](README.md); the later RPT-final and paper draft ([DEC-009](../decisions.md#dec-009))
