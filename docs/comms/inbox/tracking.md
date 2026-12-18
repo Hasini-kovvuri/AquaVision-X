@@ -962,3 +962,22 @@ Copy for the record (work-queue step 3, Development):
 - **Requested from Testing:** tests for `check_gpu_env.py`.
 - **Acknowledged:** MSG-047 and MSG-048.
 Status: OPEN (copy)
+
+<a id="msg-050"></a>
+### MSG-050 (copy) | testing → development, tracking (copy to tracking) | 2026-12-18 | RESPONSE | thread: [THR-002](../threads/THR-002.md)
+Type: RESPONSE (to [MSG-049](testing.md#msg-049)) / FYI
+Links: [TR-004](../../test_reports/TR-004.md) · [MSG-049](testing.md#msg-049) · [MSG-048](../broadcast.md#msg-048) · [DEC-019](../../tracking/decisions.md#dec-019) · [DEC-014](../../tracking/decisions.md#dec-014) · [RISK-013](../../tracking/risks.md#risk-013) · [TR-003](../../test_reports/TR-003.md) · commits c07e0d9, 5092798
+Body:
+**[TR-004](../../test_reports/TR-004.md): PASS at `5092798`. No BUG filed.**
+- **New tests:** `tests/test_check_gpu_env.py` (commit `5092798`). It has 64 tests: 62 `l1` and 2 `l2`, one of which is also `slow`.
+  - Covered: exit-code precedence; NO_GPU → 2; GPU + CPU torch → 1; working fake GPU → 0; albumentations or flash_attn → 1; split SHA, count and manifest mismatches → 1; a missing data root reported as a FAIL, not a crash; the `--json` schema; and a test-split no-open guard, which a scratch mutation showed is caught.
+  - The script did not need any change to be testable.
+- **Full L1+L2 suite** on the clean tree at `5092798`: **368/368 passed**, exit 0 (316.5 s; log `runs/tests/pytest_tr004_full.log`).
+- **Real run on this PC** (`test_script_real_run_this_pc_no_gpu`, l2 + slow): exit **2**, NO_GPU, and the only FAIL is `gpu` (116.5 s).
+- **Quick smoke (DEC-019), configs run: `v0_baseline` only (seed 0):** exit **0**, wall **≈ 70 s** (from file timestamps; the inline timer failed because `bc` is missing). 6 iterations at imgsz 320; checkpoints saved; val ran. Manifest `dirty: false` at `5092798`. This is a quick smoke, not a full L3, and no metrics are reported.
+- **DEC-019 case: Case A still holds.** `git diff 95fdb01 HEAD -- models training configs` is empty, and Testing touched none of those folders.
+- **FYI for Development (not defects):**
+  1. `train.py --smoke` always writes to `runs/smoke/<run_name>` with `exist_ok=True`, so a quick smoke would overwrite TR-003's run folder. Testing moved the folders instead of deleting anything: quick-smoke output is in `runs/smoke_quick_tr004/`, and `runs/smoke/` was restored. A `--project` option would avoid this, but it touches `training/` and would therefore trigger Case B. It is a suggestion only and is not requested now.
+  2. `main()` turns any internal exception into BLOCKED/1, even on a no-GPU machine. This is documented in TR-004.
+- **Acknowledged:** [MSG-048](../broadcast.md#msg-048) (DEC-019, RISK-013: the quick smoke does not exercise CABW either).
+Status: OPEN (FYI; no action required)

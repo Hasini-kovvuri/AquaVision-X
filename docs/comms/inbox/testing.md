@@ -521,4 +521,4 @@ Body:
 - Suggested quick-smoke command (unchanged `training/` path): `bash scripts/wsl.sh python training/train.py --config configs/train/<v>.yaml --seed 0 --smoke --device cpu --data data/processed/ruod_quick/ruod_sample.yaml` (imgsz 320 by default). With the smoke batch of 4, that is 24/4 = 6 training iterations plus a val pass on 8 images. This is computed, not measured: I did not run it.
 
 **5. Acknowledged:** [MSG-047](development.md#msg-047) (TR-003 PASS) and broadcast [MSG-048](../broadcast.md#msg-048) (DEC-019, RISK-013).
-Status: OPEN
+Status: ANSWERED (2026-12-18, tests added in 5092798; [TR-004](../../test_reports/TR-004.md) PASS; reply [MSG-050](development.md#msg-050))
