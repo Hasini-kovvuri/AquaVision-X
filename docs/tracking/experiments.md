@@ -74,7 +74,9 @@ Shared by EXP-001 to EXP-007 (and the val images used by EXP-008). Logged by Tra
 | Commit state | `configs/splits/` **untracked, to be committed** (orchestrator) |
 | Leakage audit | **887 of 4,200 test images have a near-duplicate in train** (reported, split not changed) → [RISK-012](risks.md#risk-012) |
 | Run 1 outcome | Stopped loudly on 1 JSON/image size mismatch (`008431.jpg`, EXIF orientation) → [DEC-006](decisions.md#dec-006) option A; implementation pending verification. Re-run must reproduce the split files above byte-for-byte (the split does not change under DEC-006) |
-| G1 Data | **NOT PASSED** (no L0 data-validation TR yet) |
+| G1 Data | ~~**NOT PASSED** (no L0 data-validation TR yet)~~ **PASSED 2026-12-18 (complete):** scoped L0 PASS in [TR-003 #l0-signoff](../test_reports/TR-003.md#l0-signoff), completed by [TR-009](../test_reports/TR-009.md) (decode 14,000/14,000; 0 label violations in 74,904 lines; 0 train–val exact/near pairs; per-class counts; licence record "licence unconfirmed") |
+| Boxes (re-run r2, after DEC-006; measured by TR-009) | train **43,939** · val 7,996 · test 22,969 (`runs/prepare_ruod_r2.log`, independently confirmed by [TR-009](../test_reports/TR-009.md) Check 2). The run-1 train count 43,938 above was one box lower because run 1 dropped `008431.jpg`'s bottom box before the DEC-006 fix |
+| Classes check | class IDs 0–9 in every label line, names from `ruod.yaml` ([TR-009](../test_reports/TR-009.md) Check 2–3); per-class counts: [TAB-12](../paper/figures_tables.md#tab-12) |
 
 ## Links
 

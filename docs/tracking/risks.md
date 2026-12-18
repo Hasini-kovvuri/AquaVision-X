@@ -16,6 +16,9 @@
 | [RISK-012](#risk-012) | Train/test leakage (exact + near duplicates) in the official RUOD split | Medium | OPEN (2026-12-17; **measured 2026-12-18, [TR-005](../test_reports/TR-005.md)**) — **887 / 4,200 (21.1 %) test images have an exact or near train/val duplicate** (union; exact 349 ⊆ near 887); 224/405 byte-identical pairs have different RUOD labels; split unchanged; mitigation **ACTIVE**: clean test subset 3,313 images, SHA256 `7ad940f5…`, [DEC-016](decisions.md#dec-016) |
 | [RISK-013](#risk-013) | CABW (V3) reweighting never exercised in smoke tests (3-epoch warm-up) | **Low** (was Medium) | OPEN (reduced 2026-12-18) — the user REJECTED [DEC-020](decisions.md#dec-020) (accept as limitation); **code path now tested end to end** ([TR-007](../test_reports/TR-007.md) PASS: V3/V4 at warm-up 0, 10/10 class weights ≠ 1; V0–V2 no CABW log). Remaining: **CABW's effect on accuracy** is untested and needs L4 on the GPU; run-time confirmation README_TRAINING §G4.2 item 3 |
 | [RISK-014](#risk-014) | Reduced L3 coverage per Loop A cycle (quick smoke) | Low | OPEN (2026-12-18) — accepted with user decision [DEC-019](decisions.md#dec-019); mitigated by the step-6 case rule |
+| [RISK-015](#risk-015) | RUOD dataset licence unconfirmed (redistribution) | Low | OPEN (2026-12-18) — no redistribution; the trainer downloads from the official links; reconsider before any Kaggle dataset upload ([DEC-011](decisions.md#dec-011) pause) |
+
+**Update 2026-12-18 (Tracking, L0 completion, [TR-009](../test_reports/TR-009.md)):** new [RISK-015](#risk-015) (Low): RUOD licence unconfirmed (suggested by Research, [MSG-064](../comms/inbox/tracking.md#msg-064-copy)). [RISK-012](#risk-012) unchanged (TR-009 confirms 0 train–val exact/near pairs, which concerns the train/val side only; train/val → test leakage stays as measured in TR-005). No other severity or status changed.
 
 **Update 2026-12-18 (Tracking, records clean-up after TR-008):** summary rows RISK-004 (execution now verified on CPU; GPU/AMP untested) and RISK-011 (Development's pin/README note done in `c07e0d9`) brought up to date; RISK-006's residual `wsl` allow-list item is closed by the user's [DEC-021](decisions.md#dec-021). No severity or status changed.
 
@@ -192,6 +195,14 @@ Opened 2026-12-18 with user decision [DEC-019](decisions.md#dec-019). After TR-0
 - **Owner:** Testing (runs), Tracking (case check).
 - *Status: OPEN (accepted by the user's decision; monitored).*
 
+<a id="risk-015"></a>
+### RISK-015 RUOD dataset licence unconfirmed — redistribution (Low)
+Opened 2026-12-18 (Tracking, on Research's suggestion in [MSG-064](../comms/inbox/tracking.md#msg-064-copy)). Research found no explicit licence or terms of use for the RUOD images and annotations: the official repository `dlut-dimt/RUOD` has an Apache-2.0 `LICENSE` file that covers the repository and is not stated to cover the dataset; the download mirror `xiaoDetection/RUOD` states no licence; the paper's terms were not verified (ScienceDirect HTTP 403) ([dataset_source_record.md](../research/dataset_source_record.md), `61b2c85`; `data/README.md`, `a574e82`: "Licence: unconfirmed"). Testing confirmed only that the record exists ([TR-009](../test_reports/TR-009.md) Check 5); the licence itself is **unverified**.
+- **Risk:** any redistribution of RUOD images or annotations by the project could conflict with the dataset's actual terms. Possible triggers: uploading RUOD as a Kaggle dataset (paused, [DEC-011](decisions.md#dec-011); fallback only, [DEC-013](decisions.md#dec-013)), handing the external trainer a copy instead of letting them download it, or committing data to the repository. Academic use with citation (`fu2023ruod`) is the project's stated position.
+- **Mitigation:** no redistribution (the repo ignores `data/raw/` and `data/processed/`; only `data/README.md` and the split lists by file name are committed); the external trainer downloads RUOD from the official links (`scripts/download_ruod.py`, SHA256-checked); **reconsider before any Kaggle dataset upload** or other sharing (needs a user DEC); optionally ask the dataset authors for explicit terms.
+- **Owner:** Research (licence status), orchestrator/user (any sharing decision).
+- *Status: OPEN (Low).*
+
 ## Links
 
 - Depends on: [tracking agent §6](../../.claude/agents/tracking.md), [decisions.md](decisions.md), [PROJECT_DIRECTION.md](../../PROJECT_DIRECTION.md)
@@ -199,5 +210,6 @@ Opened 2026-12-18 with user decision [DEC-019](decisions.md#dec-019). After TR-0
 - Depends on (RISK-013 reduction, 2026-12-18): [TR-007](../test_reports/TR-007.md), [MSG-057](../comms/inbox/tracking.md#msg-057), [DEC-020](decisions.md#dec-020-rejected), `tests/test_cabw_e2e.py`
 - Depends on (RISK-012 measured, RISK-013 handling): [TR-005](../test_reports/TR-005.md), [MSG-051](../comms/inbox/tracking.md#msg-051), [DEC-020](decisions.md#dec-020), [README_TRAINING.md §G4.2](../../README_TRAINING.md), `tests/test_cabw.py`
 - Depends on (RISK-013, RISK-014): [TR-003](../test_reports/TR-003.md), [MSG-047](../comms/inbox/tracking.md#msg-047-copy), [DEC-019](decisions.md#dec-019)
+- Depends on (RISK-015, 2026-12-18): [dataset_source_record.md](../research/dataset_source_record.md), `data/README.md`, [MSG-064](../comms/inbox/tracking.md#msg-064-copy), [MSG-065](../comms/inbox/tracking.md#msg-065-copy), [TR-009](../test_reports/TR-009.md)
 - Depends on (2026-12-18): [DEC-012](decisions.md#dec-012), [DEC-013](decisions.md#dec-013), [DEC-014](decisions.md#dec-014), [DEC-016](decisions.md#dec-016), [DEC-017](decisions.md#dec-017), [MSG-032](../comms/inbox/tracking.md#msg-032)
 - Used by: [status.md](status.md), [weekly/](weekly/README.md), [reports/](reports/README.md), [MSG-001](../comms/broadcast.md#msg-001), [traceability.md](traceability.md)

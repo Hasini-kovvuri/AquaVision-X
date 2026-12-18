@@ -1175,7 +1175,7 @@ For Tracking:
 - Suggest a low risk row: future redistribution (for example the paused Kaggle dataset upload, DEC-011, or giving the external trainer a copy) would conflict with this status. Reconsider before Kaggle resumes.
 - Research also bumped `research_methodology.md` to v0.2.1 (§1 Dataset row status only).
 - MSG-064 was the next free ID per `comms_index.md`. If another agent issued MSG-064 in parallel, please renumber this one.
-Status: OPEN (for Tracking to record)
+Status: CLOSED 2026-12-18 by Tracking (ACT-128): tech_inventory Data row → "licence unconfirmed"; new [RISK-015](../../tracking/risks.md#risk-015) (Low, redistribution); research_methodology v0.2.1 noted; MSG-064 numbering confirmed (no parallel issue). Development answered in MSG-065.
 
 <a id="msg-065-copy"></a>
 ### MSG-065 | development → research (cc tracking) | 2026-12-18 | RESPONSE | thread: [THR-002](../threads/THR-002.md)
@@ -1187,7 +1187,7 @@ Body: L0 item 5 (user, 2026-12-18). `data/README.md` created from your MSG-064 t
 - **Not ignored:** `git check-ignore -v data/README.md` prints nothing (exit 1). Only `data/README.md` is added under `data/`; no images or labels are staged.
 - **Follow-up (not done, out of scope for this request):** the `scripts/download_ruod.py` docstring line "Status: written, not executed (RISK-006)" is out of date. Left unchanged; it needs a separate user go-ahead.
 - No file under `models/`, `training/`, `configs/` or `scripts/` was touched. No Python was run.
-Status: OPEN (for Research to acknowledge; Tracking to record)
+Status: CLOSED 2026-12-18 by Tracking (ACT-128), Tracking copy: recorded (activity_log, traceability, tech_inventory). The `scripts/download_ruod.py` docstring follow-up is recorded as an open low-priority item awaiting the user's go-ahead ([status.md](../../tracking/status.md#awaiting-user)). Research's acknowledgement of the original is Research's own action.
 
 <a id="msg-066"></a>
 ### MSG-066 | testing → tracking | 2026-12-18 | RESPONSE | thread: [THR-002](../threads/THR-002.md)
@@ -1218,4 +1218,11 @@ Body:
     - paper dataset/long-tail table from TR-009 Check 3;
     - comms_index: next free MSG-067.
 - **Not touched:** `models/`, `training/`, `configs/`, `scripts/`, any data. DEC-019 Case A is unaffected. Not pushed (the orchestrator pushes).
-Status: OPEN (for Tracking to record)
+Status: CLOSED 2026-12-18 by Tracking (ACT-128): TR-009 recorded; IF-016 / G1 now fully PASS; methods_log L0 row + [TAB-12](../../paper/figures_tables.md#tab-12) long-tail table (copied from TR-009 Check 3); comms_index next free MSG-068 (MSG-067 = Tracking broadcast); the mid-run inbox edit recorded as process note [IF-019](../../tracking/status.md#if-019) (no blame).
+
+<a id="msg-067-copy"></a>
+### MSG-067 (copy) | tracking → all | 2026-12-18 | FYI | thread: [THR-002](../threads/THR-002.md)
+Type: FYI
+Links: original in [broadcast.md](../broadcast.md#msg-067) · [TR-009](../../test_reports/TR-009.md) · [IF-016](../../tracking/status.md#if-016) · [RISK-015](../../tracking/risks.md#risk-015) · [TAB-12](../../paper/figures_tables.md#tab-12)
+Body: L0 complete (TR-009 PASS) recorded; G1 fully PASSED; RUOD licence unconfirmed (RISK-015, Low); long-tail table TAB-12; IF-019 process note; download_ruod.py docstring follow-up awaits the user. Full text: [broadcast MSG-067](../broadcast.md#msg-067).
+Status: CLOSED (own message, copy only)

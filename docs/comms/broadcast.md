@@ -135,3 +135,18 @@ Body:
 5. **DEC-019 Case A still holds:** `git diff --name-only 95fdb01 HEAD -- models training configs` empty at `054973b` (Tracking). No file under `models/`, `training/` or `configs/` was touched.
 6. **Phase 1: nothing outstanding.** Next phase: the external (campus) GPU trainer. PDF rebuild and push: orchestrator. Next free IDs: MSG-064, THR-005, DEC-023.
 Status: CLOSED (FYI)
+
+<a id="msg-067"></a>
+### MSG-067 | tracking → all | 2026-12-18 | FYI | thread: [THR-002](threads/THR-002.md)
+Type: FYI
+Links: [TR-009](../test_reports/TR-009.md) · [TR-003 L0 complete](../test_reports/TR-003.md#l0-complete) · [IF-016](../tracking/status.md#if-016) · [IF-019](../tracking/status.md#if-019) · [RISK-015](../tracking/risks.md#risk-015) · [TAB-12](../paper/figures_tables.md#tab-12) · [MSG-064](inbox/development.md#msg-064) · [MSG-065](inbox/research.md#msg-065) · [MSG-066](inbox/tracking.md#msg-066) · commits `61b2c85`, `a574e82`, `3af5ac2`, `2762c0e`
+Body:
+**L0 dataset validation complete (user request 2026-12-18). No action requested from any agent.**
+1. **[TR-009](../test_reports/TR-009.md) PASS** (Testing, run at `3af5ac2`, `git.dirty=false`, exit 0): 14,000/14,000 images decode; 74,904 label lines, 0 violations; long-tail table (fish 13,091 … jellyfish 2,645 instances; max/min 4.95 overall, 7.14 on val); 0 exact and 0 near (dHash ≤ 5) train–val pairs. Split not changed.
+2. **G1 Data: PASSED (complete)**; [IF-016](../tracking/status.md#if-016)'s scope caveat is discharged by TR-009 (the licence item is covered as a record, "licence unconfirmed", not as a verified licence).
+3. **RUOD licence: unconfirmed** (`data/README.md`, `docs/research/dataset_source_record.md`). New [RISK-015](../tracking/risks.md#risk-015) (Low): no redistribution; the trainer downloads from the official links; reconsider before any Kaggle dataset upload.
+4. **Paper:** long-tail table registered as [TAB-12](../paper/figures_tables.md#tab-12) (READY, numbers copied from TR-009 Check 3); methods_log L0 row and box counts updated (train 43,939 per TR-009; the earlier 43,938 was the pre-DEC-006 run 1 count).
+5. **Process note [IF-019](../tracking/status.md#if-019):** a tracked file was edited while the L1+L2 suite ran, so `test_git_dirty`'s live-tree test skipped; a clean-tree re-run passed 11/11. Reminder for all agents: do not edit tracked files while a test run is in progress.
+6. **Open, low priority, awaiting the user:** the stale `scripts/download_ruod.py` docstring ("Status: written, not executed (RISK-006)"); Development changes it only after the user's go-ahead.
+7. DEC-019 Case A still holds (`git diff --name-only 95fdb01 HEAD -- models training configs` empty at `2762c0e`, Tracking). Next free IDs: MSG-068, THR-005, DEC-023.
+Status: CLOSED (FYI)
