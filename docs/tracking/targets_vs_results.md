@@ -27,7 +27,18 @@ Per version: the frozen TGT (set by Research, frozen by Tracking), then each att
 | SHA256 before (HEAD `ab16f66`) | `d8cdd563a0a5f3a4d841b7550d7120371f43f8981019a8de60215fc87d0f7a59` (git blob `b1881f7dd71f9d2a05580d3d4cb2c8a1b5ce0c36`) |
 | **SHA256 after (working copy)** | **`c1552efc4d254befef7f9a590dbb59fc6dca7dab0fbdc13d514d06a3009eb6f6`** (git blob `2f26b595804b6cbee3a30c245dcae732e111b74c`, 19,307 bytes). Computed by the orchestrator and recomputed by Tracking 2026-12-18 ~07:10 IST. **Not yet committed** |
 | Content check | Word-diff (orchestrator; repeated by Tracking with `git diff --word-diff=porcelain`): every removed token is a target value that reappears identical with " pp" appended (+0.5, +0.8, 0.0 ×2, +0.3 ×2, (+0.3), +0.2, +1.0, −0.1, 0.2, 0.5); other changes are the header, the unit note and the 0–1/points annotations. **No numeric value, comparison, seed rule or decision rule changed.** |
-| Watch value from now | `c1552efc…eb6f6`. Any later change to the file without a DEC is an integrity flag |
+| Watch value from now | `c1552efc…eb6f6` (committed in `422bc2d`). Any later change to the file without a DEC is an integrity flag. **Superseded as the watch value by [FRZ-001-A2](#frz-001-a2) (2026-12-18)** |
+
+<a id="frz-001-a2"></a>
+### FRZ-001-A2 — Authorised link/wording-only edit to the frozen targets file (2026-12-18)
+| Field | Value |
+|---|---|
+| Authority | Completes the [DEC-015](decisions.md#dec-015) edit recorded in [FRZ-001-A1](#frz-001-a1): the unit note said the decision was "to be logged by Tracking in decisions.md"; it now links DEC-015. Requested in [MSG-044](../comms/inbox/tracking.md#msg-044) (work-queue step 5) and reported in [MSG-052](../comms/inbox/tracking.md#msg-052) item 4. No new DEC needed: no target content changes |
+| Edit | `docs/research/performance_targets.md` v0.2.1 → **v0.2.2** by Research (commit `79cf54d`): (1) header version string "0.2.1 (unit wording only)" → "0.2.2 (link only)" plus a 0.2.2 change-summary sentence; (2) in the [unit note](../research/performance_targets.md#unit-clarification-2026-12-18), "to be logged by Tracking in [decisions.md](…)" → "as [DEC-015](…)". Nothing else |
+| SHA256 before (`58cf7e0`, = FRZ-001-A1 value) | `c1552efc4d254befef7f9a590dbb59fc6dca7dab0fbdc13d514d06a3009eb6f6` (git blob `2f26b595804b6cbee3a30c245dcae732e111b74c`) |
+| **SHA256 after (`79cf54d`)** | **`da0a42f3eca1f5459df6d7c6396ab8c991204aeab8330614fb39091d23256969`** (git blob `3f38ef0a995c72ab74c7e156de031bfd83f360a8`, 19,592 bytes, LF). Computed by the orchestrator; recomputed by Tracking 2026-12-18 from the working copy at `79cf54d` (clean tree) |
+| Content check | Word-diff `git diff --word-diff=plain 58cf7e0 79cf54d -- docs/research/performance_targets.md` (orchestrator; re-run by Tracking): exactly two changed lines (header, unit note), changes as listed under Edit. **No numeric value, comparison, seed rule or decision rule changed** |
+| Watch value from now | `da0a42f3…69`. Any later change to the file without a DEC is an integrity flag ([IF-015](status.md#if-015)) |
 
 <a id="frozen-protocol"></a>
 ## Frozen training protocol (comparisons depend on it)
@@ -48,7 +59,7 @@ Source: [research_methodology.md §1](../research/research_methodology.md#protoc
 | YOLOv13 code | Submodule `third_party/yolov13` pinned at `73289949533efac82bb5f72ec19b746618656bd2` (AGPL-3.0) | Recorded |
 | Efficiency | Measured on this PC (inference only): `model.info()` @640; ORT CPU EP FP32 batch 1, fixed threads, 50 warm-up + 200 timed iterations, median; ONNX size | Frozen (comparison rule); allowed under DEC-004 ([APR-010](approvals.md#apr-010)) |
 | Augmentation | Ultralytics defaults; **albumentations EXCLUDED** from every environment ([DEC-014](decisions.md#dec-014), 2026-12-18) | Decided |
-| Δ unit | mAP percentage points (pp) ([DEC-015](decisions.md#dec-015), [FRZ-001-A1](#frz-001-a1)) | Decided (wording only) |
+| Δ unit | mAP percentage points (pp) ([DEC-015](decisions.md#dec-015), [FRZ-001-A1](#frz-001-a1); DEC-015 link added in [FRZ-001-A2](#frz-001-a2)) | Decided (wording only) |
 | Tally | MET iff mean Δ ≥ target **and** mean Δ > 1 × max(std_new, std_base) **and** all cost limits hold | Frozen |
 
 ## Per-version targets and results

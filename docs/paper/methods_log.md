@@ -7,7 +7,7 @@ The exact experimental setup as known now. "Pending" items must be fixed before 
 ## Dataset
 | Item | Value | Evidence |
 |---|---|---|
-| Dataset | RUOD only, 10 classes (holothurian, echinus, scallop, starfish, fish, corals, diver, cuttlefish, turtle, jellyfish) | [DEC-001](../tracking/decisions.md#dec-001), `configs/splits/split_manifest.json` |
+| Dataset | RUOD only, 10 classes (holothurian, echinus, scallop, starfish, fish, corals, diver, cuttlefish, turtle, jellyfish). Cite as Fu et al. 2023, *Neurocomputing* 517:243–256, DOI 10.1016/j.neucom.2022.10.039 (verified via Crossref by Research 2026-12-18; full text not read, so dataset statistics are not verified from the paper) | [DEC-001](../tracking/decisions.md#dec-001), `configs/splits/split_manifest.json`, `references.bib`: `fu2023ruod` |
 | Official split | train 9,800 / test 4,200 | `instances_{train,test}.json`, [tech_inventory.md](../tracking/tech_inventory.md) |
 | AVX split (frozen) | **train 8,330 / val 1,470 / test 4,200**; val = 15% of official train, near-duplicate-aware grouping (dHash 9×8, 64 bit, threshold 5 bits; 8,493 groups), seed 0 | [DEC-003](../tracking/decisions.md#dec-003), [data record](../tracking/experiments.md#data-ruod-split) |
 | Boxes | train 43,938 · val 7,996 · test 22,969 | `runs/prepare_ruod_2026-12-17.log` |
@@ -29,7 +29,7 @@ The exact experimental setup as known now. "Pending" items must be fixed before 
 | flash-attn | disabled in training, evaluation and export | [frozen protocol](../tracking/targets_vs_results.md#frozen-protocol) |
 | Augmentation | Ultralytics defaults; **albumentations EXCLUDED** from every environment (user decision 2026-12-18; every L3 smoke run already ran without it) | [DEC-014](../tracking/decisions.md#dec-014) |
 | Δ unit | All accuracy Δ targets and margins are in **mAP percentage points (pp)** (+0.5 pp = +0.005 on the 0–1 scale); cost limits in % are relative; wording-only clarification, values unchanged | [DEC-015](../tracking/decisions.md#dec-015), [unit note](../research/performance_targets.md#unit-clarification-2026-12-18), [FRZ-001-A1](../tracking/targets_vs_results.md#frz-001-a1) |
-| Targets | frozen before code: TGT-V0…V4, SHA256 `d8cdd563…7a59`; wording-only unit edit 2026-12-18 → SHA256 `c1552efc…eb6f6` (values unchanged) | [FRZ-001](../tracking/targets_vs_results.md#freeze-2026-12-16), [FRZ-001-A1](../tracking/targets_vs_results.md#frz-001-a1) |
+| Targets | frozen before code: TGT-V0…V4, SHA256 `d8cdd563…7a59`; wording-only unit edit 2026-12-18 → SHA256 `c1552efc…eb6f6` (values unchanged); link-only edit 2026-12-18 (DEC-015 link, v0.2.2, `79cf54d`) → SHA256 `da0a42f3…69` (values unchanged) | [FRZ-001](../tracking/targets_vs_results.md#freeze-2026-12-16), [FRZ-001-A1](../tracking/targets_vs_results.md#frz-001-a1), [FRZ-001-A2](../tracking/targets_vs_results.md#frz-001-a2) |
 | Architecture status | Option C approved by the guide "for now"; keep/drop per module decided by Loop B against the frozen targets | [DEC-012](../tracking/decisions.md#dec-012) |
 
 ## Hardware

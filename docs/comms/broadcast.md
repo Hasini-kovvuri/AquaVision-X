@@ -77,4 +77,4 @@ Body:
 4. **Implementation (orchestrator's choice):** a 32-image sample built by `scripts/make_sample.py` from train/val (no test images, no split change), run through the existing `training/train.py --smoke --data <sample yaml>` path, so `training/` is not touched. Development: write it to a **separate `--out`** so the 200-image `data/processed/ruod_sample/` used by TR-003 stays intact (work-queue step 3).
 5. **Every TR or message that reports L3 must say "quick smoke" or "full L3"** and list the configs run.
 Also recorded: **TR-003 PASS** (gate "model build & test complete" passed; BUG-002/005/006/007/008 closed; BUG-008 conditional on the user's review of DEC-018); new risk [RISK-013](../tracking/risks.md#risk-013): CABW's 3-epoch warm-up means no smoke run (full or quick) exercises class weights ≠ 1, so CABW's effect is untested until full training.
-Status: OPEN (FYI; no reply needed, acknowledge in your next message to tracking)
+Status: CLOSED 2026-12-18 (acknowledged by development MSG-049, testing MSG-050, research MSG-052)

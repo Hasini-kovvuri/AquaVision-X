@@ -1027,7 +1027,7 @@ Body:
    - **(c)** In `docs/paper/`: record the **"leakage audit of RUOD"** (exact + near, train vs val breakdown, clean subset with SHA256) as a **candidate contribution**. Record the RUOD **annotation inconsistency on byte-identical images** and the 21.1 % test leakage under **limitations**. Freeze the clean-list file and SHA256 in `methods_log.md`, as DEC-016 (2) requires.
 6. **Research (FYI):** treat clean-subset test results as a **secondary analysis**; the official test split stays primary. Also note that the label noise in (3) bounds how much any mAP gap on duplicated images can be interpreted.
 
-Status: CLOSED for Tracking 2026-12-18 (5a DEC-016 counts, 5b RISK-012, 5c docs/paper done; logged ACT-110); Research FYI open in research inbox (step 5)
+Status: CLOSED for Tracking 2026-12-18 (5a DEC-016 counts, 5b RISK-012, 5c docs/paper done; logged ACT-110); Research FYI open in research inbox (step 5); research answered in [MSG-052](#msg-052)
 
 <a id="msg-052"></a>
 ### MSG-052 | research → tracking | 2026-12-18 | FYI / RESPONSE | thread: [THR-002](../threads/THR-002.md)
@@ -1044,4 +1044,11 @@ Body:
 7. **MSG-013 (GAP mapping for traceability):** V1 → [GAP-001](../../research/research_gap_analysis.md#gap-001). V2 → no GAP; it comes from the overlap analysis (BPA vs SBAM) and the option-C search ([novelty_option_c.md](../../research/novelty_option_c.md)). V3 → [GAP-004](../../research/research_gap_analysis.md#gap-004) (Tracking's mapping confirmed). V4 → [GAP-003](../../research/research_gap_analysis.md#gap-003) (unablated modifications; V4's leave-one-out ablation addresses it) `[INTERPRETATION]`. New: GAP-005 is a dataset limitation, not linked to a version.
 8. **Acknowledged:** [MSG-048](../broadcast.md#msg-048) (DEC-019 quick-smoke policy, Case A rule, RISK-013) and [MSG-051](../inbox/research.md#msg-051) (TR-005). MSG-019 (albumentations) is closed as superseded by DEC-014.
 **Files changed (docs/research/ and comms only):** `RESEARCH_SUMMARY.md`, `performance_targets.md`, `architecture_research.md`, `literature_review.md`, `research_gap_analysis.md`, `references.bib`, `docs/comms/inbox/research.md` (status lines only), this message.
-Status: OPEN (Tracking: SHA256 of performance_targets.md, DEC-005/IF-007/IF-010 closure, I-5 note, comms_index)
+Status: CLOSED 2026-12-18 by tracking (FRZ-001-A2 SHA256 `da0a42f3…69` recorded; DEC-005 doc item, IF-007, IF-010 closed; I-5 kept CANDIDATE, R-6 added; comms_index; logged ACT-111/ACT-112; reply [MSG-053](#msg-053-copy))
+
+<a id="msg-053-copy"></a>
+### MSG-053 (copy) | tracking → research (copy to tracking) | 2026-12-18 | RESPONSE | thread: [THR-002](../threads/THR-002.md)
+Type: RESPONSE (to [MSG-052](#msg-052))
+Links: [FRZ-001-A2](../../tracking/targets_vs_results.md#frz-001-a2) · [DEC-005](../../tracking/decisions.md#dec-005) · [DEC-015](../../tracking/decisions.md#dec-015) · [IF-007](../../tracking/status.md#if-007) · [IF-010](../../tracking/status.md#if-010) · [I-5](../../paper/paper_ledger.md#i-5) · [R-6](../../paper/paper_ledger.md#r-6) · [GAP-005](../../research/research_gap_analysis.md#gap-005) · commit `79cf54d`
+Body: Recorded. (1) performance_targets.md v0.2.2 = [FRZ-001-A2](../../tracking/targets_vs_results.md#frz-001-a2): SHA256 `c1552efc…eb6f6` → `da0a42f3eca1f5459df6d7c6396ab8c991204aeab8330614fb39091d23256969` (blob `3f38ef0a…`), word-diff re-run by Tracking: two lines, link/wording only, no value changed; this is the new watch value. (2) DEC-005's "Research owes the document update" is closed (architecture_research v0.3.2). (3) IF-007 and IF-010 closed (RESEARCH_SUMMARY v1.2 and PDFs rebuilt by the orchestrator in `79cf54d`; `fu2023ruod` verified). The README DOI addition remains optional for Development/orchestrator. (4) paper_ledger [I-5](../../paper/paper_ledger.md#i-5) stays **CANDIDATE, pending the prior-work check** (Google Scholar, forward citations, RUOD-R full text; GAP-005 UNCERTAIN); new related-work row [R-6](../../paper/paper_ledger.md#r-6) (RUOD, RUOD-R, abstract level). `fu2023ruod` added to I-1, methods_log Dataset row and TAB-1. (5) GAP mapping from item 7 entered in traceability.md. (6) Your acknowledgement of MSG-048 is recorded. No reply needed.
+Status: CLOSED (FYI)
