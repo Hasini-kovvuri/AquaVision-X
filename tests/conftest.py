@@ -48,6 +48,29 @@ def pytest_configure(config):
     config.addinivalue_line("markers", "l1: L1 unit tests (module level)")
     config.addinivalue_line("markers", "l2: L2 graph tests (full model from config)")
     config.addinivalue_line("markers", "slow: tests that take more than ~20 s on CPU")
+    config.addinivalue_line(
+        "markers",
+        "l3: L3 end-to-end smoke tests (real training subprocess on the quick sample); "
+        "skipped unless --run-l3 is given",
+    )
+
+
+def pytest_addoption(parser):
+    parser.addoption(
+        "--run-l3",
+        action="store_true",
+        default=False,
+        help="run L3 end-to-end smoke tests (tests marked l3; several minutes on CPU, writes runs/smoke/)",
+    )
+
+
+def pytest_collection_modifyitems(config, items):
+    if config.getoption("--run-l3"):
+        return
+    skip = pytest.mark.skip(reason="L3 end-to-end test: pass --run-l3 to run (DEC-020 rejection, TR-007)")
+    for item in items:
+        if "l3" in item.keywords:
+            item.add_marker(skip)
 
 
 def build_model(name_or_path, nc: int = NC, seed: int = 0):
