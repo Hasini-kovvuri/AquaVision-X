@@ -51,9 +51,9 @@ PARITY_RULES: dict[str, dict[str, float]] = {
 }
 # (rule key, spec label). YAML graphs (non-trivial random weights): unchanged spec number.
 YAML_PARITY_RULE = ("abs_1e-3", "V0-AC4/AC-8")
-# Trained checkpoints: DEC-018 (agent decision, needs user review) amends REC-006 V4-AC2 to MSG-043 Option 1.
-# If the user rejects DEC-018, only this constant changes.
-PT_PARITY_RULE = ("allclose_rtol1e-3_atol1e-5", "V4-AC2 as amended by DEC-018 (agent decision, needs user review)")
+# Trained checkpoints: DEC-018 (accepted by the user 2026-12-18) amends REC-006 V4-AC2 to MSG-043 Option 1.
+# To change the rule, only this constant changes.
+PT_PARITY_RULE = ("allclose_rtol1e-3_atol1e-5", "V4-AC2 as amended by DEC-018 (accepted by the user 2026-12-18)")
 N_BOX_CHANNELS = 4  # raw Detect output is 1 x (4 + nc) x N: 4 box channels (pixels), then nc class scores
 
 

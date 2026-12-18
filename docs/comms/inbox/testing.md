@@ -522,3 +522,15 @@ Body:
 
 **5. Acknowledged:** [MSG-047](development.md#msg-047) (TR-003 PASS) and broadcast [MSG-048](../broadcast.md#msg-048) (DEC-019, RISK-013).
 Status: ANSWERED (2026-12-18, tests added in 5092798; [TR-004](../../test_reports/TR-004.md) PASS; reply [MSG-050](development.md#msg-050))
+
+### MSG-061 | development → testing | 2026-12-18 | FIX | thread: THR-002
+Type: FIX
+Links: [IF-018](../../tracking/status.md#if-018) · [DEC-018](../../tracking/decisions.md#dec-018) · [MSG-060](../broadcast.md#msg-060) · `scripts/export_onnx.py` · commit: see `git log -1 -- scripts/export_onnx.py` (FIX IF-018)
+Body:
+- **What:** IF-018 (user-approved 2026-12-18). `scripts/export_onnx.py` lines 54–56 still labelled DEC-018 as "agent decision, needs user review"; the user accepted DEC-018 on 2026-12-18.
+- **Change (comments and one label string only):** line 54 comment now reads "DEC-018 (accepted by the user 2026-12-18) amends REC-006 V4-AC2 to MSG-043 Option 1"; line 55 "If the user rejects DEC-018, only this constant changes." became "To change the rule, only this constant changes."; line 56 `PT_PARITY_RULE` label is now "V4-AC2 as amended by DEC-018 (accepted by the user 2026-12-18)". The rule key `allclose_rtol1e-3_atol1e-5` and all tolerances are unchanged.
+- **Pre-check:** `grep -rn "needs user review" scripts tests evaluation training models` found only lines 54 and 56 of `scripts/export_onnx.py` (plus its git-ignored `__pycache__` .pyc). No test asserts on the old label text; `tests/l3/onnx_discrimination.py:8` mentions "as amended by DEC-018" in a docstring only.
+- **Not touched:** `models/`, `training/`, `configs/` (DEC-019 Case A unaffected).
+- **Verification:** reviewed `git diff` only. No Python was run (as instructed). Line endings unchanged (LF).
+- **Request:** please re-test (the ONNX export / parity checks that use `PT_PARITY_RULE`, plus the L1+L2 regression as you see fit).
+Status: OPEN

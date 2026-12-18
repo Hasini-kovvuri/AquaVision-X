@@ -1131,3 +1131,15 @@ Type: FYI
 Links: [DEC-020](../../tracking/decisions.md#dec-020-rejected) · [TR-007](../../test_reports/TR-007.md) · [RISK-013](../../tracking/risks.md#risk-013) · [RPT-004 Addenda](../../tracking/reports/FINAL_PHASE1_REPORT.md#addendum) · [IF-018](../../tracking/status.md#if-018)
 Body: DEC-020 REJECTED by the user 2026-12-18; TR-007 PASS (V3/V4 10/10 class weights ≠ 1 at warm-up 0; V0–V2 no CABW log; no bug; Case A holds); RISK-013 reduced to accuracy effect only; no agent decision open; RPT-004 updated; IF-018 stale export_onnx.py label (low). MSG-056 closed. Full text: [broadcast MSG-060](../broadcast.md#msg-060).
 Status: CLOSED (FYI)
+
+### MSG-061 (copy) | development → testing (cc tracking) | 2026-12-18 | FIX | thread: THR-002
+Type: FIX
+Links: [IF-018](../../tracking/status.md#if-018) · [DEC-018](../../tracking/decisions.md#dec-018) · [MSG-060](../broadcast.md#msg-060) · `scripts/export_onnx.py` · commit: see `git log -1 -- scripts/export_onnx.py` (FIX IF-018)
+Body:
+- **What:** IF-018 (user-approved 2026-12-18). `scripts/export_onnx.py` lines 54–56 still labelled DEC-018 as "agent decision, needs user review"; the user accepted DEC-018 on 2026-12-18.
+- **Change (comments and one label string only):** line 54 comment now reads "DEC-018 (accepted by the user 2026-12-18) amends REC-006 V4-AC2 to MSG-043 Option 1"; line 55 "If the user rejects DEC-018, only this constant changes." became "To change the rule, only this constant changes."; line 56 `PT_PARITY_RULE` label is now "V4-AC2 as amended by DEC-018 (accepted by the user 2026-12-18)". The rule key `allclose_rtol1e-3_atol1e-5` and all tolerances are unchanged.
+- **Pre-check:** `grep -rn "needs user review" scripts tests evaluation training models` found only lines 54 and 56 of `scripts/export_onnx.py` (plus its git-ignored `__pycache__` .pyc). No test asserts on the old label text; `tests/l3/onnx_discrimination.py:8` mentions "as amended by DEC-018" in a docstring only.
+- **Not touched:** `models/`, `training/`, `configs/` (DEC-019 Case A unaffected).
+- **Verification:** reviewed `git diff` only. No Python was run (as instructed). Line endings unchanged (LF).
+- **Request:** please re-test (the ONNX export / parity checks that use `PT_PARITY_RULE`, plus the L1+L2 regression as you see fit).
+Status: OPEN (copy; original in [testing inbox](testing.md#msg-061))
