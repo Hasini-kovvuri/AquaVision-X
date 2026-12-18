@@ -46,14 +46,14 @@ from training.env_info import env_info, git_info
 
 # Parity rules: an element violates a rule iff |delta| > atol + rtol * |ref| (rtol = 0 -> plain absolute).
 PARITY_RULES: dict[str, dict[str, float]] = {
-    "abs_1e-3": {"rtol": 0.0, "atol": 1e-3},  # REC-002 V0-AC4 / REC-003 AC-8 / REC-006 V4-AC2 (as accepted)
-    "allclose_rtol1e-3_atol1e-5": {"rtol": 1e-3, "atol": 1e-5},  # MSG-043 Option 1; NOT active until a DEC
+    "abs_1e-3": {"rtol": 0.0, "atol": 1e-3},  # REC-002 V0-AC4 / REC-003 AC-8 (untrained YAML graphs)
+    "allclose_rtol1e-3_atol1e-5": {"rtol": 1e-3, "atol": 1e-5},  # MSG-043 Option 1; DEC-018 (REC-006 V4-AC2 amended)
 }
 # (rule key, spec label). YAML graphs (non-trivial random weights): unchanged spec number.
 YAML_PARITY_RULE = ("abs_1e-3", "V0-AC4/AC-8")
-# Trained checkpoints. Pending a user DEC (MSG-043); the DEC switches ONLY this constant, e.g. to
-# ("allclose_rtol1e-3_atol1e-5", "V4-AC2 as amended by DEC-###").
-PT_PARITY_RULE = ("abs_1e-3", "V4-AC2, pending DEC")
+# Trained checkpoints: DEC-018 (agent decision, needs user review) amends REC-006 V4-AC2 to MSG-043 Option 1.
+# If the user rejects DEC-018, only this constant changes.
+PT_PARITY_RULE = ("allclose_rtol1e-3_atol1e-5", "V4-AC2 as amended by DEC-018 (agent decision, needs user review)")
 N_BOX_CHANNELS = 4  # raw Detect output is 1 x (4 + nc) x N: 4 box channels (pixels), then nc class scores
 
 

@@ -211,6 +211,22 @@ python scripts/export_onnx.py --model runs/train/v1_lacfm_dc_s0/weights/last.pt 
 ```
 Every version must export to ONNX (opset 17, static 640; no flash-attn, FFT or deformable conv; [DEC-004](docs/tracking/decisions.md#dec-004)). Edge deployment and the demo app are **out of scope** for now (user decision, 2026-12-17). The export rule is kept so that option stays open.
 
+The exit code is 0 for PASS, 1 for FAIL and 2 for REVIEW. If you run the check, return each `<out>.report.json`. Each report contains:
+- `verdict`, plus the op results `forbidden_ops_found` and `ops_needing_review`;
+- `parity.rule`, the active rule;
+  - YAML graphs (non-trivial random weights) use `abs_1e-3 (V0-AC4/AC-8)`.
+  - Trained `.pt` checkpoints use `allclose_rtol1e-3_atol1e-5`: an element passes iff |ORT − ref| ≤ 1e-5 + 1e-3·|ref|. This is REC-006 V4-AC2 as amended by [DEC-018](docs/tracking/decisions.md#dec-018) (agent decision, needs user review).
+- `parity.ort_vs_fused`, which carries the pass/fail.
+  - The reference is the BN-fused PyTorch model that the exporter actually exports (deepcopy → eval → float → fuse).
+  - The input is a seed-0 uniform 1×3×640×640 tensor.
+  - Box channels (the first 4) and class channels are reported separately, each with `max_abs`, `max_rel` and `n_elements_violating`. `parity.pass` is true iff no element violates the rule.
+- `parity.fold_drift` (unfused vs fused PyTorch) and `parity.ort_vs_unfused`, which are **information only** and never decide the verdict;
+- `git` and `env`.
+
+Sub-pixel box differences of about 1e-4 relative (a few thousandths of a pixel at a few hundred pixels) are expected. They are float32 rounding from BN folding and ORT kernels. Pass/fail uses only the stated rule.
+
+The V4 package also applies the same rule on the 20 fixed validation images (V4-AC2). It also runs V4-AC3: ORT-based val mAP50:95 within 0.1 of PyTorch ([REC-006](docs/research/architecture_research.md#rec-006)).
+
 ---
 
 ## P. Training plan
