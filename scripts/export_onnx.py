@@ -16,8 +16,15 @@ Examples (repo root):
         --baseline-ops runs/onnx/v0.onnx.report.json
 
 Writes ``<out>`` and ``<out>.report.json`` (ops, verdict, parity, size). Exit code: 0 PASS,
-1 FAIL (forbidden op or parity above tolerance), 2 REVIEW.
-Status: written, not executed (RISK-006).
+1 FAIL (forbidden op or parity rule violated), 2 REVIEW.
+
+Parity (FIX-008 part 1, BUG-008 / MSG-043): the pass/fail reference is the BN-fused float model
+that the Ultralytics exporter actually exports (``deepcopy -> eval -> float -> fuse``, mirroring
+``third_party/yolov13/ultralytics/engine/exporter.py:312-317``), compared with ONNX Runtime on the
+seed-``--seed`` uniform input. ``fold_drift`` (unfused vs fused) and ``ort_vs_unfused`` are logged as
+information only. Each comparison is reported separately for the box channels (first 4 of the raw
+1x(4+nc)xN Detect output) and the class channels. The active rule is a module constant per input kind
+(``YAML_PARITY_RULE`` / ``PT_PARITY_RULE``); there is deliberately no CLI option to loosen it.
 """
 
 from __future__ import annotations
@@ -37,7 +44,17 @@ from models.modules import AVX_GATED_MODULE_TYPES, LACFM_DC
 from onnx_policy import check
 from training.env_info import env_info, git_info
 
-PARITY_TOL_MODEL = 1e-3  # REC-002 V0-AC4 / REC-003 AC-8 (model level)
+# Parity rules: an element violates a rule iff |delta| > atol + rtol * |ref| (rtol = 0 -> plain absolute).
+PARITY_RULES: dict[str, dict[str, float]] = {
+    "abs_1e-3": {"rtol": 0.0, "atol": 1e-3},  # REC-002 V0-AC4 / REC-003 AC-8 / REC-006 V4-AC2 (as accepted)
+    "allclose_rtol1e-3_atol1e-5": {"rtol": 1e-3, "atol": 1e-5},  # MSG-043 Option 1; NOT active until a DEC
+}
+# (rule key, spec label). YAML graphs (non-trivial random weights): unchanged spec number.
+YAML_PARITY_RULE = ("abs_1e-3", "V0-AC4/AC-8")
+# Trained checkpoints. Pending a user DEC (MSG-043); the DEC switches ONLY this constant, e.g. to
+# ("allclose_rtol1e-3_atol1e-5", "V4-AC2 as amended by DEC-###").
+PT_PARITY_RULE = ("abs_1e-3", "V4-AC2, pending DEC")
+N_BOX_CHANNELS = 4  # raw Detect output is 1 x (4 + nc) x N: 4 box channels (pixels), then nc class scores
 
 
 def make_nontrivial(model: torch.nn.Module, lam: float = 0.1, seed: int = 0) -> list[str]:
@@ -53,6 +70,42 @@ def make_nontrivial(model: torch.nn.Module, lam: float = 0.1, seed: int = 0) -> 
                 conv.bias.copy_(torch.randn(conv.bias.shape, generator=g) * 0.1)
             changed.append(name)
     return changed
+
+
+def compare(ref: np.ndarray, other: np.ndarray, rule: str) -> dict:
+    """Compare two raw Detect outputs (1 x (4+nc) x N) per channel group under ``rule``.
+
+    Returns {"box": {...}, "cls": {...}, "all_max_abs": float, "n_elements_violating": int}, where each
+    group holds max_abs, max_rel (= max |delta| / max(|ref|, 1e-6)), ref_magnitude_at_max_abs and
+    n_elements_violating (|delta| > atol + rtol * |ref|). A shape mismatch reports inf / all violating.
+    """
+    tol = PARITY_RULES[rule]
+    if ref.shape != other.shape:
+        inf = float("inf")
+        grp = {"max_abs": inf, "max_rel": inf, "ref_magnitude_at_max_abs": None, "n_elements_violating": -1}
+        return {"box": dict(grp), "cls": dict(grp), "all_max_abs": inf, "n_elements_violating": -1,
+                "shape_mismatch": [list(ref.shape), list(other.shape)]}
+    ref64, oth64 = ref.astype(np.float64), other.astype(np.float64)
+    out: dict = {}
+    total = 0
+    for name, sl in (("box", slice(0, N_BOX_CHANNELS)), ("cls", slice(N_BOX_CHANNELS, None))):
+        r, o = ref64[:, sl], oth64[:, sl]  # channel axis is dim 1
+        d = np.abs(o - r)
+        if d.size == 0:
+            out[name] = {"max_abs": 0.0, "max_rel": 0.0, "ref_magnitude_at_max_abs": None, "n_elements_violating": 0}
+            continue
+        i = int(np.argmax(d))
+        nviol = int((d > tol["atol"] + tol["rtol"] * np.abs(r)).sum())
+        total += nviol
+        out[name] = {
+            "max_abs": float(d.flat[i]),
+            "max_rel": float((d / np.maximum(np.abs(r), 1e-6)).max()),
+            "ref_magnitude_at_max_abs": float(abs(r.flat[i])),
+            "n_elements_violating": nviol,
+        }
+    out["all_max_abs"] = max(out["box"]["max_abs"], out["cls"]["max_abs"])
+    out["n_elements_violating"] = total
+    return out
 
 
 def main() -> int:
@@ -100,29 +153,49 @@ def main() -> int:
         rep["verdict"] = "PASS"
         rep["note"] = "baseline export: ops outside the static allowlist are recorded as V0 ops (policy)"
 
-    # Parity: PyTorch eval (unfused copy) vs ONNX Runtime CPU on a fixed random input in [0, 1]
+    # Parity (FIX-008 part 1). Reference = what the exporter exports: deepcopy -> eval -> float -> fuse
+    # (exporter.py:312-317). The unfused model is kept for the information-only comparisons.
+    import copy
+
     import onnxruntime as ort
 
+    is_pt = not a.model.endswith((".yaml", ".yml"))
+    rule, rule_label = PT_PARITY_RULE if is_pt else YAML_PARITY_RULE
     rng = np.random.default_rng(a.seed)
     x = rng.random((1, 3, a.imgsz, a.imgsz), dtype=np.float32)
-    model = yolo.model.float().cpu().eval()
-    with torch.no_grad():
-        y_pt = model(torch.from_numpy(x))
-    y_pt = (y_pt[0] if isinstance(y_pt, (list, tuple)) else y_pt).numpy()
+    unfused = yolo.model.float().cpu().eval()
+    fused = copy.deepcopy(unfused).eval().float().fuse()
+
+    def _raw(m: torch.nn.Module) -> np.ndarray:
+        with torch.no_grad():
+            y = m(torch.from_numpy(x))
+        return (y[0] if isinstance(y, (list, tuple)) else y).numpy()
+
+    y_unfused, y_fused = _raw(unfused), _raw(fused)
     sess = ort.InferenceSession(str(out), providers=["CPUExecutionProvider"])
     y_ort = sess.run(None, {sess.get_inputs()[0].name: x})[0]
-    if y_pt.shape != y_ort.shape:
-        diff = float("inf")
-    else:
-        diff = float(np.abs(y_pt - y_ort).max())
+    ort_vs_fused = compare(y_fused, y_ort, rule)
+    fold_drift = compare(y_unfused, y_fused, rule)
+    ort_vs_unfused = compare(y_unfused, y_ort, rule)
+    for info in (fold_drift, ort_vs_unfused):  # information only: no verdict attached
+        info["note"] = "information only, not used for pass/fail"
+    passed = ort_vs_fused["n_elements_violating"] == 0
     rep["parity"] = {
         "input": f"uniform[0,1) random, seed {a.seed}, 1x3x{a.imgsz}x{a.imgsz}",
-        "torch_shape": list(y_pt.shape),
+        "rule": f"{rule} ({rule_label})",
+        "tolerance": PARITY_RULES[rule],
+        "reference": "BN-fused float PyTorch model (deepcopy -> eval -> float -> fuse, as exporter.py:312-317)",
+        "torch_shape": list(y_fused.shape),
         "onnx_shape": list(y_ort.shape),
-        "max_abs_diff": diff,
-        "tolerance": PARITY_TOL_MODEL,
-        "pass": diff <= PARITY_TOL_MODEL,
-        "note": "raw Detect output (boxes in pixels, class scores); PyTorch reference is unfused, ONNX is fused",
+        "max_abs_diff": ort_vs_fused["all_max_abs"],  # ORT vs fused reference, all channels
+        "pass": passed,
+        "ort_vs_fused": ort_vs_fused,
+        "fold_drift": fold_drift,
+        "ort_vs_unfused": ort_vs_unfused,
+        "note": ("pass/fail = ORT vs the BN-fused PyTorch model under 'rule' (violation iff |delta| > atol + "
+                 "rtol*|ref|), on the raw Detect output (box channels in pixels, then class scores). "
+                 "fold_drift (unfused vs fused PyTorch) and ort_vs_unfused are information only; sub-pixel "
+                 "box differences of ~1e-4 relative are float32 rounding from BN folding and ORT kernels."),
     }
     rep["export"] = {"source": a.model, "opset": a.opset, "imgsz": a.imgsz, "simplify": not a.no_simplify,
                      "nontrivial_modules": changed}
