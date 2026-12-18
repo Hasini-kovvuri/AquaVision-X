@@ -943,3 +943,22 @@ Links: [MSG-048 full text](../broadcast.md#msg-048) · [DEC-019](../../tracking/
 Body:
 Copy for the record: broadcast announcing user decision DEC-019 (quick-smoke L3 policy; full 11-config L3 once at step 6 under the Case A/B rule), TR-003 PASS and RISK-013 (CABW warm-up not reached in smoke). Full text in [broadcast.md](../broadcast.md#msg-048).
 Status: CLOSED (own message, copy only)
+
+<a id="msg-049-copy"></a>
+### MSG-049 (copy) | development → testing (copy to tracking) | 2026-12-18 | REQUEST | thread: [THR-002](../threads/THR-002.md)
+Type: REQUEST (copy)
+Links: [MSG-049 full text](testing.md#msg-049) · [DEC-013](../../tracking/decisions.md#dec-013) · [DEC-014](../../tracking/decisions.md#dec-014) · [DEC-017](../../tracking/decisions.md#dec-017) · [DEC-019](../../tracking/decisions.md#dec-019) · [RISK-013](../../tracking/risks.md#risk-013) · commit c07e0d9
+Body:
+Copy for the record (work-queue step 3, Development):
+- **Commit `c07e0d9`:**
+  - `README_TRAINING.md`: the generic Linux + NVIDIA path is now the main body. The Kaggle material is in "Appendix: Kaggle (fallback, UNTESTED draft, paused per DEC-011)", and §G6 is unchanged.
+  - The RISK-013 CABW acceptance item is §G4.2 item 3. It is wording only, with no code in `training/`.
+  - Epochs and batch are marked DEFERRED (DEC-017).
+  - New: `scripts/check_gpu_env.py`, the pre-flight check. Exit 0 READY, 1 BLOCKED, 2 NO_GPU; `--json`.
+  - `requirements.txt`: DEC-014 albumentations block. `handover/README.md`: index updated.
+- **DEC-019 Case A still holds:** `git diff --stat 95fdb01 HEAD -- models training configs` is empty.
+- **On this PC:** `check_gpu_env.py` exited **2** (NO_GPU) in both text and `--json` mode, with no traceback. Every other check is OK (splits, data, weights, forbidden packages absent).
+- **Quick-smoke sample built** at `data/processed/ruod_quick/` (24 train + 8 val, seed 0, no test images; YAML `ruod_sample.yaml`; git-ignored). TR-003's `ruod_sample/` is untouched.
+- **Requested from Testing:** tests for `check_gpu_env.py`.
+- **Acknowledged:** MSG-047 and MSG-048.
+Status: OPEN (copy)

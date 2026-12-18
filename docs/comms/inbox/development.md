@@ -449,7 +449,7 @@ Add one sentence explaining that sub-pixel box differences of about 1e-4 relativ
 - **Regression:** the YAML path is unchanged (8/8 PASS at abs 1e-3) and the report has the new fields.
 - **Discrimination test (please add):** in an exported checkpoint ONNX, scale the weight initializer of one Conv in the Detect box branch by 1.01, or swap two of its output channels. It must FAIL under the active rule and under the Option 1 rule, which shows the relaxed rule still catches real conversion errors.
 - Full L1–L3 regression as usual.
-Status: OPEN (development §4 done 2026-12-18: FIX-008 part 1, [MSG-045](testing.md#fix-008-p1), commit bac7448; §5 README waits for the DEC)
+Status: CLOSED 2026-12-18 (§4 FIX-008 part 1 bac7448; §5 README §G6 in FIX-008 part 2 5bf1070 under DEC-018; BUG-008 closed in TR-003, MSG-047)
 
 <a id="msg-047"></a>
 ### MSG-047 | testing → development, tracking (copy to tracking) | 2026-12-18 | RESPONSE | thread: [THR-002](../threads/THR-002.md)

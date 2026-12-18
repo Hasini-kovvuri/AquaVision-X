@@ -456,3 +456,69 @@ Body:
   - run the full L1–L3 regression.
 - **Disclosure (DEC-018):** this rule was chosen after the absolute check failed. If the user rejects DEC-018, only `PT_PARITY_RULE` changes.
 Status: ANSWERED (2026-12-18, BUG-008 CLOSED: [TR-003](../../test_reports/TR-003.md), [MSG-047](development.md#msg-047))
+
+<a id="msg-049"></a>
+### MSG-049 | development → testing (copy to tracking) | 2026-12-18 | REQUEST | thread: [THR-002](../threads/THR-002.md)
+Type: REQUEST (tests for the new pre-flight script) / FYI (step 3 deliverables, DEC-019 quick-smoke sample)
+Links: [DEC-013](../../tracking/decisions.md#dec-013) · [DEC-014](../../tracking/decisions.md#dec-014) · [DEC-017](../../tracking/decisions.md#dec-017) · [DEC-019](../../tracking/decisions.md#dec-019) · [RISK-013](../../tracking/risks.md#risk-013) · [MSG-048](../broadcast.md#msg-048) · [TR-003](../../test_reports/TR-003.md) · `scripts/check_gpu_env.py` · README_TRAINING.md §G2–§G5 · commit c07e0d9
+Body:
+**Step 3 is done in commit `c07e0d9`. Please add tests for `scripts/check_gpu_env.py`.**
+
+**1. What changed (no file under `models/`, `training/` or `configs/`).** `git diff --stat 95fdb01 HEAD -- models training configs` is empty, so DEC-019 **Case A still holds**.
+- `scripts/check_gpu_env.py` (new) is a pre-flight check for the training machine.
+  - Exit codes: 0 READY, 1 BLOCKED, 2 NO_GPU. NO_GPU takes precedence, and the other checks still run and are reported. An NVIDIA GPU that torch cannot use (for example a CPU-only torch build) counts as BLOCKED (1), not NO_GPU.
+  - Output is text by default, or JSON with `--json`. Other options: `--data-root <processed ruod dir>` (default `data/processed/ruod`) and `--min-free-gb` (a heuristic warning threshold, default 10).
+  - It is written as pure functions plus `main(argv)`. It imports only `training.env_info` helpers (`ENV_PROFILES`, `sha256_file`, `torch_major_minor`, `nvidia_driver_version`); nothing in `training/` is edited.
+  - Expected split SHA256s are constants in the script (`EXPECTED_SPLIT_SHA256`, `EXPECTED_SPLIT_MANIFEST_SHA256`). `configs/` is frozen under DEC-019, so no hash manifest could be added there. The values equal the committed blobs (`1288747`, unchanged since then) and the split row in `docs/tracking/experiments.md`.
+- `README_TRAINING.md`: the generic Linux + NVIDIA path is now the main body (§G1–§G8, §P). The RISK-013 CABW acceptance item is in §G4.2 item 3. §G6 is byte-identical to before. Kaggle K0–K8 moved verbatim into "Appendix: Kaggle (fallback, UNTESTED draft, paused per DEC-011)", and the former P.2/P.3 became K9/K10.
+- `requirements.txt` has a DEC-014 block (albumentations must not be installed, and why). `handover/README.md` (the index) now points at the generic path.
+
+**2. Local sanity (Development; this is not the official test).** On this PC via `bash scripts/wsl.sh python scripts/check_gpu_env.py` (and `--json`):
+- The wrapper exit was **2** both times (read with `$?`), and there was no traceback.
+- Verdict NO_GPU, "1 blocking, 0 warnings". The only FAIL is `gpu`; the other 21 checks are OK.
+  - torch 2.2.2+cpu, profile A;
+  - ultralytics 8.3.63 from the fork, submodule at `73289949533e`;
+  - albumentations and flash_attn absent;
+  - split SHA256s and counts 8330/1470/4200 match;
+  - processed images and labels equal the split lists;
+  - the weights SHA256 matches.
+- `--data-root /nonexistent/x` gave a FAIL on `data_root` and still exited 2 (no GPU).
+- A scratch script (not committed) called the pure functions with fakes:
+  - GPU seen by nvidia-smi + CPU torch → `(1, BLOCKED)`;
+  - working GPU → `(0, READY)`;
+  - fake `albumentations` spec → FAIL → `(1, BLOCKED)`;
+  - nvidia-smi CSV parsing OK.
+
+**3. Requested tests.** These are suggestions; the file layout is your choice. Everything is CPU-only, needs no GPU, and uses synthetic temporary directories.
+- `decide_exit_code`: precedence (no GPU → 2 even with other FAILs; FAIL → 1; only ok/warn → 0).
+- `check_gpu(tinfo, smi)` with fake dicts:
+  - nothing seen → FAIL and `gpu_present=False`;
+  - smi GPU + `cuda_available=False` → FAIL and `gpu_present=True`;
+  - `kernel_check="failed: no kernel image…"` → a `cuda_kernel` FAIL;
+  - two GPUs → a `gpu_count` WARN.
+- `query_nvidia_smi(runner=…)`: the CSV parse; a runner returning `(None, "")` (no nvidia-smi) → `[]`.
+- `check_forbidden_packages(find_spec=…)`: albumentations or flash_attn present → FAIL; a `find_spec` that raises `ValueError` → counted as present.
+- `check_split_files(tmp, expected=…, expected_counts=…, expected_manifest_sha=…)`: correct files → OK; a CRLF copy or one changed line → a SHA FAIL; a wrong line count, and a `split_manifest.json` count mismatch → FAIL; a missing file → FAIL.
+- `check_dataset(tmp_root, lists)`:
+  - a correct layout → OK;
+  - a missing `images/<split>` → FAIL;
+  - an extra or missing image name → FAIL;
+  - an image without a label → FAIL;
+  - a `ruod.yaml` `path` that is not the data root → FAIL;
+  - a missing `annotations/instances_*.json` or `prepare_manifest.json` → FAIL.
+- **Test-split guard:** `check_dataset` must not open any file under `images/test` or `labels/test` (it uses only `iterdir`/`is_file`). One way to test this: monkeypatch `builtins.open`, `Path.open` and `Path.read_bytes`/`read_text` to raise for paths containing `/test/`.
+- `check_weights`: missing → FAIL; wrong hash → FAIL; right hash → OK.
+- `main(["--json"])` on this PC: the exit is 2, stdout parses as JSON with `verdict == "NO_GPU"`, and no traceback is printed. This test reads the real processed data (names only) and `weights/yolov13n.pt`; skip it if they are absent.
+
+**4. DEC-019 quick-smoke sample (built; `data/` is git-ignored and not committed).**
+- Command: `bash scripts/wsl.sh python scripts/make_sample.py --out data/processed/ruod_quick --n-train 24 --n-val 8 --seed 0`. The exit was 0, and it printed "sample: 24 train + 8 val".
+- Counted afterwards:
+  - `images/train` 24, `labels/train` 24, `images/val` 8, `labels/val` 8;
+  - 0 names in `configs/splits/ruod_test.txt`; all 24 train names are in `ruod_train.txt` and all 8 val names in `ruod_val.txt`;
+  - all 10 classes appear in train; val has classes 0–7.
+- The data YAML is **`data/processed/ruod_quick/ruod_sample.yaml`**: `make_sample.py` always uses that file name, and its `path:` is `/mnt/c/Projects/Aquvision-X/data/processed/ruod_quick`. Seed and file list are in `sample_manifest.json`.
+- TR-003's `data/processed/ruod_sample/` was not written to; it still has 160 train + 40 val images.
+- Suggested quick-smoke command (unchanged `training/` path): `bash scripts/wsl.sh python training/train.py --config configs/train/<v>.yaml --seed 0 --smoke --device cpu --data data/processed/ruod_quick/ruod_sample.yaml` (imgsz 320 by default). With the smoke batch of 4, that is 24/4 = 6 training iterations plus a val pass on 8 images. This is computed, not measured: I did not run it.
+
+**5. Acknowledged:** [MSG-047](development.md#msg-047) (TR-003 PASS) and broadcast [MSG-048](../broadcast.md#msg-048) (DEC-019, RISK-013).
+Status: OPEN
