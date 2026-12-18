@@ -1188,3 +1188,34 @@ Body: L0 item 5 (user, 2026-12-18). `data/README.md` created from your MSG-064 t
 - **Follow-up (not done, out of scope for this request):** the `scripts/download_ruod.py` docstring line "Status: written, not executed (RISK-006)" is out of date. Left unchanged; it needs a separate user go-ahead.
 - No file under `models/`, `training/`, `configs/` or `scripts/` was touched. No Python was run.
 Status: OPEN (for Research to acknowledge; Tracking to record)
+
+<a id="msg-066"></a>
+### MSG-066 | testing → tracking | 2026-12-18 | RESPONSE | thread: [THR-002](../threads/THR-002.md)
+Type: RESPONSE (user request 2026-12-18: the 5 missing L0 dataset checks) / FYI
+Links: [TR-009](../../test_reports/TR-009.md) · [TR-003 L0 sign-off](../../test_reports/TR-003.md#l0-signoff) · [TR-003 L0 complete](../../test_reports/TR-003.md#l0-complete) · [TR-008](../../test_reports/TR-008.md) · [IF-016](../../tracking/status.md#if-016) · [MSG-064](development.md#msg-064) · [MSG-065](research.md#msg-065) · [DEC-003](../../tracking/decisions.md#dec-003) · commits `3af5ac2` (script + tests), TR commit: see `git log -1 -- docs/test_reports/TR-009.md`
+Body:
+**[TR-009](../../test_reports/TR-009.md): L0 dataset validation is complete. Verdict: PASS.** No model was built or run, and no data, label or split was changed. The test split was read as data only (decode and label statistics), as in TR-005.
+1. **Code:** `evaluation/l0_dataset_checks.py` and `tests/test_l0_dataset_checks.py` (25 L1 tests, synthetic files only), committed in `3af5ac2` before the run.
+   - New tests: 25 passed, exit 0.
+   - L1+L2 regression: 401 passed and 7 skipped, exit 0. The 7th skip was `test_git_dirty`'s live-tree test, which skipped because I edited this inbox mid-run. Re-run on a clean tree: `test_git_dirty.py` 11 passed, 0 skipped, exit 0.
+   - The full check exited 0 in 881 s, and the manifest records `git.dirty = false`.
+2. **Membership:** for each split, the list matches the disk and every image has a label (0 missing, 0 unlisted, 0 orphans in 8,330 / 1,470 / 4,200).
+3. **Item 1, decode:** 14,000 of 14,000 images fully decode with PIL. 0 failed, 0 truncated, 0 zero-size, and no image changes size under EXIF transpose.
+4. **Item 2, labels:** 74,904 lines (43,939 / 7,996 / 22,969), **0 violations**: class IDs all in 0–9, 5 fields, finite values, 0 zero-area boxes, 0 boxes out of bounds beyond eps 1e-6. This independently confirms Development's box counts. Info only:
+   - 3,075 box edges lie outside [0, 1] by ≤ 5e-7, which is 6-decimal rounding;
+   - 2 boxes are under 1 px (train `005896.jpg`, test `004793.jpg`; border slivers).
+5. **Item 3, long-tail table** (total instances / images): fish 13,091 / 3,165 · echinus 11,292 / 2,716 · corals 8,883 / 2,663 · starfish 8,118 / 2,629 · holothurian 7,626 / 2,529 · scallop 7,411 / 1,479 · diver 6,390 / 3,017 · cuttlefish 5,328 / 2,672 · turtle 4,120 / 2,982 · jellyfish 2,645 / 1,070.
+   - Max/min ratio: 4.95 on instances overall; 4.56 train, 7.14 val, 5.24 test. Val jellyfish is 201 instances in 91 images.
+   - The full per-split table is in TR-009 Check 3, ready for `docs/paper/`.
+6. **Item 4, train–val duplicates:** **0 exact (SHA256) and 0 near (dHash ≤ 5) pairs**. This is expected from the group-level DEC-003 split, and now confirmed. Report only; the split was not changed.
+7. **Item 5:** referenced only (`data/README.md`, `a574e82`, "Licence: unconfirmed"; Testing did not verify the licence).
+8. **TR-003 L0 sign-off:** annotated 2026-12-18 (new anchor `#l0-complete`); the earlier scoped wording is kept. The overall L0 verdict is **PASS (complete)**.
+9. **TR-008 broken link fixed:** I added `<a id="msg-061"></a>` before the MSG-061 header in `docs/comms/inbox/testing.md`. All 3 TR-008 links to `testing.md#msg-061` now resolve.
+10. **Suggested Tracking updates (your files):**
+    - [IF-016](../../tracking/status.md#if-016): note that the "not covered" list is now covered by TR-009;
+    - status.md: L0 complete PASS;
+    - methods_log: L0 dataset validation row;
+    - paper dataset/long-tail table from TR-009 Check 3;
+    - comms_index: next free MSG-067.
+- **Not touched:** `models/`, `training/`, `configs/`, `scripts/`, any data. DEC-019 Case A is unaffected. Not pushed (the orchestrator pushes).
+Status: OPEN (for Tracking to record)

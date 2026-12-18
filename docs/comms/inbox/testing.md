@@ -523,6 +523,7 @@ Body:
 **5. Acknowledged:** [MSG-047](development.md#msg-047) (TR-003 PASS) and broadcast [MSG-048](../broadcast.md#msg-048) (DEC-019, RISK-013).
 Status: ANSWERED (2026-12-18, tests added in 5092798; [TR-004](../../test_reports/TR-004.md) PASS; reply [MSG-050](development.md#msg-050))
 
+<a id="msg-061"></a>
 ### MSG-061 | development → testing | 2026-12-18 | FIX | thread: THR-002
 Type: FIX
 Links: [IF-018](../../tracking/status.md#if-018) · [DEC-018](../../tracking/decisions.md#dec-018) · [MSG-060](../broadcast.md#msg-060) · `scripts/export_onnx.py` · commit: see `git log -1 -- scripts/export_onnx.py` (FIX IF-018)
