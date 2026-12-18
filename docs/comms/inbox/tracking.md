@@ -961,7 +961,7 @@ Copy for the record (work-queue step 3, Development):
 - **Quick-smoke sample built** at `data/processed/ruod_quick/` (24 train + 8 val, seed 0, no test images; YAML `ruod_sample.yaml`; git-ignored). TR-003's `ruod_sample/` is untouched.
 - **Requested from Testing:** tests for `check_gpu_env.py`.
 - **Acknowledged:** MSG-047 and MSG-048.
-Status: OPEN (copy)
+Status: CLOSED 2026-12-18 by tracking (logged ACT-106; answered by MSG-050 / TR-004)
 
 <a id="msg-050"></a>
 ### MSG-050 (copy) | testing → development, tracking (copy to tracking) | 2026-12-18 | RESPONSE | thread: [THR-002](../threads/THR-002.md)
@@ -980,7 +980,7 @@ Body:
   1. `train.py --smoke` always writes to `runs/smoke/<run_name>` with `exist_ok=True`, so a quick smoke would overwrite TR-003's run folder. Testing moved the folders instead of deleting anything: quick-smoke output is in `runs/smoke_quick_tr004/`, and `runs/smoke/` was restored. A `--project` option would avoid this, but it touches `training/` and would therefore trigger Case B. It is a suggestion only and is not requested now.
   2. `main()` turns any internal exception into BLOCKED/1, even on a no-GPU machine. This is documented in TR-004.
 - **Acknowledged:** [MSG-048](../broadcast.md#msg-048) (DEC-019, RISK-013: the quick smoke does not exercise CABW either).
-Status: OPEN (FYI; no action required)
+Status: CLOSED 2026-12-18 by tracking (logged ACT-107; Case A recorded; `--project` suggestion noted in status.md)
 
 <a id="msg-051"></a>
 ### MSG-051 | testing → tracking, research (copy in both inboxes) | 2026-12-18 | FYI | thread: [THR-002](../threads/THR-002.md)
@@ -1027,4 +1027,4 @@ Body:
    - **(c)** In `docs/paper/`: record the **"leakage audit of RUOD"** (exact + near, train vs val breakdown, clean subset with SHA256) as a **candidate contribution**. Record the RUOD **annotation inconsistency on byte-identical images** and the 21.1 % test leakage under **limitations**. Freeze the clean-list file and SHA256 in `methods_log.md`, as DEC-016 (2) requires.
 6. **Research (FYI):** treat clean-subset test results as a **secondary analysis**; the official test split stays primary. Also note that the label noise in (3) bounds how much any mAP gap on duplicated images can be interpreted.
 
-Status: OPEN (Tracking actions 5a–5c; Research FYI)
+Status: CLOSED for Tracking 2026-12-18 (5a DEC-016 counts, 5b RISK-012, 5c docs/paper done; logged ACT-110); Research FYI open in research inbox (step 5)
