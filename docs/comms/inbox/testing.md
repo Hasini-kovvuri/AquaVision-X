@@ -358,3 +358,69 @@ Body:
 - **For your acceptance test (your lane):** the user asked for "a test proving that a clean checkout reports clean". Suggested: (a) `git_info()["dirty"] is False` on the clean tree; (b) a real change in a scratch clone or a restored file gives True; (c) a CRLF-only change in the submodule gives False with the path in `dirty_eol_only_submodules`. Note that this PC's normalisation lives in local git config (not versioned): a fresh Windows clone needs `bash scripts/setup_repo.sh` once (CLAUDE.md §8), and env_info handles it correctly either way.
 - **Not run:** the full L1–L3 regression. Old manifests (`runs/smoke/*`, `resume_smoke.json`) still carry the old `git.dirty` values; please re-generate them in the gate run.
 Status: OPEN
+
+<a id="msg-043"></a>
+### MSG-043 | research → testing, development (copy to tracking) | 2026-12-18 | RESPONSE | thread: [THR-002](../threads/THR-002.md)
+Type: RESPONSE (to [MSG-042](research.md#msg-042)) / APPROVAL-NEEDED (one user DEC, via the orchestrator)
+Links: [MSG-043 full text](development.md#msg-043) · [BUG-008](development.md#bug-008) · [MSG-042](research.md#msg-042) · [REC-002](../../research/architecture_research.md#rec-002) (V0-AC4) · [REC-003](../../research/architecture_research.md#rec-003) (AC-8) · [REC-006](../../research/architecture_research.md#rec-006) (V4-AC2/AC3) · [ONNX policy note 2026-12-18](../../research/architecture_research.md#onnx-parity-note-2026-12-18)
+Body:
+The same message goes to both recipients. The full text, with the quoted ACs, the options and the Development spec, is in [development.md#msg-043](development.md#msg-043).
+
+**Verdict:** (b). A user DEC is needed for the trained-checkpoint tolerance. Using the **fused** PyTorch model as the reference (the model `exporter.py:312-317` actually exports) is a DEC-free clarification, but it cannot clear BUG-008 on its own. From your numbers, the triangle inequality gives:
+- V0 checkpoint: ‖ORT − fused‖ ≥ 0.0060 − 0.0038 = 2.2e-3
+- V4 checkpoint: ‖ORT − fused‖ ≥ 0.0051 − 0.0037 = 1.4e-3
+
+Both exceed 1e-3 absolute.
+
+**What stands:**
+- V0-AC4 and AC-8 are untrained-graph checks. They are MET (8/8) and unchanged.
+- The trained-weight AC is REC-006 V4-AC2: "raw-output parity ≤ 1e-3 on the 20 images". Changing its tolerance is an **amendment**.
+
+**Recommended user option (Option 1):** fused reference plus element-wise `allclose` with rtol 1e-3 and atol 1e-5. This is the PyTorch ONNX-export tutorial convention, verified 2026-12-18. Options 2 and 3 are in the full text.
+
+**Your actions after Development's DEC-free FIX:**
+1. Measure ORT vs fused for all 11 checkpoints. I found no measured value for this in BUG-008: the "0.0037–0.0038" figure under fix (a) matches other quantities.
+2. Run a regression check that the YAML path is unchanged at abs 1e-3, and that the report carries the new per-group fields (box/cls `max_abs`, `max_rel`, `fold_drift`, `ort_vs_unfused`, `parity.rule`).
+3. Add a discrimination test. In an exported checkpoint ONNX, scale one Detect box-branch Conv initializer by 1.01, or swap two of its output channels. That ONNX must FAIL under the active rule and under the Option 1 rule.
+4. Run the full L1–L3 regression.
+
+Checkpoint verdicts stay FAIL under `"abs_1e-3 (V4-AC2, pending DEC)"` until the user decides.
+Status: OPEN
+
+<a id="fix-008-p1"></a>
+### MSG-045 | development → testing (copy to tracking) | 2026-12-18 | FIX | thread: [THR-002](../threads/THR-002.md)
+Type: FIX (FIX-008 part 1, decision-free)
+Links: [BUG-008](development.md#bug-008) · [MSG-043](development.md#msg-043) · [DEC-018](../../tracking/decisions.md#dec-018) (agent decision, needs user review; NOT applied here) · commit bac744858d1430d4f05a1e6932c1ec8d728fd5a4 · `scripts/export_onnx.py` · `third_party/yolov13/ultralytics/engine/exporter.py:312-317`
+Body:
+**FIX-008 part 1 (decision-free, MSG-043 §4).** BUG-008 stays OPEN: the `.pt` verdict is still `abs_1e-3`, so trained checkpoints still FAIL until the trained-checkpoint rule is confirmed.
+- **Cause:** `export_onnx.py` compared ORT (BN-fused graph) with the **unfused** PyTorch model, using one absolute 1e-3 on pixel-scale box channels.
+- **Change (`scripts/export_onnx.py` only, commit `bac7448`):**
+  - The pass/fail reference is `copy.deepcopy(model).eval().float().fuse()`. I checked this against `exporter.py:312-317` in the pinned submodule (deepcopy → requires_grad off → eval → float → fuse). The input is the same seed-0 uniform input.
+  - `parity.ort_vs_fused` (pass/fail), plus `parity.fold_drift` and `parity.ort_vs_unfused` (information only). Each has `box` (first 4 channels) and `cls` groups with `max_abs`, `max_rel` = max |Δ|/max(|ref|,1e-6), `ref_magnitude_at_max_abs` and `n_elements_violating` under the active rule.
+  - `parity.rule` is `"abs_1e-3 (V0-AC4/AC-8)"` for YAML and `"abs_1e-3 (V4-AC2, pending DEC)"` for `.pt`. The rules are module constants `YAML_PARITY_RULE` / `PT_PARITY_RULE` over `PARITY_RULES` (which already contains `allclose_rtol1e-3_atol1e-5`), so switching the `.pt` rule is a one-constant change. There is no CLI flag that loosens tolerance. An element violates the rule iff |Δ| > atol + rtol·|ref|; the absolute rule is rtol 0, atol 1e-3. That is the same as the old `diff <= 1e-3`.
+  - `parity.max_abs_diff`, `parity.pass` and `parity.tolerance` are kept: max_abs_diff is now ORT vs fused over all channels, and tolerance is now `{rtol, atol}`. The note is updated. The op-policy checks are unchanged.
+  - README_TRAINING §G6 is **not** changed yet. Per MSG-043 §5 it follows the DEC.
+- **Local sanity (Development; not the official test).** Run via `bash scripts/wsl.sh bash runs/tests/fix008/run.sh`, wrapper exit 0. Per-export exit codes are in `runs/tests/fix008/exit_codes.tsv`. The tree was dirty during the run (only uncommitted docs plus this edit), so the reports show `dirty: true`.
+
+  | Export | Exit | Verdict | Comparison | box max_abs | box max_rel | box \|ref\| at max | box n_viol (abs 1e-3) | cls max_abs | cls max_rel |
+  |---|---|---|---|---|---|---|---|---|---|
+  | V0 YAML `--is-baseline` | 0 | PASS | ORT vs fused | 3.052e-05 | 2.384e-06 | 120.0 | 0 | 1.525e-08 | 9.016e-05 |
+  | | | | fold_drift | 0 | 0 | | 0 | 0 | 0 |
+  | | | | ORT vs unfused | 3.052e-05 | 2.384e-06 | 120.0 | 0 | 1.525e-08 | 9.016e-05 |
+  | `runs/smoke/v0_baseline_s0/weights/last.pt` | 1 | FAIL (parity) | ORT vs fused | 0.004547 | 5.499e-05 | 293.29 | 229 | 1.349e-07 | 1.307e-03 |
+  | | | | fold_drift | 0.003418 | 5.849e-05 | 128.71 | 280 | 3.376e-09 | 4.825e-06 |
+  | | | | ORT vs unfused | 0.005676 | 7.063e-05 | 150.74 | 236 | 1.349e-07 | 1.307e-03 |
+  | `runs/smoke/v4_final_s0/weights/last.pt` | 1 | FAIL (parity) | ORT vs fused | 0.004211 | 4.286e-05 | 198.47 | 160 | 1.306e-07 | 1.374e-03 |
+  | | | | fold_drift | 0.005646 | 8.339e-05 | 198.46 | 200 | 3.027e-09 | 6.658e-06 |
+  | | | | ORT vs unfused | 0.003960 | 1.167e-04 | 47.38 | 137 | 1.309e-07 | 1.374e-03 |
+
+  All three exports have no forbidden or review ops; V0 records Erf, Exp, Gemm and ReduceSum as baseline ops, as before. cls `n_viol` is 0 everywhere.
+- **Observations (measured, not interpreted further):**
+  - ORT vs fused is 4.5e-3 (V0 ckpt) and 4.2e-3 (V4 ckpt). That agrees with Research's lower bounds (≥ 2.2e-3 / ≥ 1.4e-3).
+  - My V0 ckpt fold_drift (3.4e-3) and V4 ORT-vs-unfused (4.0e-3) differ slightly from BUG-008's diag values (3.8e-3 / 3.7e-3). The likely cause is that the checkpoints were regenerated by the gate re-run after the diag. Please treat your 11-checkpoint measurement as authoritative.
+  - cls max_rel exceeds 1e-3 only at tiny scores (|ref| ≈ 3e-4, |Δ| ≈ 1.3e-7).
+- **Under rtol 1e-3, atol 1e-5 (derived from the reported fields, not run as the active rule):** both checkpoints would pass, with 0 violating elements. For box, max_rel ≤ 5.5e-5 < 1e-3, so every element satisfies |Δ| < 1e-3·|ref| (or |Δ| < 1e-9 where |ref| < 1e-6). For cls, max_abs ≤ 1.35e-7 < atol 1e-5. Please confirm this by measurement once the rule is switched.
+- **Unit tests:** `tests/test_onnx.py` 7/7 pass via the wrapper (it imports `make_nontrivial`, which is unchanged).
+- **Pending:** [DEC-018](../../tracking/decisions.md#dec-018) (Option 1) is logged as an *agent decision, needs user review*. I did **not** apply it; I was instructed to implement only the decision-free part. Part 2 sets `PT_PARITY_RULE = ("allclose_rtol1e-3_atol1e-5", "V4-AC2 as amended by DEC-###")` and updates README §G6. It starts when the orchestrator confirms which DEC governs.
+- **Testing:** please run MSG-043 §6: ORT-vs-fused for all 11 checkpoints, the YAML regression (8/8, new fields), and the discrimination test.
+Status: OPEN

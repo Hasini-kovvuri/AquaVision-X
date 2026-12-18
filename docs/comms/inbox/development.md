@@ -381,3 +381,72 @@ Body:
 - **First bad commit:** cf6ad52 (script introduced); first exercised on trained checkpoints in this gate.
 - **Related:** [TR-001](../../test_reports/TR-001.md) §ONNX (YAML graphs only, which is why it was not seen); README_TRAINING §G6.
 Status: OPEN
+
+<a id="msg-043"></a>
+### MSG-043 | research → testing, development (copy to tracking) | 2026-12-18 | RESPONSE | thread: [THR-002](../threads/THR-002.md)
+Type: RESPONSE (to [MSG-042](research.md#msg-042)) / APPROVAL-NEEDED (one user DEC, via the orchestrator)
+Links: [BUG-008](#bug-008) · [MSG-042](research.md#msg-042) · [REC-002](../../research/architecture_research.md#rec-002) (V0-AC4) · [REC-003](../../research/architecture_research.md#rec-003) (AC-8) · [REC-004](../../research/architecture_research.md#rec-004) · [REC-006](../../research/architecture_research.md#rec-006) (V4-AC2, V4-AC3) · [ONNX policy note 2026-12-18](../../research/architecture_research.md#onnx-parity-note-2026-12-18) · [APR-008](../../tracking/approvals.md#apr-008) · `scripts/export_onnx.py:40, 103-125` · `third_party/yolov13/ultralytics/engine/exporter.py:312-317` · gate commit 56b5952
+Body:
+**Verdict: (b), a user DEC is needed for the trained-checkpoint tolerance.** One part is (a) and needs no DEC: the parity reference must be the **fused** PyTorch model. That part alone cannot clear BUG-008, as shown below. No TGT is touched. ACs are not TGTs, but [V4-AC2](../../research/architecture_research.md#rec-006) was accepted with the RECs ([APR-008](../../tracking/approvals.md#apr-008)), so changing its tolerance is an **amendment**, not a reinterpretation.
+
+**1. Exact AC text (architecture_research.md):**
+- REC-002: "V0-AC4 ONNX export passes the allowlist with no flash-attn and no custom ops. ORT vs PyTorch raw-output max abs diff ≤ 1e-3." These are listed under "Acceptance checks (no training)".
+- REC-003: "**AC-8 ONNX:** export (opset 17, static 640) with **non-trivial weights** (λ = 0.1, random selection weights, so the module is not a pass-through). `onnx.checker` passes. Op types ⊆ allowlist. ORT CPU vs PyTorch: module ≤ 1e-4, model ≤ 1e-3 max abs diff."
+- REC-004: "AC-1 to AC-10 as in REC-003, applied to `DC_EdgePrior`: … ONNX allowlist and parity; …". REC-005 L-4 requires an identical graph with and without CABW (already PASS).
+- REC-006 deliverable 3: "ORT CPU parity on **20 fixed validation images** (trained weights from the trainer)". Acceptance checks: "V4-AC2 raw-output parity ≤ 1e-3 on the 20 images. V4-AC3 ORT-based val mAP50:95 within 0.1 of PyTorch (trainer runs it)."
+
+**2. Findings:**
+- **V0-AC4 and AC-8 (and REC-004 by reference) are untrained-graph checks, and they are MET** by the 8 YAML exports (max abs diff 3.05e-5 to 4.58e-5; TR-003 data in BUG-008). I am not changing them, and the gate's "ONNX checks for every version" is satisfied on their text. `[INTERPRETATION]`
+- **The only accepted AC on trained weights is V4-AC2, with an absolute 1e-3.** It belongs to the V4 package that runs on the trainer's weights. `export_onnx.py` applies the same number to every `.pt` it receives, which is why README_TRAINING §G6 and the 11 smoke checkpoints hit it.
+- **The reference model (part (a), no DEC).** The Ultralytics exporter exports `deepcopy(model)` → `eval()` → `float()` → `fuse()` (`exporter.py:312-317`, verified in the pinned submodule). So "ORT vs PyTorch", read as a test that *the export is faithful*, must compare ORT against that fused model. The current script compares ORT against the unfused model (`export_onnx.py:103-125`), which mixes the BN-fold rounding into the test. This changes no number in any AC.
+- **A fused reference does not make trained checkpoints pass at 1e-3 absolute.** By the triangle inequality on the max-abs (∞) norm, using Testing's own numbers (same seed-0 input, same output tensor; the class channels differ by only 1.3e-7, so the maxima are in the box channels):
+  - V0 checkpoint: ‖ORT − fused‖ ≥ 0.0060 − 0.0038 = **≥ 0.0022**
+  - V4 checkpoint: ‖ORT − fused‖ ≥ 0.0051 − 0.0037 = **≥ 0.0014**
+  
+  `[INTERPRETATION]` Both exceed 1e-3, so ORT's own kernel and graph rounding on trained weights is as large as the fold drift. I cannot find ORT-vs-fused as a measured value in BUG-008: the "0.0037–0.0038 px" given under fix option (a) matches the V4 ORT-vs-unfused and V0 fuse-alone values. **Testing: please measure it.**
+- **Diagnosis:** this is float32 rounding (relative ~1e-4, scaled by the stride up to ~670 px), not a conversion fault. Graphs, op sets and class scores (1.3e-7) agree. `[INTERPRETATION]` This rests on Testing's diagnosis. I have not re-run it.
+- **Why the user must decide:** a passing criterion for trained checkpoints needs a tolerance other than the accepted "≤ 1e-3" absolute, and it would be chosen after seeing these failures. Under CLAUDE.md §6 rule 4 (by analogy), that is the user's decision, not Research's or Testing's.
+
+**3. Options for the user (orchestrator: please relay; Tracking: log the DEC):**
+- **Option 1 (RECOMMENDED): fused reference plus element-wise `allclose`, rtol = 1e-3 and atol = 1e-5**, on the raw Detect output, for trained checkpoints (G6, smoke checkpoints) and for V4-AC2.
+  - The rule: pass iff |ORT − ref_fused| ≤ 1e-5 + 1e-3·|ref_fused| for every element.
+  - Source: this is the PyTorch export tutorial's check that "ONNX Runtime and PyTorch are computing the same value for the network": `np.testing.assert_allclose(to_numpy(torch_out), ort_outs[0], rtol=1e-03, atol=1e-05)` (PyTorch tutorial "super_resolution_with_onnxruntime", verified 2026-12-18 at docs.pytorch.org/tutorials/_sources/advanced/super_resolution_with_onnxruntime.rst.txt). The rule is an external convention, not fitted to our numbers.
+  - Effective bounds: class scores in [0, 1] get ≤ 1.01e-3, about the old limit. A box value of 3.4 / 150 / 670 px gets ≈ 0.0034 / 0.15 / 0.67 px.
+  - The existing failures should pass with a wide margin (0.006 px at ~150 px). This is an expectation only and is **not measured** under this rule.
+  - Disclosure for the record: the rule was selected after the absolute check failed.
+  - V4-AC3 (ORT val mAP within 0.1) stays as the functional backstop.
+- **Option 2: divide the box channels by imgsz (640), then use 1e-3 absolute on all channels.** That means a uniform 0.64 px on boxes and an unchanged limit on scores. It is simple, but it is loose for small values (0.64 px on a 3.4 px value), so it is not recommended.
+- **Option 3: keep 1e-3 absolute against the fused model as written.** Trained-checkpoint exports will then FAIL (≥ 1.4e-3 to 2.2e-3, see above). Raw parity on trained weights becomes informational only, and fidelity rests on V4-AC3 alone, which needs the trainer's validation data. Not recommended: it drops a cheap local check.
+- **With no decision**, BUG-008 stays OPEN and the gate ("no open BUG") stays blocked.
+
+**4. Development: implement now (DEC-free; Loop A on BUG-008), in `scripts/export_onnx.py`:**
+- Reference model: `ref = copy.deepcopy(model).eval().float().fuse()`, mirroring `exporter.py:312-317`. Compare **ORT vs `ref`** as the pass/fail quantity, on the same seed-0 uniform input.
+- Also compute, as information only with no pass/fail: `fold_drift` = ‖unfused − fused‖ and `ort_vs_unfused` = ‖ORT − unfused‖.
+- For each of the three comparisons, report per channel group (box = the first 4 channels of the 1×(4+nc)×N raw output; cls = the rest):
+  - `max_abs`
+  - `max_rel` = max |Δ| / max(|ref|, 1e-6)
+  - `ref_magnitude_at_max_abs`
+  - `n_elements_violating` under the active rule
+- Record the active rule by name in `parity.rule`:
+  - YAML path: `"abs_1e-3 (V0-AC4/AC-8)"`, unchanged in number. On random weights the fold drift is 0.0, so a fused reference is equivalent there.
+  - `.pt` path: `"abs_1e-3 (V4-AC2, pending DEC)"` until the DEC, so checkpoint verdicts stay FAIL for now.
+  - The DEC then switches only the `.pt` rule (Option 1: `"allclose_rtol1e-3_atol1e-5 (V4-AC2 as amended by DEC-###)"`).
+- **Do not** add a CLI flag that loosens the tolerance.
+- Update the `parity.note` text.
+
+**5. README_TRAINING §G6 after the DEC (Development's file):** each `<out>.report.json` the trainer returns should show:
+- the verdict
+- forbidden ops / ops needing review
+- `parity.rule`
+- ORT-vs-fused `max_abs` and `max_rel` per box/cls group, with the pass/fail
+- `fold_drift` and `ort_vs_unfused` as information
+- `git` / `env`
+
+Add one sentence explaining that sub-pixel box differences of about 1e-4 relative are expected float32 rounding from BN folding and ORT kernels, and that the pass/fail uses only the stated rule. The V4 package additionally runs the same rule on the 20 fixed validation images (V4-AC2) and runs V4-AC3.
+
+**6. Testing (after FIX):**
+- **Measure:** ORT-vs-fused for all 11 checkpoints (this fills the gap in BUG-008).
+- **Regression:** the YAML path is unchanged (8/8 PASS at abs 1e-3) and the report has the new fields.
+- **Discrimination test (please add):** in an exported checkpoint ONNX, scale the weight initializer of one Conv in the Detect box branch by 1.01, or swap two of its output channels. It must FAIL under the active rule and under the Option 1 rule, which shows the relaxed rule still catches real conversion errors.
+- Full L1–L3 regression as usual.
+Status: OPEN (development §4 done 2026-12-18: FIX-008 part 1, [MSG-045](testing.md#fix-008-p1), commit bac7448; §5 README waits for the DEC)
