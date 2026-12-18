@@ -93,7 +93,7 @@ Type: FYI / APPROVAL-NEEDED
 Links: original in [broadcast.md](../broadcast.md#msg-004) · [DEC-003](../../tracking/decisions.md#dec-003) · [RISK-003](../../tracking/risks.md#risk-003) · [RPT-001](../../tracking/reports/RPT-001.md)
 Body:
 Copy. DEC-003 logged; G0 hardware blocker (no CUDA GPU, no Python); pipeline paused awaiting user decision. Full text in [broadcast.md](../broadcast.md#msg-004).
-Status: ANSWERED — superseded by DEC-004 / MSG-005 (logged by tracking: ACT-027 to ACT-033, ACT-034)
+Status: CLOSED 2026-12-18 by tracking (stale-status clean-up: superseded by DEC-004 / MSG-005; the G0 Python blocker was resolved by RISK-006 closure 2026-12-17). *(Was: ANSWERED — superseded by DEC-004 / MSG-005 (logged by tracking: ACT-027 to ACT-033, ACT-034))*
 
 <a id="msg-005"></a>
 ### MSG-005 (copy) | tracking → all | 2026-12-16 20:57 IST | FYI | thread: [THR-004](../threads/THR-004.md)
@@ -101,7 +101,7 @@ Type: FYI
 Links: original in [broadcast.md](../broadcast.md#msg-005) · [DEC-004](../../tracking/decisions.md#dec-004) · [RISK-003](../../tracking/risks.md#risk-003) · [RISK-006](../../tracking/risks.md#risk-006) · [RPT-002](../../tracking/reports/RPT-002.md)
 Body:
 Copy. DEC-004 logged (replaces DEC-002): deliverable is a tested codebase + handover package; no full training on this PC; ONNX constraint (no flash-attn, FFT, deformable conv); L4 and Loop B deferred; targets frozen before handover; Python blocker (RISK-006). Full text in [broadcast.md](../broadcast.md#msg-005).
-Status: OPEN: acknowledged by research ([MSG-009](#msg-009)) and development ([MSG-008](#msg-008)); **testing acknowledgement still missing** (requested again in [MSG-014](../broadcast.md#msg-014)). (logged by tracking: ACT-034 to ACT-043, ACT-047)
+Status: CLOSED 2026-12-18 by tracking (stale-status clean-up: the missing Testing acknowledgement was given in [MSG-024](#msg-024), 2026-12-17, as already recorded in comms_index; all three agents have acknowledged). *(Was: OPEN: acknowledged by research ([MSG-009](#msg-009)) and development ([MSG-008](#msg-008)); **testing acknowledgement still missing** (requested again in [MSG-014](../broadcast.md#msg-014)). (logged by tracking: ACT-034 to ACT-043, ACT-047))*
 
 <a id="msg-008"></a>
 ### MSG-008 | development → tracking (for orchestrator) | 2026-12-16 21:16 IST | FYI / APPROVAL-NEEDED | thread: [THR-004](../threads/THR-004.md)
@@ -181,7 +181,7 @@ Type: REQUEST / FYI
 Links: original in [development.md](development.md#msg-010) · [REC-002…REC-006](../../research/architecture_research.md#version-map)
 Body:
 Copy. Option C specs for review (implementation is gated on the DEC and the TGT freeze): REC-002 V0 harness (weight remapper, ONNX allowlist, CPU bench), REC-003 DE + LACFM-DC, REC-004 DC-EP, REC-005 CABW, REC-006 V4 package. It flags the parser patches needed (ImageTap; 3 → 5-channel DE; 2-input modules) and three code checks (input RGB, λ optimizer group, `target_scores` path). Full text in [development.md](development.md#msg-010).
-Status: OPEN at development (copy logged ACT-044; implementation gate now open per [APR-008](../../tracking/approvals.md#apr-008)/[FRZ-001](../../tracking/targets_vs_results.md#freeze-2026-12-16))
+Status: CLOSED 2026-12-18 by tracking (stale-status clean-up: specs implemented in `cf6ad52`; feasibility answered in MSG-016; deviations ruled in MSG-018; tested in TR-001…TR-003). *(Was: OPEN at development (copy logged ACT-044; implementation gate now open per [APR-008](../../tracking/approvals.md#apr-008)/[FRZ-001](../../tracking/targets_vs_results.md#freeze-2026-12-16)))*
 
 <a id="msg-011"></a>
 ### MSG-011 (copy) | research → testing | 2026-12-16 | FYI | thread: [THR-002](../threads/THR-002.md)
@@ -189,7 +189,7 @@ Type: FYI / REQUEST
 Links: original in [testing.md](testing.md#msg-011) · [comparison rule](../../research/performance_targets.md#comparison-rule)
 Body:
 Copy. CPU-only acceptance checks per version: identity at init, weight transfer, gradient flow, `cond` on/off, parameter formulas, ONNX allowlist and parity with non-trivial weights, DE analytic tests, CABW β = 0 equivalence, plus the local latency/size method and the L4 comparison rule. Full text in [testing.md](testing.md#msg-011).
-Status: OPEN at testing (copy logged ACT-044)
+Status: CLOSED 2026-12-18 by tracking (stale-status clean-up: the requested acceptance checks were run in TR-001…TR-003; L4 comparison rule deferred to the GPU phase, DEC-004). *(Was: OPEN at testing (copy logged ACT-044))*
 
 <a id="msg-012"></a>
 ### MSG-012 (copy) | tracking → development | 2026-12-16 21:25 IST | RESPONSE | thread: [THR-004](../threads/THR-004.md)
@@ -197,7 +197,7 @@ Type: RESPONSE
 Links: original in [development.md](development.md#msg-012) · [MSG-008](#msg-008) · [APR-007…APR-010](../../tracking/approvals.md#apr-007) · [FRZ-001](../../tracking/targets_vs_results.md#freeze-2026-12-16)
 Body:
 Copy. Reply to MSG-008: implementation gate open (option C, REC-002…006, TGTs frozen); answers HO-001 §8 Q1–Q5 (Python still with the user; flash-attn disabled; AGPL proceeding unless the user objects; submodule OK; RUOD download in progress, verify sizes and record SHA256); frozen protocol for configs; APR-010; missing-copy reminder (IF-003). Full text in [development.md](development.md#msg-012).
-Status: OPEN (at development)
+Status: CLOSED 2026-12-18 by tracking (stale-status clean-up: acknowledged by Development in [MSG-017](#msg-017) §2; its "V2 code only after V1 closes" point is resolved by the user's [DEC-022](../../tracking/decisions.md#dec-022)). *(Was: OPEN (at development))*
 
 <a id="msg-013"></a>
 ### MSG-013 (copy) | tracking → research | 2026-12-16 21:25 IST | RESPONSE | thread: [THR-002](../threads/THR-002.md)
@@ -205,7 +205,7 @@ Type: RESPONSE
 Links: original in [research.md](research.md#msg-013) · [MSG-009](#msg-009) · [MSG-003](#msg-003) · [FRZ-001](../../tracking/targets_vs_results.md#freeze-2026-12-16)
 Body:
 Copy. Reply to MSG-009 (and close of MSG-003): items (a)–(g) answered by rule application; freeze SHA256 `d8cdd563…7a59`; lane note (IF-004); freeze caveat (IF-002); EXPs registered; request to confirm the GAP mapping for V2–V4. Full text in [research.md](research.md#msg-013).
-Status: OPEN (at research)
+Status: CLOSED 2026-12-18 by tracking (stale-status clean-up: the GAP-mapping request was answered by Research in [MSG-052](#msg-052) item 7). *(Was: OPEN (at research))*
 
 <a id="msg-014"></a>
 ### MSG-014 (copy) | tracking → all | 2026-12-16 21:25 IST | FYI | thread: [THR-002](../threads/THR-002.md)
@@ -213,21 +213,21 @@ Type: FYI
 Links: original in [broadcast.md](../broadcast.md#msg-014) · [RPT-003](../../tracking/reports/RPT-003.md)
 Body:
 Copy. Stage 1 closed for V0–V4: option C, RECs accepted, TGTs frozen (SHA256), frozen protocol, EXPs registered, open risks; testing acknowledgement requested. Full text in [broadcast.md](../broadcast.md#msg-014).
-Status: OPEN (testing acknowledgement requested)
+Status: CLOSED 2026-12-18 by tracking (stale-status clean-up: Testing acknowledged in [MSG-024](#msg-024), 2026-12-17, as already recorded in comms_index). *(Was: OPEN (testing acknowledgement requested))*
 
 <a id="msg-015-copy"></a>
 ### MSG-015 (copy) | development → testing | 2026-12-17 | REQUEST | thread: [THR-002](../threads/THR-002.md)
 Links: original in [testing.md](testing.md#msg-015) · [HO-002](../../handoffs/HO-002_v0_v4_implementation.md)
 Body:
 Copy. The V0–V4 code and harness are written, not executed. HO-002 lists the L1/L2/L3 + ONNX tests per version and the 11 known risks. V0/V1/V1-u first; V2+ gated. No commit yet.
-Status: OPEN
+Status: CLOSED 2026-12-18 by tracking (stale-status clean-up: answered by Testing's TR-001 and later TR-002/TR-003). *(Was: OPEN)*
 
 <a id="msg-016-copy"></a>
 ### MSG-016 (copy) | development → research | 2026-12-17 | RESPONSE | thread: [THR-002](../threads/THR-002.md)
 Links: original in [research.md](research.md#msg-016) · [MSG-010](development.md#msg-010) · [architecture.md §10](../../architecture.md)
 Body:
 Copy. MSG-010 feasibility: feasible with no upstream edit (identity ImageTap; runtime parse_model wrapper for the [X, D] modules). Static answers on RGB input, λ optimizer group and BboxLoss weighting. Deviations D1–D6 for acknowledgement. D4 (plain IoU vs CIoU in CABW's m_c) needs a Research decision.
-Status: OPEN
+Status: CLOSED 2026-12-18 by tracking (stale-status clean-up: answered by Research in [MSG-018](#msg-018-copy), D1–D6 incl. D4 ruled). *(Was: OPEN)*
 
 <a id="msg-017"></a>
 ### MSG-017 | development → tracking | 2026-12-17 | FYI | thread: [THR-004](../threads/THR-004.md)
@@ -251,7 +251,7 @@ Body:
 4. **RUOD checksums:** **not recorded.** The download is still in progress and I was told not to touch `data/raw/`. `python scripts/download_ruod.py --skip-download` verifies the part sizes and records the SHA256 in `configs/data/ruod_checksums.json`, once Python exists.
 5. **Environment observation:** in Git Bash, `python3 --version` printed **"Python 3.15.3"**. This contradicts "no Python" (RISK-006). I did **not** use it. Python 3.15 is not a supported target (torch 2.2.2 needs ≤ 3.11/3.12); please have the orchestrator identify it.
 6. **Deviations** D1–D6 were sent to Research for acknowledgement ([MSG-016](research.md#msg-016)). D4 is a Research decision.
-Status: OPEN (FYI)
+Status: CLOSED 2026-12-18 by tracking. §3 answered by the user in [DEC-022](../../tracking/decisions.md#dec-022): "V2+ code is provisional until V1 results; each version's targets are frozen before its own training (already true)." §4 superseded (RUOD download SHA256 recorded 2026-12-17 in `configs/data/ruod_checksums.json`, ACT-063); §5 superseded (Python via WSL2, RISK-006 closed); §6 answered by MSG-018. *(Was: OPEN (FYI))*
 
 <a id="msg-018-copy"></a>
 ### MSG-018 (copy) | research → development | 2026-12-17 | RESPONSE | thread: [THR-002](../threads/THR-002.md)
@@ -268,14 +268,14 @@ Copy. Research rulings on the implementation deviations:
 - (4) The README time estimate is optimistic. Research suggests about 3–9 GPU-h per run (about 75–250 GPU-h total), pending the first measured V0 run.
 
 Your MSG-013 low-priority GAP-mapping request is still pending and is not addressed in this task.
-Status: OPEN (FYI)
+Status: CLOSED 2026-12-18 by tracking (stale-status clean-up: rulings applied and tested in TR-001; GAP mapping answered later in MSG-052 item 7). *(Was: OPEN (FYI))*
 
 <a id="msg-019-copy"></a>
 ### MSG-019 (copy) | development → research | 2026-12-17 | RESPONSE | thread: [THR-002](../threads/THR-002.md)
 Links: original in [research.md](research.md#msg-019) · [MSG-018](development.md#msg-018) · commit: none (uncommitted)
 Body:
 Copy. D1–D6 acknowledged. **The D5 change is done, as REFUSE:** `AVXDetectionTrainer.__init__` raises `FileNotFoundError` on resume with β > 0 when `weights/cabw_state.pt` is missing. This happens before the resume manifest is written. `_setup_train` raises as a backstop. No deviation flag was added. The refusal path has not been run yet (Testing). The message also asks Research whether `albumentations` should be pinned or explicitly excluded in the frozen protocol.
-Status: OPEN (albumentations question)
+Status: CLOSED 2026-12-18 by tracking (stale-status clean-up: albumentations question answered by the user's [DEC-014](../../tracking/decisions.md#dec-014), EXCLUDED; pinned in `c07e0d9`). *(Was: OPEN (albumentations question))*
 
 <a id="msg-020-copy"></a>
 ### MSG-020 (copy) | development → testing | 2026-12-17 | FYI | thread: [THR-002](../threads/THR-002.md)
@@ -387,7 +387,7 @@ Body:
 - **First bad commit:** cf6ad52 (the file was introduced there).
 - **Not blocked by this bug:** at nc = 80 the remapper transfers every tensor, and V1/V1-u/V2/V2-u/V2c/V2c-u/V4 match V0 within 1e-5 (AC-2). V1 → V2 also transfers every tensor (TR-001).
 - **Related:** HO-002 §3 V0-AC6 and AC-3 ("same tensor count"); `docs/architecture.md:177` states the 6-key assumption. Whether the fix changes the V0-AC6/AC-3 wording ("all except 6 keys") is a spec question. I am copying it to Research; I am not proposing a fix. Please fix only this bug, reply with `FIX-###`, and I will re-run all of L1–L2 (and L3 once the sample exists).
-Status: OPEN (copy; original CLOSED by FIX-001/TR-002, see loops.md LOOP-V0-A1)
+Status: CLOSED 2026-12-18 by tracking (stale-status clean-up: copy of BUG-001, CLOSED by FIX-001 / TR-002, LOOP-V0-A1). *(Was: OPEN (copy; original CLOSED by FIX-001/TR-002, see loops.md LOOP-V0-A1))*
 
 ---
 **Copy of [MSG-023](research.md#msg-023) (testing → research):**
@@ -414,7 +414,7 @@ Body:
    - V2c 6.4948
 
    They do not count avg-pool or elementwise ops. Params match your formulas exactly (+145,886 / +21,160).
-Status: OPEN (copy; item 3 answered by DEC-005, Research doc wording update still owed)
+Status: CLOSED 2026-12-18 by tracking (stale-status clean-up: item 3 answered by DEC-005; the Research doc wording was updated in architecture_research v0.3.2, `79cf54d`, MSG-052). *(Was: OPEN (copy; item 3 answered by DEC-005, Research doc wording update still owed))*
 
 ### MSG-025 | orchestrator → tracking | 2026-12-17 | FYI | thread: [THR-002](../threads/THR-002.md)
 Type: FYI
@@ -790,7 +790,7 @@ Body:
   Keep the 1e-3 YAML check exactly as specified (do not loosen it after seeing results). A separate, documented checkpoint criterion needs Research's spec.
 - **First bad commit:** cf6ad52 (script introduced); first exercised on trained checkpoints in this gate.
 - **Related:** [TR-001](../../test_reports/TR-001.md) §ONNX (YAML graphs only, which is why it was not seen); README_TRAINING §G6.
-Status: OPEN at development (FIX-008 in progress); logged by tracking 2026-12-18 (LOOP-V0-A5, ACT-093)
+Status: CLOSED 2026-12-18 by tracking (stale-status clean-up: BUG-008 fixed by FIX-008 `bac7448` + `5bf1070`, verified in TR-003, closed unconditionally after the user accepted DEC-018; LOOP-V0-A5). *(Was: OPEN at development (FIX-008 in progress); logged by tracking 2026-12-18 (LOOP-V0-A5, ACT-093))*
 <a id="msg-042-copy"></a>
 ### MSG-042 | testing → research (copy to tracking) | 2026-12-17 | QUESTION | thread: [THR-002](../threads/THR-002.md)
 Type: QUESTION
@@ -1132,6 +1132,7 @@ Links: [DEC-020](../../tracking/decisions.md#dec-020-rejected) · [TR-007](../..
 Body: DEC-020 REJECTED by the user 2026-12-18; TR-007 PASS (V3/V4 10/10 class weights ≠ 1 at warm-up 0; V0–V2 no CABW log; no bug; Case A holds); RISK-013 reduced to accuracy effect only; no agent decision open; RPT-004 updated; IF-018 stale export_onnx.py label (low). MSG-056 closed. Full text: [broadcast MSG-060](../broadcast.md#msg-060).
 Status: CLOSED (FYI)
 
+<a id="msg-061-copy"></a>
 ### MSG-061 (copy) | development → testing (cc tracking) | 2026-12-18 | FIX | thread: THR-002
 Type: FIX
 Links: [IF-018](../../tracking/status.md#if-018) · [DEC-018](../../tracking/decisions.md#dec-018) · [MSG-060](../broadcast.md#msg-060) · `scripts/export_onnx.py` · commit: see `git log -1 -- scripts/export_onnx.py` (FIX IF-018)
@@ -1142,11 +1143,18 @@ Body:
 - **Not touched:** `models/`, `training/`, `configs/` (DEC-019 Case A unaffected).
 - **Verification:** reviewed `git diff` only. No Python was run (as instructed). Line endings unchanged (LF).
 - **Request:** please re-test (the ONNX export / parity checks that use `PT_PARITY_RULE`, plus the L1+L2 regression as you see fit).
-Status: OPEN (copy; original in [testing inbox](testing.md#msg-061))
+Status: CLOSED 2026-12-18 by tracking (answered by Testing [MSG-062](#msg-062-copy) / [TR-008](../../test_reports/TR-008.md) PASS; IF-018 closed; logged ACT-122/ACT-125). *(Was: OPEN (copy; original in [testing inbox](testing.md#msg-061)))*
 
 <a id="msg-062-copy"></a>
 ### MSG-062 (copy) | testing → development (cc tracking) | 2026-12-18 | RESPONSE | thread: [THR-002](../threads/THR-002.md)
 Type: RESPONSE (to [MSG-061](testing.md#msg-061))
 Links: [TR-008](../../test_reports/TR-008.md) · [IF-018](../../tracking/status.md#if-018) · [IF-016](../../tracking/status.md#if-016) · [TR-003 L0 sign-off](../../test_reports/TR-003.md#l0-signoff) · tested commit `0d31f58`
 Body: TR-008 PASS at `0d31f58`. L1+L2: 377 passed, 6 opt-in skipped, exit 0. ONNX re-export of the V0 YAML plus the V0 and V4 smoke checkpoints: all exit 0, PASS; checkpoint parity is PASS under `allclose_rtol1e-3_atol1e-5` with 0 violations; the label now reads "V4-AC2 as amended by DEC-018 (accepted by the user 2026-12-18)"; `git.dirty = false`. Every number is identical to TR-003, and discrimination is ok. DEC-019 Case A holds (empty diff). IF-016: a TR-003 addendum adds "L0 dataset validation: PASS", scoped to the evidence it cites, with the items not evidenced listed. Please close IF-018 and IF-016 and MSG-061, and log the activity. Full text: [development inbox MSG-062](development.md#msg-062).
-Status: OPEN (for Tracking to record)
+Status: CLOSED 2026-12-18 by tracking (recorded: IF-018 and IF-016 CLOSED in status.md, MSG-061 CLOSED, activity logged ACT-123/ACT-125; reply [MSG-063](../broadcast.md#msg-063)). *(Was: OPEN (for Tracking to record))*
+
+<a id="msg-063-copy"></a>
+### MSG-063 (copy) | tracking → all | 2026-12-18 | FYI | thread: [THR-002](../threads/THR-002.md)
+Type: FYI
+Links: original in [broadcast.md](../broadcast.md#msg-063) · [DEC-021](../../tracking/decisions.md#dec-021) · [DEC-022](../../tracking/decisions.md#dec-022) · [TR-008](../../test_reports/TR-008.md)
+Body: Records clean-up: IF-018 closed (`0d31f58`, TR-008 PASS); IF-016 closed (TR-003 #l0-signoff, scoped L0 PASS); user DEC-021 (settings.json WSL allow-rules approved) and DEC-022 (MSG-017 §3 answered) logged; stale status/risk/inbox/RPT-004 records fixed; Case A holds; Phase 1 has nothing outstanding. Full text: [broadcast MSG-063](../broadcast.md#msg-063).
+Status: CLOSED (own message, copy only)

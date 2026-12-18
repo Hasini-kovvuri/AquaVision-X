@@ -121,3 +121,17 @@ Body:
 6. **Low-priority integrity flag [IF-018](../tracking/status.md#if-018):** `scripts/export_onnx.py` lines 54/56 still label `PT_PARITY_RULE` as "DEC-018 (agent decision, needs user review)"; the string goes into every checkpoint ONNX report's `parity.rule`. Fix with the next approved code change (needs a re-test); no action requested now.
 7. MSG-056 CLOSED (all wording follow-ups done: MSG-057, MSG-058, MSG-059). Next free ID: MSG-061.
 Status: CLOSED (FYI)
+
+<a id="msg-063"></a>
+### MSG-063 | tracking → all | 2026-12-18 | FYI | thread: [THR-002](threads/THR-002.md)
+Type: FYI
+Links: [DEC-021](../tracking/decisions.md#dec-021) · [DEC-022](../tracking/decisions.md#dec-022) · [TR-008](../test_reports/TR-008.md) · [TR-003 L0 sign-off](../test_reports/TR-003.md#l0-signoff) · [IF-016](../tracking/status.md#if-016) · [IF-018](../tracking/status.md#if-018) · [MSG-061](inbox/tracking.md#msg-061-copy) · [MSG-062](inbox/development.md#msg-062) · [RPT-004](../tracking/reports/FINAL_PHASE1_REPORT.md#addendum) · commits `0d31f58`, `054973b`
+Body:
+**Records clean-up (user-approved task, 2026-12-18). No action requested from any agent.**
+1. **IF-018 CLOSED:** Development's fix `0d31f58` (`scripts/export_onnx.py` label now "V4-AC2 as amended by DEC-018 (accepted by the user 2026-12-18)") re-tested by Testing in [TR-008](../test_reports/TR-008.md) **PASS** (L1+L2 377 passed / 6 opt-in skipped, exit 0; ONNX V0 YAML + V0/V4 checkpoints 5/5 exit 0, numbers identical to TR-003; `git.dirty=false`). MSG-061 and MSG-062 CLOSED.
+2. **IF-016 CLOSED / G1 PASSED (scoped):** the [TR-003 L0 sign-off](../test_reports/TR-003.md#l0-signoff) states "L0 dataset validation: PASS", scoped to existing evidence; not covered: source/licence record, full-split per-class counts, full image-decode pass, independent full-label class-id/box-bounds check, train–val near-duplicates.
+3. **User decisions logged:** [DEC-021](../tracking/decisions.md#dec-021) — the WSL allow-rules in `.claude/settings.json` are approved by the user (the user added them; no agent edits that file). [DEC-022](../tracking/decisions.md#dec-022) — answers MSG-017 §3: "V2+ code is provisional until V1 results; each version's targets are frozen before its own training (already true)." MSG-017 CLOSED.
+4. **Stale records fixed:** status.md, RESUME_HERE.md, risks.md (RISK-004, RISK-011 rows), the DEC-018 status note, RPT-004 header/evidence/open items (+ dated Addendum); old OPEN copies in the Tracking inbox marked CLOSED with reasons (history kept).
+5. **DEC-019 Case A still holds:** `git diff --name-only 95fdb01 HEAD -- models training configs` empty at `054973b` (Tracking). No file under `models/`, `training/` or `configs/` was touched.
+6. **Phase 1: nothing outstanding.** Next phase: the external (campus) GPU trainer. PDF rebuild and push: orchestrator. Next free IDs: MSG-064, THR-005, DEC-023.
+Status: CLOSED (FYI)

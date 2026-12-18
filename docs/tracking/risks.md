@@ -5,17 +5,19 @@
 | [RISK-001](#risk-001) | Novelty overlap | High | OPEN — option C adopted by DEC-003 rule (2026-12-16, [APR-007](approvals.md#apr-007)), confirmed by the guide "for now" ([DEC-012](decisions.md#dec-012), 2026-12-18; keep/drop per module by Loop B); framing INCREMENTAL, never "novel"; mandatory unconditioned controls |
 | [RISK-002](#risk-002) | Baseline comparability | Medium | OPEN |
 | [RISK-003](#risk-003) | Local compute | Medium (residual) | **MITIGATED by [DEC-004](decisions.md#dec-004) (2026-12-16)** — training moves to an external GPU, now the **campus GPU** ([DEC-013](decisions.md#dec-013), 2026-12-18; details unknown); Kaggle = fallback only; residual: unknown GPU/VRAM, cross-machine reproducibility |
-| [RISK-004](#risk-004) | YOLOv13 code stability | Medium | OPEN — repo, commit and licence verified statically (HO-001); execution checks blocked by RISK-006 |
+| [RISK-004](#risk-004) | YOLOv13 code stability | Medium | OPEN — repo, commit and licence verified statically (HO-001); **execution on CPU now verified** (updated 2026-12-18): the pinned YOLOv13 code runs end to end on CPU for all 11 training configs, resume and ONNX export ([TR-003](../test_reports/TR-003.md); regressions [TR-006](../test_reports/TR-006.md), [TR-007](../test_reports/TR-007.md), [TR-008](../test_reports/TR-008.md)). Remaining: **GPU / AMP (mixed-precision) behaviour untested** (no GPU on this PC). *(Was: "execution checks blocked by RISK-006"; RISK-006 closed 2026-12-17.)* |
 | [RISK-005](#risk-005) | No cross-dataset evaluation | Accepted | ACCEPTED — consequence of [DEC-001](decisions.md#dec-001) |
 | [RISK-006](#risk-006) | Python not available on this PC | Closed | **RESOLVED 2026-12-17** — WSL2 Ubuntu (user) + uv Python 3.11.18 + `.venv-linux` (CPU torch 2.2.2); import check passed |
 | [RISK-007](#risk-007) | Two unread novelty leads could match option C | Medium | OPEN (2026-12-16) — would revert V1–V2 to option A |
 | [RISK-008](#risk-008) | AGPL-3.0 licence of the YOLOv13 code | Closed | **CLOSED 2026-12-17** — project licence AGPL-3.0 by user decision [DEC-010](decisions.md#dec-010) |
 | [RISK-009](#risk-009) | Frozen protocol rests on unconfirmed epochs/batch | Low | OPEN (2026-12-16) — 300 / 32 are placeholders; **DEFERRED until the campus GPU is known ([DEC-017](decisions.md#dec-017), 2026-12-18)** |
 | [RISK-010](#risk-010) | OneDrive syncing venv and dataset | Closed | **RESOLVED 2026-12-17** — repo moved out of OneDrive to `C:\Projects\Aquvision-X`; `.venv-linux` rebuilt there |
-| [RISK-011](#risk-011) | albumentations presence changes the augmentation recipe | Closed | **CLOSED 2026-12-18** by [DEC-014](decisions.md#dec-014) (albumentations EXCLUDED); pin/README note owed by Development (work queue step 3) |
+| [RISK-011](#risk-011) | albumentations presence changes the augmentation recipe | Closed | **CLOSED 2026-12-18** by [DEC-014](decisions.md#dec-014) (albumentations EXCLUDED); pin/README note **done by Development in `c07e0d9`** (2026-12-18: `requirements.txt` DEC-014 block, README_TRAINING never-install table, `scripts/check_gpu_env.py` fails if albumentations is importable). *(Was: "pin/README note owed by Development (work queue step 3)".)* |
 | [RISK-012](#risk-012) | Train/test leakage (exact + near duplicates) in the official RUOD split | Medium | OPEN (2026-12-17; **measured 2026-12-18, [TR-005](../test_reports/TR-005.md)**) — **887 / 4,200 (21.1 %) test images have an exact or near train/val duplicate** (union; exact 349 ⊆ near 887); 224/405 byte-identical pairs have different RUOD labels; split unchanged; mitigation **ACTIVE**: clean test subset 3,313 images, SHA256 `7ad940f5…`, [DEC-016](decisions.md#dec-016) |
 | [RISK-013](#risk-013) | CABW (V3) reweighting never exercised in smoke tests (3-epoch warm-up) | **Low** (was Medium) | OPEN (reduced 2026-12-18) — the user REJECTED [DEC-020](decisions.md#dec-020) (accept as limitation); **code path now tested end to end** ([TR-007](../test_reports/TR-007.md) PASS: V3/V4 at warm-up 0, 10/10 class weights ≠ 1; V0–V2 no CABW log). Remaining: **CABW's effect on accuracy** is untested and needs L4 on the GPU; run-time confirmation README_TRAINING §G4.2 item 3 |
 | [RISK-014](#risk-014) | Reduced L3 coverage per Loop A cycle (quick smoke) | Low | OPEN (2026-12-18) — accepted with user decision [DEC-019](decisions.md#dec-019); mitigated by the step-6 case rule |
+
+**Update 2026-12-18 (Tracking, records clean-up after TR-008):** summary rows RISK-004 (execution now verified on CPU; GPU/AMP untested) and RISK-011 (Development's pin/README note done in `c07e0d9`) brought up to date; RISK-006's residual `wsl` allow-list item is closed by the user's [DEC-021](decisions.md#dec-021). No severity or status changed.
 
 **Update 2026-12-18 (Tracking, after TR-003):** new RISK-013 (CABW warm-up not reached in smoke) and RISK-014 (quick-smoke coverage, [DEC-019](decisions.md#dec-019)). RISK-004 note: the pinned YOLOv13 code now executes end to end on CPU for all 11 training configs, resume and ONNX export ([TR-003](../test_reports/TR-003.md)); the "blocked by RISK-006" wording in the table row is out of date (RISK-006 closed 2026-12-17); GPU/AMP behaviour is still untested, so the row stays OPEN.
 
@@ -77,6 +79,7 @@ Repository maturity, license and dependency versions are to be verified at G0.
 
 **Update 2026-12-16 (Development static recon, [HO-001](../handoffs/HO-001_reconnaissance.md), [MSG-008](../comms/inbox/tracking.md#msg-008)).** Official repo `iMoonLab/yolov13` (verified via the arXiv 2506.17733 abstract), Ultralytics 8.3.63 base, licence AGPL-3.0. Pinned as git submodule `third_party/yolov13` at `73289949533efac82bb5f72ec19b746618656bd2` (confirmed by Tracking with `git ls-files -s`; staged, not committed). Upstream pins torch 2.2.2 and Python 3.11. Its `requirements.txt` has a Linux-only flash-attn wheel and both onnxruntime and onnxruntime-gpu. flash-attn has an automatic fallback and is **disabled** by protocol ([frozen protocol](targets_vs_results.md#frozen-protocol)). **Unverified (needs Python):** that the weights load, the forward pass, ONNX export. Licence obligation: [RISK-008](#risk-008).
 *Status: OPEN, severity Medium (was Unknown). Static checks done; execution checks blocked by [RISK-006](#risk-006).*
+- *Status note 2026-12-18 (Tracking):* RISK-006 closed 2026-12-17; CPU execution verified ([TR-003](../test_reports/TR-003.md): weights load with remap 847/898, forward, 11/11 L3 smoke, resume, ONNX export; later regressions TR-006/007/008). Still **OPEN** for GPU / AMP behaviour, which cannot be tested on this PC.
 
 <a id="risk-005"></a>
 ### RISK-005 No cross-dataset evaluation (Accepted)
@@ -93,6 +96,7 @@ Opened 2026-12-16 20:57 IST. Python is not installed (Microsoft Store alias only
 
 **Update 2026-12-17 — RESOLVED.** On the user's instruction the project moved Python to WSL2: the user installed Ubuntu 26.04.1 (WSL2); the orchestrator installed uv 0.13.17 and Python 3.11.18 (user-level, no sudo), created the git-ignored `.venv-linux`, and installed CPU torch 2.2.2 / torchvision 0.17.2 plus requirements.txt; the import check passed. Workarounds: `GLIBC_TUNABLES=glibc.rtld.execstack=2` (onnxruntime 1.15.1 on glibc 2.43); `huggingface-hub==0.23.2` pinned. `.tools/dl/python.zip` and `.tools/` deleted on the user's instruction (Tracking confirmed `.tools` absent). Residual: the `wsl` allow-list entry in `.claude/settings.json` is pending the user. Details: [tech_inventory.md](tech_inventory.md).
 - *Status: CLOSED 2026-12-17.*
+- *Residual closed 2026-12-18:* the `wsl` allow-rules are in the tracked `.claude/settings.json` (added by the user) and approved by the user ([DEC-021](decisions.md#dec-021)).
 
 <a id="risk-007"></a>
 ### RISK-007 Two unread novelty leads could match option C (Medium)
@@ -140,6 +144,7 @@ Opened 2026-12-17 ([MSG-019](../comms/inbox/tracking.md#msg-019-copy), [MSG-021]
 
 **Update 2026-12-18 — RESOLVED by user decision [DEC-014](decisions.md#dec-014):** "albumentations is EXCLUDED (pin this in requirements and README_TRAINING.md)." The recipe is the Ultralytics default without albumentations, which is what every L3 smoke run used. Residual: Development must state the exclusion in `requirements.txt` and `README_TRAINING.md` (work queue step 3); a pre-flight check on the campus GPU should confirm albumentations is not importable.
 - *Status: CLOSED 2026-12-18.*
+- *Residual done (Tracking note 2026-12-18):* Development's commit `c07e0d9` added the DEC-014 block to `requirements.txt`, the exclusion to README_TRAINING.md, and the pre-flight check in `scripts/check_gpu_env.py` (exit 1 if albumentations is importable); tested in [TR-004](../test_reports/TR-004.md).
 
 <a id="risk-012"></a>
 ### RISK-012 Train/test near-duplicate leakage in the official RUOD split (Medium)

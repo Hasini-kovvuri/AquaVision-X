@@ -35,6 +35,8 @@ Not covered by DEC-003 (still need the user): deleting data, actions outside the
 - [DEC-001](decisions.md#dec-001) (2026-12-17) — RUOD only; no DUO; no cross-dataset evaluation. This **does not** approve downloading RUOD; the download still needs its own approval after G0.
 - [DEC-002](decisions.md#dec-002) (2026-12-17) — all training and testing locally on this PC. This **does not** approve any specific long training run. *SUPERSEDED by DEC-004.*
 - [DEC-004](decisions.md#dec-004) (2026-12-16 20:57 IST) — no full training on this PC; deliverable is the tested codebase + handover package. Effect on approvals: [APR-004](#apr-004) now covers **smoke tests only** on this PC (L3 CPU smoke on ≤ 200 RUOD images); controlled runs happen on the external trainer's GPU. Commit and push at the end of the pipeline (step 5) falls under [APR-006](#apr-006). DEC-004 does **not** approve installing Python ([RISK-006](risks.md#risk-006)).
+- [DEC-021](decisions.md#dec-021) (2026-12-18) — the user approved the WSL allow-rules in `.claude/settings.json` ("settings.json WSL rule: APPROVED by me (I added it myself). Log it as a DEC."). The rules were added by the user, not by an agent. This does **not** authorise any agent to edit `.claude/settings.json`.
+- [DEC-022](decisions.md#dec-022) (2026-12-18) — answers [MSG-017](../comms/inbox/tracking.md#msg-017) §3: V2+ code is provisional until V1 results; each version's targets are frozen before its own training. For **code writing**, this supersedes the [APR-008](#apr-008) sentence "V2 code only after V1 closes" (APR-008 text kept unchanged as history); training and close gates are unchanged.
 
 ## Links
 
