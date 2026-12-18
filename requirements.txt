@@ -2,7 +2,7 @@
 # Status 2026-12-17: installed in the local CPU environment (WSL2 Ubuntu 26.04, uv-managed Python 3.11.18,
 # torch 2.2.2+cpu); imports and a V0/V1 forward pass checked. Not yet verified on a CUDA machine.
 #
-# Install order (see README_TRAINING.md §2):
+# Install order (see README_TRAINING.md §G2; torch/CUDA options in §G2.3):
 #   1. torch + torchvision FIRST, from the PyTorch index for your platform (not listed here so that
 #      CPU and CUDA builds can be chosen):
 #        GPU (CUDA 12.1):  pip install torch==2.2.2 torchvision==0.17.2 --index-url https://download.pytorch.org/whl/cu121
@@ -13,9 +13,19 @@
 #   2. pip install -r requirements.txt
 #
 # NEVER install: flash-attn (DEC-004; disabled in training, evaluation and export), the PyPI "ultralytics"
-# package (same import name, different code: the YOLOv13 fork below must be the one imported), or
-# onnxruntime-gpu next to onnxruntime (they conflict). Do NOT use third_party/yolov13/requirements.txt
-# (it names a Linux-only flash-attn wheel and both onnxruntime packages).
+# package (same import name, different code: the YOLOv13 fork below must be the one imported),
+# albumentations (DEC-014, see the block below), or onnxruntime-gpu next to onnxruntime (they conflict).
+# Do NOT use third_party/yolov13/requirements.txt (it names a Linux-only flash-attn wheel and both
+# onnxruntime packages).
+#
+# ---------------------------------------------------------------------------------------------------
+# DEC-014: albumentations MUST NOT BE INSTALLED (user decision, 2026-12-18) -- not here, not on the
+# campus GPU, not on Kaggle, not in any environment that trains, evaluates or exports AquaVision-X.
+# Why: Ultralytics imports it optionally (try/except in ultralytics/data/augment.py). If it is merely
+# importable, Ultralytics SILENTLY adds albumentations transforms to training, which changes the frozen
+# augmentation recipe without any config change. Every local test ran without it. Some machine images
+# preinstall it: run `pip uninstall -y albumentations`. scripts/check_gpu_env.py fails if it is importable.
+# ---------------------------------------------------------------------------------------------------
 
 # YOLOv13 fork (Ultralytics 8.3.63 base), editable, from the pinned submodule (commit 7328994).
 # Its own dependencies come from its pyproject.toml (numpy, opencv-python, pillow, pyyaml, scipy,
@@ -33,7 +43,7 @@ onnxslim==0.1.31         # used by the Ultralytics exporter when simplify=True
 onnxruntime==1.15.1      # CPU parity check and latency benchmark (opset 17 supported)
 #   Linux glibc >= 2.41 (e.g. Ubuntu 26.04): this wheel's .so requests an executable stack and fails to load
 #   ("cannot enable executable stack ... Invalid argument"). Workaround, no binary patch, pin unchanged:
-#     export GLIBC_TUNABLES=glibc.rtld.execstack=2      (README_TRAINING.md section 2)
+#     export GLIBC_TUNABLES=glibc.rtld.execstack=2      (README_TRAINING.md §G2.6)
 protobuf==7.37.0         # onnx 1.14.0 needs protobuf>=3.20.2 (unbounded). Not pinned upstream. Pinned to the version
 #   actually installed and checked locally (onnx import + onnx.checker on a trivial model, 2026-12-17) so the
 #   external environment does not drift to an untested major. If pip reports a conflict, use protobuf==4.25.*
@@ -45,8 +55,7 @@ huggingface-hub==0.23.2  # imported unconditionally by the fork (ultralytics/eng
 #   Import audit 2026-12-17 (models.registry, training.trainer/losses/train/metrics_io, scripts/export_onnx,
 #   benchmark, evaluate, prepare_ruod, onnx_policy): no other undeclared package is imported. timm, einops,
 #   safetensors, supervision and gradio are never loaded. albumentations is OPTIONAL (try/except in
-#   ultralytics/data/augment.py) and deliberately NOT listed: if present it silently adds augmentations,
-#   which changes the training recipe (see README_TRAINING.md section 2).
+#   ultralytics/data/augment.py) and EXCLUDED by DEC-014 (see the block at the top of this file).
 
 # Tests (Testing agent)
 pytest==8.2.2            # not pinned upstream; version chosen as a recent stable release, unverified here

@@ -1,28 +1,292 @@
-# AquaVision-X: training handover (for the external GPU trainer)
+# AquaVision-X: training handover (any Linux machine with an NVIDIA GPU)
 
-> **Status (2026-12-17): code complete for V0–V4; L1 + L2 tests pass; L3 smoke pending; no training run yet.**
-> - [BUG-001](docs/comms/inbox/development.md#bug-001) (COCO → nc = 10 weight remap) is fixed by [FIX-001](docs/comms/inbox/testing.md#fix-001) (commit `6c364be`) under [DEC-005](docs/tracking/decisions.md#dec-005): every shape-matching COCO tensor is loaded, and only the nc-dependent Detect `cv3` classification branch is skipped. Testing measured **847 of 898 tensors loaded, 51 skipped** ([TR-002](docs/test_reports/TR-002.md)). Each run logs its own counts in `avx_remap_report.json`.
-> - L1 + L2: **244/244 pass** ([TR-002](docs/test_reports/TR-002.md)). ONNX export: 8/8 graphs PASS ([TR-001](docs/test_reports/TR-001.md)).
-> - **L3** (CPU smoke run on ≤ 200 RUOD train/val images) is **pending**. Do not start training until Tracking marks the version "handover-ready".
-> - The Kaggle notebook and scripts (`handover/kaggle/`) are written and statically checked (JSON + syntax, `bash -n`, a dry-run render, and a mock `fetch.sh` test). **They have never run on Kaggle.**
+> **Status (2026-12-18): code complete for V0–V4. No training run yet, and nothing in this package is a result.**
+> - The gate "model build & test complete" passed at commit `95fdb01` ([TR-003](docs/test_reports/TR-003.md)). It covered L1 + L2 (304/304), a full L3 on this project's CPU PC (all 11 training configs, 1 epoch at imgsz 320 on 200 RUOD train/val images), a resume smoke run, and ONNX checks (8/8 YAML graphs, 11/11 smoke checkpoints). These are **software checks, not accuracy results**.
+> - **Target machine:** the campus GPU ([DEC-013](docs/tracking/decisions.md#dec-013)). Its GPU model, VRAM, driver, CUDA and PyTorch versions are **not known yet**. `scripts/check_gpu_env.py` (§G4) records them.
+> - **Epochs and batch size: DEFERRED** ([DEC-017](docs/tracking/decisions.md#dec-017)); see §0.
+> - The Kaggle notebook path is kept only as a fallback draft in the [appendix](#appendix-kaggle-fallback-untested-draft-paused-per-dec-011). It has **never run** on Kaggle, and Kaggle work is paused ([DEC-011](docs/tracking/decisions.md#dec-011)).
 >
-> Nothing in this package is a result. Numbers marked **ESTIMATE** are planning guesses with their basis stated. Kaggle facts marked **VERIFY** come from an orchestrator web search on 2026-12-17 (mostly third-party sources). Check them on kaggle.com/docs at run time.
+> Numbers marked **ESTIMATE** are planning guesses, and each one states its basis. Nothing in this file was measured on a GPU.
 
 AquaVision-X studies small, ONNX-exportable additions to **YOLOv13n** for underwater detection on **RUOD only** ([DEC-001](docs/tracking/decisions.md#dec-001)). Your job: train each configuration for 3 seeds with an identical recipe, then return the files listed in [handover/results_template/README.md](handover/results_template/README.md). The package index is [handover/README.md](handover/README.md).
 
-**Primary path: Kaggle notebooks** (§K, one T4 GPU per run, team accounts). **Secondary path: any Linux GPU machine** (§G). Both use the same commit, the same pinned environment and the same commands.
-
 ## 0. Open items (decide before the first run)
 
-1. **Epochs 300 / batch 32** are orchestrator defaults, **pending user confirmation** ([RISK-009](docs/tracking/risks.md#risk-009), OPEN). They are single values in `configs/train/common.yaml`, so a change applies to every run. Whether batch 32 at 640 fits a 16 GB T4 without flash-attn is **not verified**. An OOM means a user decision for **all** runs, never a local workaround.
-2. **Licence:** YOLOv13 is AGPL-3.0, and this code imports it. The project licence is not decided yet ([RISK-008](docs/tracking/risks.md#risk-008)).
-3. **Version gating:** run **V0, V1 and V1-u** first. V2 and later configs exist but wait until Tracking closes the previous version (§P).
-4. **Handover commit:** the notebook pins one 40-hex commit (`COMMIT`), and every run of every version uses it. It must contain the committed split files `configs/splits/` and the finished DEC-006 EXIF handling in `scripts/prepare_ruod.py` (in progress at the time of writing). Tracking announces the commit.
-5. **Team accounts:** the user fills in the Kaggle usernames for accounts A, B, C… (§P.3).
+1. **Epochs and batch size are DEFERRED (TBD by DEC).** The values `epochs: 300` and `batch: 32` in `configs/train/common.yaml` are **placeholders**, not decisions ([DEC-017](docs/tracking/decisions.md#dec-017), [RISK-009](docs/tracking/risks.md#risk-009)). They will be set once the campus GPU is known: **one** user DEC applied to **every** version, committed by the project to `configs/train/common.yaml` before V0 seed 0. Do not edit `common.yaml` yourself, and do not start a protocol run before that DEC exists. Whether batch 32 at 640 fits in memory without flash-attn is **not verified**. An out-of-memory error is reported and decided for **all** runs, never worked around for one run.
+2. **torch / CUDA build:** the exact combination for the campus GPU is **not verified**. Pick it once with §G2.3 and §G4, before V0 seed 0, and use it for every run.
+3. **Version gating:** run **V0, V1 and V1-u** first. V2 and later configs exist, but wait until Tracking closes the previous version (§P).
+4. **Handover commit:** every run of every version uses one 40-hex commit, which Tracking announces.
+5. **Licence:** YOLOv13 is AGPL-3.0, this code imports it, and the project licence is AGPL-3.0 ([DEC-010](docs/tracking/decisions.md#dec-010)).
 
 ---
 
-## K. Kaggle path (primary)
+## G. Generic Linux + NVIDIA path (main)
+
+### G1. Hardware
+
+| Item | Requirement |
+|---|---|
+| OS | Linux x86_64 (the project environment is Ubuntu under WSL2; any recent distribution with an NVIDIA driver should do, but none is verified with a GPU yet). |
+| GPU | **One** NVIDIA GPU. Multi-GPU (DDP) is **not supported** by `training/train.py`, which refuses it. On a multi-GPU machine, pin one with `CUDA_VISIBLE_DEVICES`. |
+| VRAM | **ESTIMATE ≥ 12 GB, 16 GB+ recommended** for batch 32 at 640 with AMP. Basis: n-scale Ultralytics models usually fit batch 16 at 640 in about 3–5 GB, and YOLOv13 runs area attention **without flash-attn** (more memory). Not measured. |
+| Disk | about 4 GB for the download, about 4 GB for the converted dataset (less with hardlinks), and about 50–100 MB per run. |
+| Internet | needed for cloning, pip and the download. Ultralytics also fetches `yolo11n.pt` (AMP check) and `Arial.ttf` (plots) at run time. Offline, the AMP check logs a warning; record it. |
+
+### G2. Setup (Python 3.11)
+
+#### G2.1 Clone (with submodules)
+
+```bash
+git clone --recursive https://github.com/Hasini-kovvuri/AquaVision-X.git AquaVision-X
+cd AquaVision-X
+git checkout <handover-commit>
+git submodule update --init --recursive
+bash scripts/setup_repo.sh          # once per clone; safe to re-run (see below)
+git submodule status                # must show 73289949533efac82bb5f72ec19b746618656bd2 third_party/yolov13
+```
+`scripts/setup_repo.sh` sets `core.autocrlf=false` inside the `third_party/yolov13` submodule. On a Linux clone it only sets that config. On a Windows clone it also rewrites CRLF working files from the index, so git does not report the untouched submodule as modified. `training/train.py` refuses a dirty tree. The script refuses to run if the submodule has real content changes.
+
+#### G2.2 Python environment
+
+```bash
+python3.11 -m venv .venv && source .venv/bin/activate      # or: uv venv --python 3.11.18 .venv
+python -m pip install --upgrade pip
+```
+
+#### G2.3 PyTorch FIRST, from the index that matches your CUDA driver
+
+Install torch and torchvision **before** `requirements.txt`, from the PyTorch wheel index for your CUDA version. `requirements.txt` deliberately does not list torch, so that the CUDA build can be chosen.
+
+**The exact torch / CUDA combination for the campus GPU is NOT verified.** Choose one of these options. The header of `nvidia-smi` shows the highest CUDA version your driver supports, so pick an index that is not newer than that:
+
+| Option | When | Command |
+|---|---|---|
+| **A** (default profile) | the driver supports CUDA 12.1 or newer; GPUs before Blackwell | `pip install torch==2.2.2 torchvision==0.17.2 --index-url https://download.pytorch.org/whl/cu121` |
+| A-cu118 | the driver is too old for CUDA 12.x | `pip install torch==2.2.2 torchvision==0.17.2 --index-url https://download.pytorch.org/whl/cu118` (same torch version; **not** a documented profile, so record it as a deviation) |
+| **B** | Blackwell / RTX 50xx (sm_120), which torch 2.2.2 cannot run | `pip install "torch==2.7.*" "torchvision==0.22.*" --index-url https://download.pytorch.org/whl/cu128` ([Research MSG-018](docs/comms/inbox/development.md#msg-018)) |
+
+- torch 2.2.2 / torchvision 0.17.2 are the versions pinned by upstream YOLOv13 and used for every local test. Profile B has never been tested here.
+- Choose **one** option before V0 seed 0 and keep it for **every** run of every version. Changing torch later changes the environment for all runs and needs a user DEC.
+- After installing, `scripts/check_gpu_env.py` (§G4) must report `cuda_kernel: OK`. A "no kernel image" failure means the build lacks your GPU's architecture.
+
+#### G2.4 Project requirements
+
+```bash
+pip install -r requirements.txt      # includes the YOLOv13 fork (third_party/yolov13) in editable mode
+export YOLO_AUTOINSTALL=False
+python -c "import models, ultralytics, ultralytics.nn.modules.block as b; print(ultralytics.__file__, b.USE_FLASH_ATTN)"
+#   -> the path must be inside third_party/yolov13, and USE_FLASH_ATTN must print False
+pip freeze > pip_freeze.txt          # return this file with the results
+```
+
+#### G2.5 Never install
+
+| Package | Why |
+|---|---|
+| `flash-attn` | Disabled for training, evaluation and ONNX export ([DEC-004](docs/tracking/decisions.md#dec-004)). |
+| `ultralytics` from PyPI | It has the same import name but different code. The YOLOv13 fork in `third_party/yolov13` must be the one that is imported. |
+| `albumentations` | **Excluded by [DEC-014](docs/tracking/decisions.md#dec-014).** If it is importable, Ultralytics silently adds albumentations transforms, which changes the augmentation recipe. Every local test ran without it. Some images (for example cloud or Kaggle images) preinstall it: run `pip uninstall -y albumentations` in that case. |
+| `third_party/yolov13/requirements.txt` | It names a Linux-only flash-attn wheel and both onnxruntime packages. |
+| `onnxruntime-gpu` next to `onnxruntime` | The two conflict. |
+
+`scripts/check_gpu_env.py` fails (exit 1) if `albumentations` or `flash_attn` is importable, or if `ultralytics` is not the vendored fork.
+
+#### G2.6 Notes
+
+- glibc ≥ 2.41 (for example Ubuntu 26.04): run `export GLIBC_TUNABLES=glibc.rtld.execstack=2` before ONNX export or benchmarking, because the `onnxruntime==1.15.1` wheel requests an executable stack. Training does not import onnxruntime.
+- `huggingface-hub==0.23.2` is required by the fork (undeclared upstream) and is pinned in `requirements.txt`.
+- Always run from the **repo root**: checkpoints pickle `models.modules.*`.
+
+#### G2.7 Pretrained weights ([DEC-003](docs/tracking/decisions.md#dec-003))
+
+```bash
+mkdir -p weights
+curl -L -o weights/yolov13n.pt https://github.com/iMoonLab/yolov13/releases/download/yolov13/yolov13n.pt
+sha256sum weights/yolov13n.pt   # 6653035017b0f111f80ec11ed914874ea85699b104aeac1e46e517d16889d6b7 (train.py refuses otherwise)
+```
+
+### G3. Data (RUOD)
+
+```bash
+python scripts/download_ruod.py        # ~3.46 GiB, resumable; part SHA256 checked against configs/data/ruod_checksums.json
+python scripts/prepare_ruod.py         # COCO JSON -> YOLO in data/processed/ruod/; REUSES configs/splits/; EXIF rule (DEC-006)
+```
+- **Split: reuse the committed files, never recompute.** `prepare_ruod.py` reuses `configs/splits/ruod_{train,val,test}.txt`, so every machine gets the identical split: the official test set as is, and a 15% validation split from official train that respects near-duplicates ([DEC-003](docs/tracking/decisions.md#dec-003)). **Never pass `--recompute-split`.** Changing the split needs a user DEC.
+- **Verify the split files before preparing.** Run `sha256sum configs/splits/ruod_*.txt configs/splits/split_manifest.json` and compare with this table (the LF-line-ending files as committed):
+
+  | File | Names | SHA256 |
+  |---|---|---|
+  | `ruod_train.txt` | 8,330 | `79d474aec4046a21e04a2819f7f406d3f376d9c56cc7088c06932860230aac2c` |
+  | `ruod_val.txt` | 1,470 | `90335af967f51ff4066739f3b2ffd5842e7372424a9f293dad3275486cd7b2fa` |
+  | `ruod_test.txt` | 4,200 | `05821b3b6dd564b930ac963bc34bbb970517889b6d775edbabdcc41145a6e876` |
+  | `split_manifest.json` | – | `92cd51e3b77cf0505a2757f67f44f68c8d3d3f3b4bfe10107d5f887487badb96` |
+
+  `prepare_ruod.py` also checks the two RUOD annotation JSONs against `split_manifest.json` → `source_json_sha256` before converting. A mismatch means a different RUOD copy: stop and report it.
+- **Prepare on the training machine itself.** `data/processed/ruod/ruod.yaml` holds absolute paths, so do not copy a processed dataset from another machine. To keep the data on another disk, make `data/` a symlink to it **before** downloading. `configs/train/common.yaml` always reads `data/processed/ruod/ruod.yaml`.
+- If the script stops (non-COCO input, an undecidable EXIF case, a size mismatch), report it. Do not convert by hand or add flags.
+- Output: `data/processed/ruod/ruod.yaml`, `images/` + `labels/{train,val,test}/`, `annotations/instances_{val,test}.json` (for AP_S/M/L) and `prepare_manifest.json`. Its `exif_orientation.corrected` count must be the same on every machine.
+
+### G4. Pre-flight check (before ANY training)
+
+#### G4.1 `scripts/check_gpu_env.py`
+
+```bash
+python scripts/check_gpu_env.py                       # human-readable report
+python scripts/check_gpu_env.py --json > preflight.json   # keep this file and return it with the results
+#   --data-root <dir>   processed RUOD dir (default: data/processed/ruod)
+```
+
+| Exit | Verdict | Meaning |
+|---|---|---|
+| 0 | READY | A CUDA GPU works and nothing blocking was found. Read any warnings anyway. |
+| 1 | BLOCKED | A GPU is present, but at least one check failed. Fix it, or report it. |
+| 2 | NO_GPU | No NVIDIA GPU is visible. The other checks still run and are reported. |
+
+It reports or checks the following:
+- the GPU model(s), VRAM, compute capability and driver;
+- CUDA availability, the CUDA version of the torch build, cuDNN, and an fp16 matmul on GPU 0;
+- Python, PyTorch (and which install profile matches), torchvision and ultralytics (it must be the vendored fork, at the submodule commit the repo records);
+- that `albumentations` and `flash_attn` are **absent**;
+- the free disk space at the repo and the data root (it warns below 10 GB, a heuristic);
+- the split files' SHA256 and line counts (the table in §G3);
+- the processed dataset: `ruod.yaml` points at the data root, `images/{train,val,test}` hold exactly the file names in the split lists (8,330 / 1,470 / 4,200), every image has a label, and the annotation JSONs and `prepare_manifest.json` exist;
+- the SHA256 of `weights/yolov13n.pt`, against `configs/train/common.yaml` (`pretrained_sha256`).
+
+For the test split it only lists and counts file names. It never opens a test image or runs a model.
+
+**Do not start training unless it exits 0.**
+
+#### G4.2 Acceptance items on the GPU machine
+
+1. `check_gpu_env.py` exits 0, and `preflight.json` is kept.
+2. **V0 seed 0 is timed first.** After its first epochs, return the console log; Tracking computes h/epoch from it and re-plans. If the rate makes the schedule impractical, the epochs question goes back to the user ([DEC-017](docs/tracking/decisions.md#dec-017)). It is never decided per run.
+3. **CABW check ([RISK-013](docs/tracking/risks.md#risk-013)).** CABW keeps every class weight at exactly 1.0 during its warm-up (`warmup_epochs: 3`, epochs counted from 0). No smoke test on this project's PC reached that point, so CABW's reweighting has **never run** end to end. After the **first V3 run** (`configs/train/v3_cabw.yaml`) has finished epoch 3 (`cabw_log.csv` has a row with `epoch` ≥ 3), confirm that the log shows **non-unit class weights**:
+   ```bash
+   python - runs/train/v3_cabw_s0/cabw_log.csv <<'EOF'
+   import csv, sys
+   rows = [r for r in csv.DictReader(open(sys.argv[1])) if int(r["epoch"]) >= 3]
+   ws = [float(v) for r in rows for k, v in r.items() if k.startswith("w_") and v != ""]
+   print(f"{len(rows)} rows with epoch >= 3; w range {min(ws, default=None)} .. {max(ws, default=None)}")
+   sys.exit(0 if rows and any(abs(w - 1.0) > 1e-6 for w in ws) else 1)
+   EOF
+   ```
+   If every `w_<class>` is still 1.0 (exit 1), **stop the run and report it** with `cabw_log.csv` and the console log. Do not change any setting yourself.
+
+### G5. Train (one command per run)
+
+Every run is one config × one seed:
+```bash
+mkdir -p runs
+python training/train.py --config configs/train/<v>.yaml --seed <N> --device 0 2>&1 | tee runs/<v>_s<N>.log
+#   e.g. python training/train.py --config configs/train/v0_baseline.yaml --seed 0 --device 0 2>&1 | tee runs/v0_baseline_s0.log
+```
+- `<v>` is one of the files in `configs/train/` (§P), and `<N>` ∈ {0, 1, 2}.
+- The recipe is `configs/train/common.yaml`. Version files cannot change it (`training/config.py` enforces this).
+- `train.py` refuses a dirty git tree (unless `--allow-dirty`, which is recorded), CPU training without `--smoke`, multi-GPU, and a wrong weights hash. `--batch` / `--workers` overrides are recorded as deviations. A batch change must apply to all runs.
+- At the end of a run, `train.py` evaluates `last.pt` (the compared checkpoint) and `best.pt` on the **validation** split.
+
+#### G5.1 Resume after an interruption
+
+```bash
+python training/train.py --config configs/train/<v>.yaml --seed <N> --device 0 \
+    --resume runs/train/<name>_s<N>/weights/last.pt 2>&1 | tee -a runs/<v>_s<N>.log
+```
+- Use the **same** config, seed, commit, environment and GPU type. `last.pt` holds the last finished epoch, with the optimizer, the epoch counter and the EMA.
+- Ultralytics resumes into the `save_dir` stored inside `last.pt`. Keep the repo at the **same absolute path**, or the resume writes elsewhere.
+- **CABW runs (V3 / V4 with β > 0):** the side-car `weights/cabw_state.pt` must sit next to `last.pt`. A CABW resume without it is **refused** ([Research MSG-018](docs/comms/inbox/development.md#msg-018) D5). Never delete or move it, and never restart a CABW run from scratch midway.
+- Each resume **overwrites** `avx_manifest_resume.json`. Copy it after each session, for example `cp runs/train/<name>_s<N>/avx_manifest_resume.json runs/train/<name>_s<N>/avx_manifest_resume_<k>.json`.
+
+#### G5.2 Where results go
+
+`runs/train/<name>_s<N>/` (`project: runs/train` in `common.yaml`; `<name>` is the `name:` field of the version file):
+- `avx_manifest.json`, `args.yaml`, `results.csv`;
+- `weights/last.pt` + `best.pt`;
+- `avx_val_last.json` + `avx_val_best.json` (with predictions);
+- `avx_remap_report.json`;
+- `avx_lambda_log.csv` (configs with AVX layers);
+- `cabw_log.csv` + `weights/cabw_state.pt` (CABW runs).
+
+The field list is in the [results template](handover/results_template/README.md). Keep the console log `runs/<v>_s<N>.log` next to it.
+
+### G6. ONNX export check (the project runs it locally; optional for you)
+
+```bash
+python scripts/export_onnx.py --model configs/baseline_yolov13n.yaml --out runs/onnx/v0.onnx --is-baseline
+python scripts/export_onnx.py --model runs/train/v1_lacfm_dc_s0/weights/last.pt --out runs/onnx/v1_s0.onnx --baseline-ops runs/onnx/v0.onnx.report.json
+```
+Every version must export to ONNX (opset 17, static 640; no flash-attn, FFT or deformable conv; [DEC-004](docs/tracking/decisions.md#dec-004)). Edge deployment and the demo app are **out of scope** for now (user decision, 2026-12-17). The export rule is kept so that option stays open.
+
+The exit code is 0 for PASS, 1 for FAIL and 2 for REVIEW. If you run the check, return each `<out>.report.json`. Each report contains:
+- `verdict`, plus the op results `forbidden_ops_found` and `ops_needing_review`;
+- `parity.rule`, the active rule;
+  - YAML graphs (non-trivial random weights) use `abs_1e-3 (V0-AC4/AC-8)`.
+  - Trained `.pt` checkpoints use `allclose_rtol1e-3_atol1e-5`: an element passes iff |ORT − ref| ≤ 1e-5 + 1e-3·|ref|. This is REC-006 V4-AC2 as amended by [DEC-018](docs/tracking/decisions.md#dec-018) (agent decision, needs user review).
+- `parity.ort_vs_fused`, which carries the pass/fail.
+  - The reference is the BN-fused PyTorch model that the exporter actually exports (deepcopy → eval → float → fuse).
+  - The input is a seed-0 uniform 1×3×640×640 tensor.
+  - Box channels (the first 4) and class channels are reported separately, each with `max_abs`, `max_rel` and `n_elements_violating`. `parity.pass` is true iff no element violates the rule.
+- `parity.fold_drift` (unfused vs fused PyTorch) and `parity.ort_vs_unfused`, which are **information only** and never decide the verdict;
+- `git` and `env`.
+
+Sub-pixel box differences of about 1e-4 relative (a few thousandths of a pixel at a few hundred pixels) are expected. They are float32 rounding from BN folding and ORT kernels. Pass/fail uses only the stated rule.
+
+The V4 package also applies the same rule on the 20 fixed validation images (V4-AC2). It also runs V4-AC3: ORT-based val mAP50:95 within 0.1 of PyTorch ([REC-006](docs/research/architecture_research.md#rec-006)).
+
+### G7. Test split (once per version, only when asked)
+
+```bash
+python scripts/evaluate.py --weights runs/train/v1_lacfm_dc_s0/weights/last.pt --version V1 --seed 0 --split test --confirm-test-close
+```
+Run this only when Tracking requests the version close. `runs/test_eval_ledger.json` blocks repeats. Return the ledger with the results.
+
+### G8. Bring the results back
+
+Use [handover/results_template/README.md](handover/results_template/README.md). For every run, return:
+- the whole run directory `runs/train/<name>_s<N>/` (§G5.2);
+- the console log `runs/<v>_s<N>.log`;
+- `pip_freeze.txt` (§G2.4) and `preflight.json` (§G4.1);
+- any `avx_manifest_resume_<k>.json` copies (§G5.1);
+- `data/processed/ruod/prepare_manifest.json` (once per machine).
+
+Also fill `runs_summary.csv` and `per_class.csv` from the template, one row per run and checkpoint. Leave a cell **empty** if a value was not measured, and never write 0 for a missing value. Add the test ledger when a close was requested (§G7).
+
+---
+
+## P. Training plan
+
+### P.1 Runs, gating and EXP IDs
+
+Every run is one config × one seed, with seeds 0, 1 and 2. Version files are in `configs/train/`. Run budget: [research_methodology.md §2](docs/research/research_methodology.md#run-budget) (24–27 runs).
+
+| Wave | Config (`configs/train/`) | Version | EXP | Runs | Gate |
+|---|---|---|---|---|---|
+| 1 | `v0_baseline.yaml` | V0 | [EXP-001](docs/tracking/experiments.md) | 3 | open (TGT-V0 frozen) |
+| 1 | `v1_lacfm_dc.yaml` | V1 | EXP-002 | 3 | open (TGT-V1 frozen) |
+| 1 | `v1u_lacfm_dc_uncond.yaml` | V1-u (control) | EXP-003 | 3 | open |
+| 2 | `v2_dcep.yaml`, `v2u_dcep_uncond.yaml` | V2, V2-u | EXP-004 / EXP-005 | 6 | after the V1-close DEC |
+| 2 (alt.) | `v2c_v0base_dcep.yaml`, `v2cu_v0base_dcep_uncond.yaml` | V2c, V2c-u | EXP-004 / EXP-005 | 6 (+3 base only if V0 runs cannot be reused, D6) | only if the V1-close DEC rejects LACFM-DC |
+| 3 | `v3_cabw.yaml` (model per the V2-close DEC) | V3 | EXP-006 | 3 (the β = 0 arm reuses wave 2) | after the V2-close DEC; CABW check §G4.2 item 3 |
+| 4 | `v4_loo_minus_dcep.yaml`, `v4_loo_minus_lacfm.yaml` (+ `v4_final.yaml` only if it differs from an already-trained config) | V4 / V4-LOO | EXP-007 | ≤ 6 | after the V3-close DEC; pruned per close DECs |
+
+- Run wave 1 in this order: V0 s0 first (timed, §G4.2 item 2), then the remaining runs, seeds innermost (V0 s1, V0 s2, V1 s0, …). A later wave starts only after its gate DEC.
+- **Time per run on the campus GPU: not measured.** Research's planning ESTIMATE for V0 at 300 epochs is 3–9 GPU-h on an RTX 3090/4090-class GPU ([MSG-018](docs/comms/inbox/development.md#msg-018); 80–300 img/s, unmeasured here). V1 to V4 configs are about V0 × 1.1 (+9–11% GFLOPs, analytical estimates in REC-003/REC-004). The epoch count is still DEFERRED (§0).
+- The same commit, environment (§G2.3 option, `requirements.txt`, Python 3.11) and GPU type for **every** run. Every manifest records them, and Testing checks them.
+
+Expected output of every run: §G5.2.
+
+---
+
+## R. What to return
+
+See §G8 and [handover/results_template/README.md](handover/results_template/README.md).
+
+---
+
+## Appendix: Kaggle (fallback, UNTESTED draft, paused per DEC-011)
+
+> **Do not use this path unless a new user DEC activates it.** Training runs on the campus GPU ([DEC-013](docs/tracking/decisions.md#dec-013)), and all Kaggle work is paused ([DEC-011](docs/tracking/decisions.md#dec-011): no Kaggle datasets, kernel pushes or Kaggle API use). The notebook and scripts in `handover/kaggle/` were written and statically checked (JSON + syntax, `bash -n`, a dry-run render, and a mock `fetch.sh` test), but they have **never run on Kaggle**. Open defects BUG-003 and BUG-004 (Kaggle package) are DEFERRED. The text below is kept as written on 2026-12-17. Kaggle facts marked **VERIFY** come from an orchestrator web search on that date (mostly third-party sources).
+>
+> The Kaggle path uses the same commit, pinned environment (Profile A, torch 2.2.2+cu121) and commands as §G. Apart from the GPU and session handling, §G is authoritative: [DEC-014](docs/tracking/decisions.md#dec-014) (no albumentations) and [DEC-017](docs/tracking/decisions.md#dec-017) (epochs/batch deferred) apply here too.
 
 ### K0. Kaggle facts this package relies on
 
@@ -93,7 +357,7 @@ It runs `kaggle kernels output`, verifies the tarball's SHA256, checks every fil
 
 ### K5. Resume across sessions (the 12 h limit)
 
-A full run is longer than one session (ESTIMATE in §P). When the time budget stops training, the status is `incomplete_resume_needed` and `last.pt` holds the last finished epoch. Continue the **same run on the same account**:
+A full run is longer than one session (ESTIMATE in §K9). When the time budget stops training, the status is `incomplete_resume_needed` and `last.pt` holds the last finished epoch. Continue the **same run on the same account**:
 
 ```bash
 handover/kaggle/run.sh configs/train/v0_baseline.yaml 0 --account <same-account> --dataset <owner>/<ruod-slug> \
@@ -132,122 +396,7 @@ handover/kaggle/run.sh configs/train/v1_lacfm_dc.yaml 0 --account <acct> --datas
 | `refusing to resume a CABW run` | `cabw_state.pt` missing | Attach the complete previous output. Never restart mid-run. |
 | status `failed` | see `avx_kaggle/sessions/session_<k>/train.log` | Report it with the log. Do not re-run with changed settings. |
 
----
-
-## G. Generic Linux path (secondary)
-
-### G1. Hardware
-
-| Item | Requirement |
-|---|---|
-| GPU | 1 NVIDIA GPU. Multi-GPU (DDP) is **not supported** by `training/train.py`. |
-| VRAM | **ESTIMATE ≥ 12 GB, 16 GB+ recommended** for batch 32 at 640 with AMP. Basis: n-scale Ultralytics models usually fit batch 16 at 640 in about 3–5 GB, and YOLOv13 runs area attention **without flash-attn** (more memory). Not measured. |
-| Disk | about 4 GB for the download, about 4 GB for the converted dataset (less with hardlinks), and about 50–100 MB per run. |
-| Internet | needed for the download. Ultralytics also fetches `yolo11n.pt` (AMP check) and `Arial.ttf` (plots) at run time. Offline, the AMP check logs a warning; record it. |
-
-### G2. Setup (Python 3.11)
-
-```bash
-git clone --recursive https://github.com/Hasini-kovvuri/AquaVision-X.git AquaVision-X
-cd AquaVision-X && git checkout <handover-commit> && git submodule update --init --recursive
-git submodule status                               # must show 73289949533efac82bb5f72ec19b746618656bd2
-python3.11 -m venv .venv && source .venv/bin/activate      # or: uv venv --python 3.11.18 .venv
-python -m pip install --upgrade pip
-pip install torch==2.2.2 torchvision==0.17.2 --index-url https://download.pytorch.org/whl/cu121   # torch FIRST
-pip install -r requirements.txt                    # includes the YOLOv13 fork in editable mode
-export YOLO_AUTOINSTALL=False
-python -c "import models, ultralytics, ultralytics.nn.modules.block as b; print(ultralytics.__file__, b.USE_FLASH_ATTN)"
-#   -> the path must be inside third_party/yolov13, and USE_FLASH_ATTN must print False
-python -c "import importlib.util as u; assert u.find_spec('albumentations') is None"
-pip freeze > pip_freeze.txt
-```
-- Never install `flash-attn`, the PyPI `ultralytics` package, `albumentations` (if it is importable, Ultralytics silently adds augmentations, which changes the recipe) or `third_party/yolov13/requirements.txt`. The reasons are in `requirements.txt`.
-- **Profile B (Blackwell / RTX 50xx only):** torch 2.2.2/cu121 cannot run sm_120. Use torch 2.7.x + torchvision 0.22.x with cu128 ([Research MSG-018](docs/comms/inbox/development.md#msg-018)). Pick **one** profile before V0 seed 0 and keep it for every run. Kaggle (T4) uses Profile A.
-- glibc ≥ 2.41 (e.g. Ubuntu 26.04): `export GLIBC_TUNABLES=glibc.rtld.execstack=2` before ONNX export/benchmark (the `onnxruntime==1.15.1` wheel requests an executable stack). Training does not import onnxruntime.
-- `huggingface-hub==0.23.2` is required by the fork (undeclared upstream) and is pinned in `requirements.txt`.
-- Always run from the **repo root**: checkpoints pickle `models.modules.*`.
-
-**Weights** ([DEC-003](docs/tracking/decisions.md#dec-003)):
-```bash
-mkdir -p weights
-curl -L -o weights/yolov13n.pt https://github.com/iMoonLab/yolov13/releases/download/yolov13/yolov13n.pt
-sha256sum weights/yolov13n.pt   # 6653035017b0f111f80ec11ed914874ea85699b104aeac1e46e517d16889d6b7 (train.py refuses otherwise)
-```
-
-### G3. Data (RUOD)
-
-```bash
-python scripts/download_ruod.py        # ~3.46 GiB, resumable; SHA256 checked against configs/data/ruod_checksums.json
-python scripts/prepare_ruod.py         # COCO JSON -> YOLO; reuses configs/splits/; EXIF rule (DEC-006)
-```
-- **Split:** `prepare_ruod.py` reuses the committed `configs/splits/ruod_{train,val,test}.txt`, so everyone gets the identical split. **Never pass `--recompute-split`** (changing the split needs a user DEC).
-- If the script stops (non-COCO input, an undecidable EXIF case, a size mismatch), report it. Do not convert by hand or add flags.
-- Output: `data/processed/ruod/ruod.yaml` (absolute paths), `annotations/instances_{val,test}.json` (for AP_S/M/L) and `prepare_manifest.json`.
-
-### G4. Train
-
-```bash
-mkdir -p runs
-python training/train.py --config configs/train/v0_baseline.yaml --seed 0 --device 0 2>&1 | tee runs/v0_baseline_s0.log
-python training/train.py --config configs/train/v0_baseline.yaml --seed 0 --device 0 \
-    --resume runs/train/v0_baseline_s0/weights/last.pt            # after an interruption (same config + seed)
-```
-- The recipe is `configs/train/common.yaml`; version files cannot change it (`training/config.py` enforces this).
-- At the end of a run, `train.py` evaluates `last.pt` (the compared checkpoint) and `best.pt` on the **validation** split and writes `avx_val_last.json` / `avx_val_best.json`.
-- `train.py` refuses a dirty git tree (unless `--allow-dirty`, which is recorded), CPU training without `--smoke`, multi-GPU, and a wrong weights hash. `--batch` / `--workers` overrides are recorded as deviations; a batch change must apply to all runs.
-
-### G5. Test split (once per version, only when asked)
-
-```bash
-python scripts/evaluate.py --weights runs/train/v1_lacfm_dc_s0/weights/last.pt --version V1 --seed 0 --split test --confirm-test-close
-```
-Run this only when Tracking requests the version close. `runs/test_eval_ledger.json` blocks repeats.
-
-### G6. ONNX export check (the project runs it locally; optional for you)
-
-```bash
-python scripts/export_onnx.py --model configs/baseline_yolov13n.yaml --out runs/onnx/v0.onnx --is-baseline
-python scripts/export_onnx.py --model runs/train/v1_lacfm_dc_s0/weights/last.pt --out runs/onnx/v1_s0.onnx --baseline-ops runs/onnx/v0.onnx.report.json
-```
-Every version must export to ONNX (opset 17, static 640; no flash-attn, FFT or deformable conv; [DEC-004](docs/tracking/decisions.md#dec-004)). Edge deployment and the demo app are **out of scope** for now (user decision, 2026-12-17). The export rule is kept so that option stays open.
-
-The exit code is 0 for PASS, 1 for FAIL and 2 for REVIEW. If you run the check, return each `<out>.report.json`. Each report contains:
-- `verdict`, plus the op results `forbidden_ops_found` and `ops_needing_review`;
-- `parity.rule`, the active rule;
-  - YAML graphs (non-trivial random weights) use `abs_1e-3 (V0-AC4/AC-8)`.
-  - Trained `.pt` checkpoints use `allclose_rtol1e-3_atol1e-5`: an element passes iff |ORT − ref| ≤ 1e-5 + 1e-3·|ref|. This is REC-006 V4-AC2 as amended by [DEC-018](docs/tracking/decisions.md#dec-018) (agent decision, needs user review).
-- `parity.ort_vs_fused`, which carries the pass/fail.
-  - The reference is the BN-fused PyTorch model that the exporter actually exports (deepcopy → eval → float → fuse).
-  - The input is a seed-0 uniform 1×3×640×640 tensor.
-  - Box channels (the first 4) and class channels are reported separately, each with `max_abs`, `max_rel` and `n_elements_violating`. `parity.pass` is true iff no element violates the rule.
-- `parity.fold_drift` (unfused vs fused PyTorch) and `parity.ort_vs_unfused`, which are **information only** and never decide the verdict;
-- `git` and `env`.
-
-Sub-pixel box differences of about 1e-4 relative (a few thousandths of a pixel at a few hundred pixels) are expected. They are float32 rounding from BN folding and ORT kernels. Pass/fail uses only the stated rule.
-
-The V4 package also applies the same rule on the 20 fixed validation images (V4-AC2). It also runs V4-AC3: ORT-based val mAP50:95 within 0.1 of PyTorch ([REC-006](docs/research/architecture_research.md#rec-006)).
-
----
-
-## P. Training plan
-
-### P.1 Runs, gating and EXP IDs
-
-Every run is one config × one seed, with seeds 0, 1 and 2. Version files are in `configs/train/`. Run budget: [research_methodology.md §2](docs/research/research_methodology.md#run-budget) (24–27 runs).
-
-| Wave | Config (`configs/train/`) | Version | EXP | Runs | Gate |
-|---|---|---|---|---|---|
-| 1 | `v0_baseline.yaml` | V0 | [EXP-001](docs/tracking/experiments.md) | 3 | open (TGT-V0 frozen) |
-| 1 | `v1_lacfm_dc.yaml` | V1 | EXP-002 | 3 | open (TGT-V1 frozen) |
-| 1 | `v1u_lacfm_dc_uncond.yaml` | V1-u (control) | EXP-003 | 3 | open |
-| 2 | `v2_dcep.yaml`, `v2u_dcep_uncond.yaml` | V2, V2-u | EXP-004 / EXP-005 | 6 | after the V1-close DEC |
-| 2 (alt.) | `v2c_v0base_dcep.yaml`, `v2cu_v0base_dcep_uncond.yaml` | V2c, V2c-u | EXP-004 / EXP-005 | 6 (+3 base only if V0 runs cannot be reused, D6) | only if the V1-close DEC rejects LACFM-DC |
-| 3 | `v3_cabw.yaml` (model per the V2-close DEC) | V3 | EXP-006 | 3 (the β = 0 arm reuses wave 2) | after the V2-close DEC |
-| 4 | `v4_loo_minus_dcep.yaml`, `v4_loo_minus_lacfm.yaml` (+ `v4_final.yaml` only if it differs from an already-trained config) | V4 / V4-LOO | EXP-007 | ≤ 6 | after the V3-close DEC; pruned per close DECs |
-
-Expected output of **every** run: one results tarball (`avx_results_<name>_s<seed>.tar.gz`) whose run directory has `avx_manifest.json`, `args.yaml`, `results.csv`, `weights/last.pt` + `best.pt`, `avx_val_last.json` + `avx_val_best.json` (+ predictions), `avx_remap_report.json`, and `avx_kaggle/kaggle_run_manifest.json` with `status: complete`. Additional files: `avx_lambda_log.csv` for V1, V2 and V4 configs with AVX layers; `cabw_log.csv` + `weights/cabw_state.pt` for V3/V4 (β > 0). Details: [results template](handover/results_template/README.md).
-
-### P.2 Time per run on one T4 (ESTIMATE)
+### K9. Time per run on one T4 (ESTIMATE)
 
 | Quantity | ESTIMATE | Basis |
 |---|---|---|
@@ -258,7 +407,7 @@ Expected output of **every** run: one results tarball (`avx_results_<name>_s<see
 
 **Measure first:** after V0 seed 0's first session, Tracking computes h/epoch = `train_wall_hours / epochs_completed` from its manifest and re-plans. If the measured rate means > 3 sessions per run, or a schedule beyond the team's patience, the epochs question ([RISK-009](docs/tracking/risks.md#risk-009)) goes back to the user. It must never be decided per run.
 
-### P.3 Split across team accounts (N accounts; example N = 3)
+### K10. Split across team accounts (N accounts; example N = 3)
 
 **Rule:** inside one wave, list the runs in table order with seeds innermost (V0 s0, V0 s1, V0 s2, V1 s0, …) and deal them round-robin over the N accounts. With N = 3, this puts **seed s on account s**: every paired comparison (for example V1 s0 vs V0 s0) runs on the same account. A later wave starts only after its gate DEC. The user fills in the Kaggle usernames.
 
@@ -282,13 +431,7 @@ Totals (ESTIMATE, T4-h; the planning value is in brackets):
 
 N = 1: all runs sequential on account A. N = 2: either assign by seed (seeds 0 and 2 → A, seed 1 → B; pairs stay on one account, but A carries twice the load) or use plain round-robin (balanced load, pairs split across accounts; acceptable for the reason given for N > 3). N > 3: wave 1 can use up to 9 accounts. Pairs then cross accounts, which is acceptable because the GPU type, commit and environment are identical and recorded. No wave can start early, however many accounts there are.
 
----
-
-## R. What to return
-
-See [handover/results_template/README.md](handover/results_template/README.md): for every run, the last session's results tarball (or, on the generic path, the run directory, console log and `pip_freeze.txt`), the filled `runs_summary.csv` and `per_class.csv`, and the test ledger when a close was requested.
-
 ## Links
-- Depends on: [PROJECT_DIRECTION.md](PROJECT_DIRECTION.md), [CLAUDE.md §8](CLAUDE.md), [DEC-001](docs/tracking/decisions.md#dec-001), [DEC-003](docs/tracking/decisions.md#dec-003), [DEC-004](docs/tracking/decisions.md#dec-004), [DEC-005](docs/tracking/decisions.md#dec-005), [DEC-006](docs/tracking/decisions.md#dec-006), [RISK-008](docs/tracking/risks.md#risk-008), [RISK-009](docs/tracking/risks.md#risk-009), [frozen protocol](docs/tracking/targets_vs_results.md#frozen-protocol), [research_methodology.md](docs/research/research_methodology.md#protocol), [architecture.md](docs/architecture.md), [HO-002](docs/handoffs/HO-002_v0_v4_implementation.md), [TR-001](docs/test_reports/TR-001.md), [TR-002](docs/test_reports/TR-002.md), [requirements.txt](requirements.txt), [configs/train/common.yaml](configs/train/common.yaml)
-- Package: [handover/README.md](handover/README.md) (index), [avx_train.ipynb](handover/kaggle/avx_train.ipynb), [run.sh](handover/kaggle/run.sh), [status.sh](handover/kaggle/status.sh), [fetch.sh](handover/kaggle/fetch.sh), [kernel-metadata.template.json](handover/kaggle/kernel-metadata.template.json), [results template](handover/results_template/README.md)
-- Used by: the external trainer and team accounts, Tracking (handover report, experiment registry), Testing (package review, L3 smoke commands)
+- Depends on: [PROJECT_DIRECTION.md](PROJECT_DIRECTION.md), [CLAUDE.md §8](CLAUDE.md), [DEC-001](docs/tracking/decisions.md#dec-001), [DEC-003](docs/tracking/decisions.md#dec-003), [DEC-004](docs/tracking/decisions.md#dec-004), [DEC-005](docs/tracking/decisions.md#dec-005), [DEC-006](docs/tracking/decisions.md#dec-006), [DEC-010](docs/tracking/decisions.md#dec-010), [DEC-011](docs/tracking/decisions.md#dec-011), [DEC-013](docs/tracking/decisions.md#dec-013), [DEC-014](docs/tracking/decisions.md#dec-014), [DEC-017](docs/tracking/decisions.md#dec-017), [DEC-018](docs/tracking/decisions.md#dec-018), [RISK-009](docs/tracking/risks.md#risk-009), [RISK-013](docs/tracking/risks.md#risk-013), [frozen protocol](docs/tracking/targets_vs_results.md#frozen-protocol), [research_methodology.md](docs/research/research_methodology.md#protocol), [architecture.md](docs/architecture.md), [HO-002](docs/handoffs/HO-002_v0_v4_implementation.md), [TR-003](docs/test_reports/TR-003.md), [requirements.txt](requirements.txt), [configs/train/common.yaml](configs/train/common.yaml), [configs/splits/](configs/splits/split_manifest.json)
+- Package: [handover/README.md](handover/README.md) (index), [scripts/check_gpu_env.py](scripts/check_gpu_env.py) (pre-flight, §G4), [results template](handover/results_template/README.md); Kaggle fallback draft (appendix): [avx_train.ipynb](handover/kaggle/avx_train.ipynb), [run.sh](handover/kaggle/run.sh), [status.sh](handover/kaggle/status.sh), [fetch.sh](handover/kaggle/fetch.sh), [kernel-metadata.template.json](handover/kaggle/kernel-metadata.template.json)
+- Used by: the campus GPU trainer, Tracking (handover report, experiment registry), Testing (package review, pre-flight tests, L3 commands)
