@@ -98,7 +98,7 @@ User decisions only. Issued and recorded by Tracking. A decision changes only th
 | Implementation | By Development, **in progress and uncommitted at the time of logging** (`scripts/prepare_ruod.py`, `docs/architecture.md` §11, working tree on top of `20feb5c`): images with a non-identity EXIF orientation get their frame decided from the box bounds; raw-frame images are written with the EXIF Orientation tag losslessly set to 1 (pixels bit-identical, source never touched) and normalised by the raw size; undecidable images fail loudly. Run log `runs/prepare_ruod_r2.log` was **empty** when Tracking checked. |
 | Evidence | Problem: `runs/prepare_ruod_2026-12-17.log`. Fix: **not yet verified** (no TR). |
 | Verification owed | Testing: re-run of `prepare_ruod.py` must reproduce the split files byte-for-byte (SHA256 recorded in [experiments.md](experiments.md#data-ruod-split)); 008431 image/labels agree; no other image changed frame. |
-| Status | ACTIVE — **implementation pending verification**. |
+| Status | ACTIVE — ~~**implementation pending verification**~~. **Annotation 2026-12-18 (Tracking): verified in [TR-003](../test_reports/TR-003.md)** (DEC-006 regression tests pass within TR-003's 304; TR-003 §Data verifies the smoke sample, 160/40 train/val, 0 test names; [IF-008](status.md#if-008) closed). Original text kept above. |
 
 <a id="dec-007"></a>
 ### DEC-007 — Raspberry Pi deployment and the demo app are out of scope for now; ONNX-export rule kept

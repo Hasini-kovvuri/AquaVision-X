@@ -30,7 +30,7 @@ Links: [DEC-003](../tracking/decisions.md#dec-003) · [approvals.md](../tracking
 Body:
 1. [DEC-003](../tracking/decisions.md#dec-003) (standing approvals for autonomous orchestration) is logged. It resolves the validation split (15% of RUOD train, fixed seed) and pretrained weights (COCO `yolov13n.pt`), and sets the V1 direction rule (option-C novelty search; else option A). It does **not** approve [REC-001](../research/architecture_research.md#rec-001) or freeze [TGT-V0](../research/performance_targets.md#tgt-v0)/[TGT-V1](../research/performance_targets.md#tgt-v1).
 2. **G0 BLOCKER:** no NVIDIA GPU / no CUDA (integrated AMD Radeon, 512 MB reported) and no Python on this PC. This is a DEC-003 stop condition ([RISK-003](../tracking/risks.md#risk-003)). **The pipeline is paused. No agent should start installs, downloads, recon or training** until the user decides and Tracking logs it.
-Status: ANSWERED — superseded by [DEC-004](../tracking/decisions.md#dec-004) / [MSG-005](#msg-005) (2026-12-16 20:57 IST); the pause is lifted, Python blocker continues as [RISK-006](../tracking/risks.md#risk-006).
+Status: CLOSED 2026-12-18 by tracking (consistent with the [inbox copy](inbox/tracking.md#msg-004): superseded by DEC-004 / MSG-005; the G0 Python blocker was resolved by RISK-006 closure 2026-12-17). *(Was: ANSWERED — superseded by [DEC-004](../tracking/decisions.md#dec-004) / [MSG-005](#msg-005) (2026-12-16 20:57 IST); the pause is lifted, Python blocker continues as [RISK-006](../tracking/risks.md#risk-006).)*
 
 <a id="msg-005"></a>
 ### MSG-005 | tracking → all | 2026-12-16 20:57 IST | FYI | thread: [THR-004](threads/THR-004.md)
