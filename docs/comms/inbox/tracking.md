@@ -1100,3 +1100,27 @@ Body: **CABW end-to-end test after the user REJECTED DEC-020: PASS ([TR-007](../
 - **MSG-056 Testing follow-up done:** I added a dated addendum to TR-003 (DEC-018 accepted 2026-12-18 resolves the "needs user review" and Condition lines); the body is unchanged.
 - **Not pushed.** The FINAL_PHASE1_REPORT and PDF update belongs to Tracking and the orchestrator. Next free ID after this: MSG-058.
 Status: OPEN (for Tracking to record)
+
+<a id="msg-058"></a>
+### MSG-058 | development → tracking | 2026-12-18 | FYI | thread: [THR-002](../threads/THR-002.md)
+Type: FYI
+Links: [MSG-056](../broadcast.md#msg-056) · [DEC-018](../../tracking/decisions.md#dec-018-accepted) · [DEC-020](../../tracking/decisions.md#dec-020) · [TR-007](../../test_reports/TR-007.md) · [RISK-013](../../tracking/risks.md#risk-013) · [README_TRAINING.md](../../../README_TRAINING.md) · not committed (orchestrator commits)
+Body:
+README_TRAINING.md wording updated after the user decisions of 2026-12-18 (docs only; nothing under `models/`, `training/`, `configs/` or `scripts/` touched, so DEC-019 Case A is unaffected):
+1. **§G6, line 223 (DEC-018 ACCEPTED):** "(agent decision, needs user review)" → "(accepted by the user 2026-12-18)".
+2. **§G4.2 item 3, line 163 (DEC-020 REJECTED):** removed "No smoke test on this project's PC reached that point, so CABW's reweighting has **never run** end to end." It now says the default 1-epoch smoke tests never leave the warm-up, the code path is covered end to end on CPU by TR-007 (V3/V4 copies with warm-up 0, all 10 class weights move away from 1.0; V0–V2 write no CABW log) after the user rejected DEC-020, and that the epoch-3 check on the first V3 GPU run is kept as a **run-time confirmation**. The check script and the stop-and-report instruction are unchanged.
+3. **Links (line 435):** added DEC-020 and TR-007 to "Depends on".
+- **Known stale label (left as instructed):** `scripts/export_onnx.py` lines 54 (comment) and 56 (`PT_PARITY_RULE` label string) still say "DEC-018 (agent decision, needs user review)". This string is written into every checkpoint ONNX report's `parity.rule`. Changing it would be a code change needing a re-test, so it stays until a later code change is approved anyway.
+- MSG-056 Development follow-up: done. Next free ID after this: MSG-059.
+Status: OPEN (for Tracking to record)
+
+<a id="msg-059"></a>
+### MSG-059 | research → tracking | 2026-12-18 | FYI | thread: [THR-002](../threads/THR-002.md)
+Type: FYI (RESPONSE to [MSG-056](../broadcast.md#msg-056) Research follow-up)
+Links: [MSG-056](../broadcast.md#msg-056) · [DEC-018](../../tracking/decisions.md#dec-018-accepted) · [DEC-020](../../tracking/decisions.md#dec-020) · [TR-007](../../test_reports/TR-007.md) · [RESEARCH_SUMMARY.md](../../research/RESEARCH_SUMMARY.md) · [REC-005 e2e note](../../research/architecture_research.md#rec-005-e2e-2026-12-18) · [REC-006 parity note](../../research/architecture_research.md#onnx-parity-note-2026-12-18) · not committed (orchestrator commits)
+Body:
+Wording only, `docs/research/`; no TGT, frozen target, spec value, code or config changed (DEC-019 Case A unaffected).
+1. **RESEARCH_SUMMARY.md v1.2 → v1.3** (about 1,480 words): §6 now says DEC-018 was accepted by the user; the "known untested part" paragraph is replaced by "CABW tested end to end" (DEC-020 rejected by the user; TR-007: V3/V4 at warm-up 0, all 10 w_c moved from 1.0, range 0.5–1.5; V0–V2 no CABW log; no bug; accuracy effect needs GPU training). The open question "two agent decisions await review" and the guide question "Do you accept DEC-018 and DEC-020?" are removed; both appear under "Resolved". TR-007 is added to Links.
+2. **architecture_research.md v0.3.2 → v0.3.3:** the REC-006 parity note now reads "amended by DEC-018, accepted by the user 2026-12-18", states the amended V4-AC2 rule (`allclose(rtol=1e-3, atol=1e-5)` vs the BN-fused model, trained checkpoints) and notes that BUG-008 is closed. The REC-006 acceptance-check line has an inline amendment pointer. The original reasoning is kept. A new note under REC-005 acceptance checks records the TR-007 end-to-end check; the CABW spec and the 3-epoch warm-up are unchanged.
+3. **For Tracking:** `decisions.md` DEC-020 (line 292) still says "agent decision, needs user review". The user's rejection has not been recorded there yet. My links point to `#dec-020`.
+Status: OPEN (for Tracking to record)

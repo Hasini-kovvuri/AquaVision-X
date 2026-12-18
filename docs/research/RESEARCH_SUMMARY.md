@@ -1,6 +1,6 @@
 # AquaVision-X: Research Summary for the Academic Guide
 
-**Last updated:** 2026-12-18 · **Version:** 1.2 · **Change summary:** v1.2 adds the final Phase 1 status (§6), the verified RUOD citation and updated open questions; earlier versions: v1.1.1 Δ unit, v1.1 trim, v1.0 first summary.
+**Last updated:** 2026-12-18 · **Version:** 1.3 · **Change summary:** v1.3 records the user's DEC-018 (accepted) and DEC-020 (rejected; CABW tested in TR-007); v1.2 added the final Phase 1 status (§6), the verified RUOD citation and updated open questions; earlier versions: v1.1.1 Δ unit, v1.1 trim, v1.0 first summary.
 
 > **No AquaVision-X accuracy result exists yet.** Accuracy figures below are "reported by" the named paper. AquaVision-X numbers are test outcomes or dataset counts.
 
@@ -68,7 +68,7 @@ The targets were **frozen on 2026-12-16, before any training** ([performance_tar
 
 ## 6. Status at end of Phase 1 (2026-12-18)
 
-**Built and tested on CPU; nothing trained.** V0–V4 and all 11 training configurations pass the gate ([TR-003](../test_reports/TR-003.md)): unit and graph tests 304/304; 1-epoch CPU smoke training 11/11 configurations; resume test 26/26; ONNX export 8/8 model graphs and 11/11 smoke-trained checkpoints. The checkpoint parity rule ([DEC-018](../tracking/decisions.md#dec-018)) is an agent decision awaiting review. With a GPU pre-flight check added, the suite passed 368/368 ([TR-004](../test_reports/TR-004.md)).
+**Built and tested on CPU; nothing trained.** V0–V4 and all 11 training configurations pass the gate ([TR-003](../test_reports/TR-003.md)): unit and graph tests 304/304; 1-epoch CPU smoke training 11/11 configurations; resume test 26/26; ONNX export 8/8 model graphs and 11/11 smoke-trained checkpoints. The ONNX parity rule for trained checkpoints was **accepted by the user** on 2026-12-18 ([DEC-018](../tracking/decisions.md#dec-018-accepted)). With a GPU pre-flight check added, the suite passed 368/368 ([TR-004](../test_reports/TR-004.md)).
 
 **Weight initialisation** ([DEC-005](../tracking/decisions.md#dec-005)). 847 of 898 COCO tensors are loaded; the 51 class-count-dependent head tensors (17 per scale) start random, in every version. Effect on accuracy: not measured.
 
@@ -84,7 +84,7 @@ The targets were **frozen on 2026-12-16, before any training** ([performance_tar
 
 **Training plan.** Campus GPU ([DEC-013](../tracking/decisions.md#dec-013)); the Kaggle package is an untested fallback draft. Epochs and batch size are deferred until the GPU is known ([DEC-017](../tracking/decisions.md#dec-017)). The albumentations library is excluded everywhere ([DEC-014](../tracking/decisions.md#dec-014)).
 
-**Known untested part.** CABW (V3) changes class weights only after a 3-epoch warm-up, so no smoke run exercised it end to end. Its logic is unit-tested, and the first V3 GPU run checks it after epoch 3 ([DEC-020](../tracking/decisions.md#dec-020), agent decision awaiting review).
+**CABW tested end to end.** CABW (V3, V4) changes class weights only after a 3-epoch warm-up, which 1-epoch smoke runs never reach. Rather than accept this as a limitation (DEC-020, rejected by the user 2026-12-18), [TR-007](../test_reports/TR-007.md) ran V3 and V4 with warm-up 0 for one CPU smoke epoch: all 10 class weights moved from 1.0 (range 0.5–1.5); V0–V2 write no CABW log; no bug found. CABW's accuracy effect needs GPU training.
 
 **No performance results exist.** The only measurements are test outcomes and structural properties (e.g. V1 adds 145,886 parameters, +5.9%; [TR-001](../test_reports/TR-001.md)). Published context: YOLOv13n reaches 52.1 mAP@0.50:0.95 on RUOD **as reported by YOLO-CAB** (custom split, single run).
 
@@ -94,10 +94,9 @@ The targets were **frozen on 2026-12-16, before any training** ([performance_tar
 
 1. **Two unread papers** (paywalled) might match option C. A match would need a decision before V1/V2 training ([RISK-007](../tracking/risks.md#risk-007)).
 2. **Searches must be re-run before submission:** the novelty search (2026-12-16) and the brief RUOD leakage prior-work search (2026-12-18).
-3. **Two agent decisions await review:** the ONNX rule for trained checkpoints ([DEC-018](../tracking/decisions.md#dec-018)) and accepting CABW as untested until GPU training ([DEC-020](../tracking/decisions.md#dec-020)).
-4. **Epochs and batch size:** one decision for all versions, before V0 trains ([DEC-017](../tracking/decisions.md#dec-017)).
+3. **Epochs and batch size:** one decision for all versions, before V0 trains ([DEC-017](../tracking/decisions.md#dec-017)).
 
-Resolved since v1.1: Δ unit in pp ([DEC-015](../tracking/decisions.md#dec-015)); albumentations excluded ([DEC-014](../tracking/decisions.md#dec-014)); campus GPU ([DEC-013](../tracking/decisions.md#dec-013)); option C approved for now ([DEC-012](../tracking/decisions.md#dec-012)).
+Resolved since v1.1: Δ unit in pp ([DEC-015](../tracking/decisions.md#dec-015)); albumentations excluded ([DEC-014](../tracking/decisions.md#dec-014)); campus GPU ([DEC-013](../tracking/decisions.md#dec-013)); option C approved for now ([DEC-012](../tracking/decisions.md#dec-012)); ONNX checkpoint parity rule accepted ([DEC-018](../tracking/decisions.md#dec-018-accepted)); CABW tested end to end ([DEC-020](../tracking/decisions.md#dec-020) rejected; [TR-007](../test_reports/TR-007.md)).
 
 **Guide's input wanted on:**
 
@@ -105,9 +104,8 @@ Resolved since v1.1: Δ unit in pp ([DEC-015](../tracking/decisions.md#dec-015))
 - Should the RUOD leakage audit be presented as a contribution, a limitation, or both?
 - Can you provide access to the unread papers?
 - Are 3 seeds adequate, and what epoch budget suits the campus GPU?
-- Do you accept DEC-018 and DEC-020?
 
 ## Links
 
-- **Depends on:** research documents in this folder, [decisions.md](../tracking/decisions.md), [risks.md](../tracking/risks.md), [TR-001](../test_reports/TR-001.md), [TR-003](../test_reports/TR-003.md), [TR-004](../test_reports/TR-004.md), [TR-005](../test_reports/TR-005.md)
+- **Depends on:** research documents in this folder, [decisions.md](../tracking/decisions.md), [risks.md](../tracking/risks.md), [TR-001](../test_reports/TR-001.md), [TR-003](../test_reports/TR-003.md), [TR-004](../test_reports/TR-004.md), [TR-005](../test_reports/TR-005.md), [TR-007](../test_reports/TR-007.md)
 - **Used by:** the guide handover (`handover/for_guide/`), Tracking, the Phase 1 final report
