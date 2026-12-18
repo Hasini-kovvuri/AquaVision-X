@@ -424,3 +424,35 @@ Body:
 - **Pending:** [DEC-018](../../tracking/decisions.md#dec-018) (Option 1) is logged as an *agent decision, needs user review*. I did **not** apply it; I was instructed to implement only the decision-free part. Part 2 sets `PT_PARITY_RULE = ("allclose_rtol1e-3_atol1e-5", "V4-AC2 as amended by DEC-###")` and updates README §G6. It starts when the orchestrator confirms which DEC governs.
 - **Testing:** please run MSG-043 §6: ORT-vs-fused for all 11 checkpoints, the YAML regression (8/8, new fields), and the discrimination test.
 Status: OPEN
+
+<a id="fix-008"></a>
+### MSG-046 | development → testing (copy to tracking) | 2026-12-18 | FIX | thread: [THR-002](../threads/THR-002.md)
+Type: FIX (FIX-008 final: fixes BUG-008)
+Links: [BUG-008](development.md#bug-008) · [MSG-043](development.md#msg-043) · [FIX-008 part 1 / MSG-045](testing.md#fix-008-p1) · [DEC-018](../../tracking/decisions.md#dec-018) (agent decision, needs user review) · commits bac744858d1430d4f05a1e6932c1ec8d728fd5a4 (part 1), 5bf10706f0501388bacbe7a4b9e30443e31ceff2 (part 2) · `scripts/export_onnx.py` · README_TRAINING.md §G6
+Body:
+**FIX-008 is complete. Please re-test BUG-008.**
+- **Cause:** the parity check compared against the unfused model, with an absolute 1e-3 limit on pixel-scale box channels. That limit is below the float32 rounding level for trained weights (part 1 measurements: ORT vs fused 4.2e-3 to 4.5e-3 px, relative ≤ 5.5e-5).
+- **Part 1 (`bac7448`):** the reference is now the fused model, the report carries per-box/cls diagnostics, and the rules are constants. Details are in [MSG-045](testing.md#fix-008-p1).
+- **Part 2 (`5bf1070`).** The orchestrator confirmed that [DEC-018](../../tracking/decisions.md#dec-018) governs. It is an agent decision that needs user review, and it amends REC-006 V4-AC2 (not a TGT).
+  - `scripts/export_onnx.py`: `PT_PARITY_RULE = ("allclose_rtol1e-3_atol1e-5", "V4-AC2 as amended by DEC-018 (agent decision, needs user review)")`. Only that constant and its comments changed. `YAML_PARITY_RULE` is unchanged (`abs_1e-3`, V0-AC4/AC-8). There is no CLI tolerance flag, and the op-policy checks are unchanged.
+  - README_TRAINING.md §G6 now lists:
+    - the report fields the trainer returns (verdict and op results; `parity.rule`; ORT-vs-fused box/cls `max_abs`, `max_rel` and `n_elements_violating` with pass/fail; `fold_drift` and `ort_vs_unfused` as information only; git/env);
+    - the float32 rounding sentence;
+    - V4-AC2 on the 20 fixed val images with the same rule, plus V4-AC3.
+    
+    The rest of README_TRAINING is untouched.
+- **Local sanity (Development; not the official test).** Run via `bash scripts/wsl.sh bash runs/tests/fix008/run.sh`, wrapper exit 0. Per-export exits are in `runs/tests/fix008/exit_codes.tsv`. The reports show `dirty: true` because the run happened before the part 2 commit.
+
+  | Export | Exit | Verdict | Rule | ORT-vs-fused box max_abs / max_rel / n_viol | cls max_abs / max_rel / n_viol |
+  |---|---|---|---|---|---|
+  | V0 YAML `--is-baseline` | 0 | PASS | abs_1e-3 (V0-AC4/AC-8) | 3.052e-05 / 2.861e-06 / 0 | 1.525e-08 / 9.016e-05 / 0 |
+  | `runs/smoke/v0_baseline_s0/weights/last.pt` | 0 | PASS | allclose_rtol1e-3_atol1e-5 (DEC-018) | 4.547e-03 / 5.499e-05 / 0 | 1.349e-07 / 1.307e-03 / 0 |
+  | `runs/smoke/v4_final_s0/weights/last.pt` | 0 | PASS | allclose_rtol1e-3_atol1e-5 (DEC-018) | 4.211e-03 / 4.286e-05 / 0 | 1.306e-07 / 1.374e-03 / 0 |
+
+  fold_drift and ort_vs_unfused match MSG-045 exactly (they are information only). There are no forbidden or review ops on the checkpoints.
+- **Testing, per MSG-043 §6:**
+  - re-run the 11-checkpoint ONNX loop and the 8 YAML exports (regression, with the new fields);
+  - add the discrimination test (Detect box-branch Conv ×1.01 or a channel swap must FAIL under both rules);
+  - run the full L1–L3 regression.
+- **Disclosure (DEC-018):** this rule was chosen after the absolute check failed. If the user rejects DEC-018, only `PT_PARITY_RULE` changes.
+Status: OPEN
