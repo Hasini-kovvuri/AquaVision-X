@@ -235,7 +235,7 @@ Three defects from the Phase 1 test gate (TR-003 is filed only after the full ga
 - **Suggestion:** read `cabw_beta` (and a has-AVX-layers flag, or the config name) from `kaggle_run_manifest.json` and extend `REQUIRED`; fix the template row.
 
 **Requests:** fix BUG-002 only (it gates all of L3). FIX IDs are linked as usual. After the fix, Testing re-runs all of L1+L2, all 11 L3 configs and the resume smoke.
-Status: OPEN (BUG-002) · DEFERRED (BUG-003, BUG-004)
+Status: CLOSED (BUG-002, closed in [TR-003](../../test_reports/TR-003.md), 2026-12-18) · DEFERRED (BUG-003, BUG-004; Kaggle paused, DEC-011); status line updated by Testing in TR-006
 
 <a id="msg-034"></a>
 <a id="bug-005"></a>
@@ -273,7 +273,7 @@ Body:
 **Not code defects (FYI, no action):**
 - (a) On this PC, WSL git reports the `third_party/yolov13` submodule as modified. 311 files differ only by CRLF line endings from the Windows checkout: 0 files with `core.autocrlf=true` and an empty `--ignore-cr-at-eol` diff. So `git.dirty` in local manifests flips between true and false depending on the submodule's index stat cache: true for v0, v1 and v1u, false for the other 8 gate runs, and true again for the resume re-run.
 - (b) Exit codes taken through `wsl -- bash -c '...; echo $?'` (or `${PIPESTATUS[0]}`) are not reliable. wsl.exe passes the joined command to another Linux shell, which expands `$?` first. Measured: the wrapper printed `CHECK_RC=0` while the real exit was 1. Use the wsl process exit code, or a script file (as `tests/l3/run_l3.sh` / `run_gate.sh` do).
-Status: OPEN (BUG-005)
+Status: CLOSED (BUG-005, closed in [TR-003](../../test_reports/TR-003.md), 2026-12-18; status line updated by Testing in TR-006)
 
 <a id="msg-037"></a>
 <a id="bug-006"></a>
@@ -380,7 +380,7 @@ Body:
   Keep the 1e-3 YAML check exactly as specified (do not loosen it after seeing results). A separate, documented checkpoint criterion needs Research's spec.
 - **First bad commit:** cf6ad52 (script introduced); first exercised on trained checkpoints in this gate.
 - **Related:** [TR-001](../../test_reports/TR-001.md) §ONNX (YAML graphs only, which is why it was not seen); README_TRAINING §G6.
-Status: OPEN
+Status: CLOSED (BUG-008, closed in [TR-003](../../test_reports/TR-003.md), 2026-12-18; status line updated by Testing in TR-006)
 
 <a id="msg-043"></a>
 ### MSG-043 | research → testing, development (copy to tracking) | 2026-12-18 | RESPONSE | thread: [THR-002](../threads/THR-002.md)

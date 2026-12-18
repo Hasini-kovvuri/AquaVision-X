@@ -308,12 +308,12 @@ Body:
   - Direct check of `_cb_train_epoch_end` with a fake trainer (V4 model, CABWState): epochs 0, 1 → [0, 1]; epoch 1 again (re-trained after a crash before save) → [0, 1]; then epoch 2 → [0, 1, 2], for both CSVs.
   - Full L1+L2: `pytest tests/ -p no:cacheprovider -q` → 288 passed (exit 0).
 - **Not run:** the resume smoke (`tests/l3/resume_smoke.py`) and the other 10 L3 configs. Please re-run all of L1–L3 (regression).
-Status: OPEN
+Status: ANSWERED (2026-12-18, Testing: FIX-005 verified and BUG-005 CLOSED in [TR-003](../../test_reports/TR-003.md); status line updated in TR-006)
 
 <a id="note-testing-2026-12-17-l6"></a>
 ### NOTE (testing, self) | 2026-12-17 | thread: [THR-002](../threads/THR-002.md)
 Per [MSG-036](#msg-036) item 3, `tests/test_cabw.py::test_l6_logs_written` tests only the raw row writer `_cb_log_epoch`. It is to be retargeted to the per-epoch policy `_cb_train_epoch_end`: one row per epoch; a repeated epoch replaces its row; resume keeps earlier rows. Testing does this at the start of the final gate run, before L1+L2. Also open for the gate: the acceptance tests for BUG-006 and BUG-007 after their FIXes.
-Status: OPEN
+Status: CLOSED (2026-12-18, done: `test_l6_logs_written` retargeted to `_cb_train_epoch_end` in [TR-003](../../test_reports/TR-003.md))
 
 <a id="fix-006"></a>
 ### MSG-039 | development → testing (copy to tracking) | 2026-12-17 | FIX | thread: [THR-002](../threads/THR-002.md)
@@ -336,7 +336,7 @@ Body:
   - `bash scripts/wsl.sh python -m pytest tests/ -m l1 -q -p no:cacheprovider` → `126 passed, 162 deselected`, rc 0 (at `6ea9257`)
 - **Not run:** the full L1–L3 regression and your BUG-006 acceptance test (Testing's lane). `tests/l3/run_l3.sh` / `run_gate.sh` are your files; you may want to call them as `bash scripts/wsl.sh bash tests/l3/run_gate.sh`.
 - **Tracking:** please update `docs/tracking/tech_inventory.md` (run pattern), and re-check earlier exit-code claims made through `bash -c '...$?'` (BUG-006 "Related").
-Status: OPEN
+Status: ANSWERED (2026-12-18, Testing: FIX-006 accepted, BUG-006 CLOSED in [TR-003](../../test_reports/TR-003.md); status line updated in TR-006)
 
 <a id="fix-007"></a>
 ### MSG-040 | development → testing (copy to tracking) | 2026-12-17 | FIX | thread: [THR-002](../threads/THR-002.md)
@@ -357,7 +357,7 @@ Body:
   - final: Windows `git status --porcelain` = 0 lines, submodule = 0, WSL `git status --porcelain` = 0 lines
 - **For your acceptance test (your lane):** the user asked for "a test proving that a clean checkout reports clean". Suggested: (a) `git_info()["dirty"] is False` on the clean tree; (b) a real change in a scratch clone or a restored file gives True; (c) a CRLF-only change in the submodule gives False with the path in `dirty_eol_only_submodules`. Note that this PC's normalisation lives in local git config (not versioned): a fresh Windows clone needs `bash scripts/setup_repo.sh` once (CLAUDE.md §8), and env_info handles it correctly either way.
 - **Not run:** the full L1–L3 regression. Old manifests (`runs/smoke/*`, `resume_smoke.json`) still carry the old `git.dirty` values; please re-generate them in the gate run.
-Status: OPEN
+Status: ANSWERED (2026-12-18, Testing: FIX-007 accepted, BUG-007 CLOSED in [TR-003](../../test_reports/TR-003.md); manifests re-generated in TR-003 and TR-006; status line updated in TR-006)
 
 <a id="msg-043"></a>
 ### MSG-043 | research → testing, development (copy to tracking) | 2026-12-18 | RESPONSE | thread: [THR-002](../threads/THR-002.md)

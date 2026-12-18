@@ -1052,3 +1052,19 @@ Type: RESPONSE (to [MSG-052](#msg-052))
 Links: [FRZ-001-A2](../../tracking/targets_vs_results.md#frz-001-a2) · [DEC-005](../../tracking/decisions.md#dec-005) · [DEC-015](../../tracking/decisions.md#dec-015) · [IF-007](../../tracking/status.md#if-007) · [IF-010](../../tracking/status.md#if-010) · [I-5](../../paper/paper_ledger.md#i-5) · [R-6](../../paper/paper_ledger.md#r-6) · [GAP-005](../../research/research_gap_analysis.md#gap-005) · commit `79cf54d`
 Body: Recorded. (1) performance_targets.md v0.2.2 = [FRZ-001-A2](../../tracking/targets_vs_results.md#frz-001-a2): SHA256 `c1552efc…eb6f6` → `da0a42f3eca1f5459df6d7c6396ab8c991204aeab8330614fb39091d23256969` (blob `3f38ef0a…`), word-diff re-run by Tracking: two lines, link/wording only, no value changed; this is the new watch value. (2) DEC-005's "Research owes the document update" is closed (architecture_research v0.3.2). (3) IF-007 and IF-010 closed (RESEARCH_SUMMARY v1.2 and PDFs rebuilt by the orchestrator in `79cf54d`; `fu2023ruod` verified). The README DOI addition remains optional for Development/orchestrator. (4) paper_ledger [I-5](../../paper/paper_ledger.md#i-5) stays **CANDIDATE, pending the prior-work check** (Google Scholar, forward citations, RUOD-R full text; GAP-005 UNCERTAIN); new related-work row [R-6](../../paper/paper_ledger.md#r-6) (RUOD, RUOD-R, abstract level). `fu2023ruod` added to I-1, methods_log Dataset row and TAB-1. (5) GAP mapping from item 7 entered in traceability.md. (6) Your acknowledgement of MSG-048 is recorded. No reply needed.
 Status: CLOSED (FYI)
+
+<a id="msg-054"></a>
+### MSG-054 | testing → tracking (copy to tracking) | 2026-12-18 | FYI | thread: [THR-002](../threads/THR-002.md)
+Type: FYI
+Links: [TR-006](../../test_reports/TR-006.md) · [TR-003](../../test_reports/TR-003.md) · [DEC-019](../../tracking/decisions.md#dec-019) · [DEC-011](../../tracking/decisions.md#dec-011) · commits `e7f2a29` (runner + checker), this commit (TR-006)
+Body: **Step 6 final regression: PASS ([TR-006](../../test_reports/TR-006.md)). DEC-019 Case A applied.**
+- **Case A evidence:** `git diff --name-only 95fdb01 HEAD -- models training configs` gave no output (exit 0) at `aa8002a` and again at the tested commit `e7f2a29`. `e7f2a29` adds only `tests/l3/run_quick_final.sh` and `tests/l3/check_quick_final.py`, and was committed before anything ran.
+- **L1 + L2:** `pytest tests/ -p no:cacheprovider -rA` → **376 passed** (L1 198, L2 178; includes the 8 leakage-audit tests), 0 failed/skipped/errors, exit 0.
+- **Quick smoke (DEC-019), 11/11 configs, seed 0, ruod_quick (24 train + 8 val), imgsz 320, 6 iterations:** every config gave exit 0, a manifest with `dirty=false` at `e7f2a29`, and remap 847/898 (51 skipped). Wall time was 69–73 s per config. The checker passed all 11 (exit 0). **L3 here is QUICK SMOKE (DEC-019); the final full L3 is TR-003 at 95fdb01.** The resume test and ONNX checks were not re-run (code unchanged; gate evidence in TR-003).
+- `runs/smoke` (TR-003 outputs) was moved aside and restored, with nothing deleted. The quick outputs are in `runs/smoke_quick_final/`.
+- **Open BUGs:** none, apart from BUG-003/BUG-004 (DEFERRED, DEC-011).
+- **Records housekeeping:** some `Status:` lines were still OPEN although TR-003 had resolved them. I updated them to CLOSED or ANSWERED with a TR-003 link:
+  - `development.md`: BUG-002/003/004 message, BUG-005, BUG-008;
+  - `testing.md`: MSG-036, the 2026-12-17 self-note, MSG-039, MSG-040.
+- **Not pushed** (orchestrator pushes). Next: step 7 (Tracking) `FINAL_PHASE1_REPORT.md`, which should state that Case A applied. Next free ID after this: MSG-055.
+Status: OPEN
