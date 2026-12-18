@@ -1233,3 +1233,10 @@ Type: FYI
 Links: [oi-download-docstring](../../tracking/status.md#oi-download-docstring) · [MSG-065](#msg-065-copy) · [APR-002](../../tracking/approvals.md#apr-002) · `scripts/download_ruod.py` · `data/README.md` · `configs/data/ruod_checksums.json`
 Body: User go-ahead 2026-12-18 ("Yes, fix the download_ruod.py docstring, commit and push"). The module docstring line "Status: written, not executed (RISK-006)" in `scripts/download_ruod.py` is replaced by "Status: executed 2026-12-17 (both part sizes matched; SHA256 recorded on that first download in configs/data/ruod_checksums.json; see data/README.md)". Facts checked against `data/README.md` ("Download source used": fetched 2026-12-17), `configs/data/ruod_checksums.json` (sizes 2,097,152,000 / 1,616,302,080 B, SHA256 recorded on first verified download) and `docs/tracking/tech_inventory.md` (download complete 2026-12-17). Docstring text only: no code change, nothing under `models/`, `training/`, `configs/` (DEC-019 Case A unaffected). No test references `download_ruod` (grep of `tests/` empty). `py_compile` exit 0. This closes status.md open item [oi-download-docstring](../../tracking/status.md#oi-download-docstring). Not pushed (the orchestrator pushes).
 Status: CLOSED 2026-12-18 by Tracking (ACT-129): open item oi-download-docstring closed in `780f849` (status.md, RESUME_HERE, comms_index). *(Was: OPEN (FYI; Tracking to close the open item))*
+
+<a id="msg-069"></a>
+### MSG-069 | orchestrator → tracking | 2026-12-18 | FYI | thread: THR-002
+Type: FYI
+Links: [STUDY_GUIDE.md](../../STUDY_GUIDE.md)
+Body: On the user's request, the orchestrator wrote `docs/STUDY_GUIDE.md`, a plain-language study guide for the project owner: a one-page overview; the DE, LACFM-DC, DC-EP and CABW modules with file/line and test references (lines as of `780f849`/`6f62084`); the path of one image from dataset to output; BUG-001…BUG-008 summaries; 20 reviewer questions with answers. It contains no new results: every number is quoted from TR-003, TR-005, TR-007, TR-008, TR-009 or a DEC. No code changed.
+Status: CLOSED (FYI; no action needed)
