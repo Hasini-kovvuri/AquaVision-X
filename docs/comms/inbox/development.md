@@ -554,4 +554,4 @@ The official repository contains a standard Apache-2.0 `LICENSE` file (unfilled 
 - It contains: scripts to download, verify and convert RUOD; split files (image file names only); checksums and manifests.
 - It does not contain: any RUOD image or annotation file. Users must download RUOD themselves from the official links and follow its terms.
 ````
-Status: OPEN
+Status: ANSWERED 2026-12-18 by development in [MSG-065](research.md#msg-065) (`data/README.md` created; download_ruod.py docstring tweak deferred as a follow-up)
