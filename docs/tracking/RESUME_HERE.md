@@ -32,7 +32,7 @@ Develop + test only. Out of scope: real training, Kaggle (DEC-011), Raspberry Pi
 - **IF-018 / IF-016 / DEC-021 / DEC-022 (2026-12-18):** see Last completed step. No file under `models/`, `training/` or `configs/` changed.
 
 ## Next step
-**None outstanding in Phase 1.** The only remaining action of this task is the orchestrator's: rebuild `handover/for_guide/FINAL_PHASE1_REPORT.pdf` from the updated RPT-004, push, verify GitHub == local, and record the final pushed hash here. **Next phase: the external (campus) GPU trainer** (README_TRAINING: `check_gpu_env.py` → data prep → epochs/batch DEC-017 → wave 1 V0, V1, V1-u × 3 seeds → results template → Loop B vs the frozen TGTs → test evaluation once per version). **No user review is pending.**
+**None outstanding in Phase 1.** *(Done 2026-12-18, orchestrator: guide PDFs FINAL_PHASE1_REPORT (9 pp) and TR-003 (8 pp) rebuilt and committed in `5b919e7`; `0d31f58`, `054973b`, `c0323c8`, `5b919e7` pushed; verified HEAD == origin/main == `git ls-remote` == `5b919e7f37db69e49d4d8f527c2fd677ddfbba01`. This hash note is a records-only commit on top, pushed and verified the same way.)* **Next phase: the external (campus) GPU trainer** (README_TRAINING: `check_gpu_env.py` → data prep → epochs/batch DEC-017 → wave 1 V0, V1, V1-u × 3 seeds → results template → Loop B vs the frozen TGTs → test evaluation once per version). **No user review is pending.**
 
 ## Open issues
 - **No open user reviews. No open BUG** except BUG-003/BUG-004 (DEFERRED, Kaggle fallback only).
