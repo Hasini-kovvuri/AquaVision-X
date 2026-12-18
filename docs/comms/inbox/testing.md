@@ -533,4 +533,4 @@ Body:
 - **Not touched:** `models/`, `training/`, `configs/` (DEC-019 Case A unaffected).
 - **Verification:** reviewed `git diff` only. No Python was run (as instructed). Line endings unchanged (LF).
 - **Request:** please re-test (the ONNX export / parity checks that use `PT_PARITY_RULE`, plus the L1+L2 regression as you see fit).
-Status: OPEN
+Status: CLOSED (2026-12-18, Testing: re-tested at `0d31f58`, [TR-008](../../test_reports/TR-008.md) PASS; reply [MSG-062](development.md#msg-062))

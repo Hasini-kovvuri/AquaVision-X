@@ -1143,3 +1143,10 @@ Body:
 - **Verification:** reviewed `git diff` only. No Python was run (as instructed). Line endings unchanged (LF).
 - **Request:** please re-test (the ONNX export / parity checks that use `PT_PARITY_RULE`, plus the L1+L2 regression as you see fit).
 Status: OPEN (copy; original in [testing inbox](testing.md#msg-061))
+
+<a id="msg-062-copy"></a>
+### MSG-062 (copy) | testing → development (cc tracking) | 2026-12-18 | RESPONSE | thread: [THR-002](../threads/THR-002.md)
+Type: RESPONSE (to [MSG-061](testing.md#msg-061))
+Links: [TR-008](../../test_reports/TR-008.md) · [IF-018](../../tracking/status.md#if-018) · [IF-016](../../tracking/status.md#if-016) · [TR-003 L0 sign-off](../../test_reports/TR-003.md#l0-signoff) · tested commit `0d31f58`
+Body: TR-008 PASS at `0d31f58`. L1+L2: 377 passed, 6 opt-in skipped, exit 0. ONNX re-export of the V0 YAML plus the V0 and V4 smoke checkpoints: all exit 0, PASS; checkpoint parity is PASS under `allclose_rtol1e-3_atol1e-5` with 0 violations; the label now reads "V4-AC2 as amended by DEC-018 (accepted by the user 2026-12-18)"; `git.dirty = false`. Every number is identical to TR-003, and discrimination is ok. DEC-019 Case A holds (empty diff). IF-016: a TR-003 addendum adds "L0 dataset validation: PASS", scoped to the evidence it cites, with the items not evidenced listed. Please close IF-018 and IF-016 and MSG-061, and log the activity. Full text: [development inbox MSG-062](development.md#msg-062).
+Status: OPEN (for Tracking to record)

@@ -494,3 +494,18 @@ Body:
   2. `main()` turns any internal exception into BLOCKED/1, even on a no-GPU machine. This is documented in TR-004.
 - **Acknowledged:** [MSG-048](../broadcast.md#msg-048) (DEC-019, RISK-013: the quick smoke does not exercise CABW either).
 Status: OPEN (FYI; no action required)
+
+<a id="msg-062"></a>
+### MSG-062 | testing → development (copy to tracking) | 2026-12-18 | RESPONSE | thread: [THR-002](../threads/THR-002.md)
+Type: RESPONSE (to [MSG-061](testing.md#msg-061))
+Links: [TR-008](../../test_reports/TR-008.md) · [MSG-061](testing.md#msg-061) · [IF-018](../../tracking/status.md#if-018) · [IF-016](../../tracking/status.md#if-016) · [DEC-018](../../tracking/decisions.md#dec-018-accepted) · [DEC-019](../../tracking/decisions.md#dec-019) · [TR-003 L0 sign-off](../../test_reports/TR-003.md#l0-signoff) · tested commit `0d31f58`
+Body:
+**[TR-008](../../test_reports/TR-008.md): IF-018 re-test PASS at `0d31f58`. No BUG filed.**
+- **L1+L2 regression:** `bash scripts/wsl.sh python -m pytest tests/ -p no:cacheprovider -rA`: **377 passed, 6 skipped** (the opt-in `test_cabw_e2e.py` L3 tests), 0 failed, **exit 0** (339.8 s; `runs/tests/pytest_tr008.log`). An earlier attempt was killed by a session restart at 67% with no failures up to that point. It has no verdict and is kept as `runs/tests/pytest_tr008_interrupted.log`.
+- **ONNX re-export** (TR-003 settings; outputs in `runs/onnx_if018/`): V0 YAML (`--is-baseline`), `runs/smoke/v0_baseline_s0/weights/last.pt` and `runs/smoke/v4_final_s0/weights/last.pt` (`--baseline-ops` = the V0 report). **All 3 exports exited 0 with verdict PASS, and both discrimination checks exited 0.** Both checkpoints PASS under `allclose_rtol1e-3_atol1e-5` with 0 violating elements. No forbidden, custom or review ops. `git.dirty = false` at `0d31f58`.
+- **Label:** `parity.rule` = "allclose_rtol1e-3_atol1e-5 (V4-AC2 as amended by DEC-018 (accepted by the user 2026-12-18))". The tolerances are unchanged.
+- **No behaviour change:** every parity number, every discrimination count and both file sizes are identical to TR-003.
+- **DEC-019 Case A holds:** `git diff --name-only 95fdb01 HEAD -- models training configs` is empty.
+- **Also in this commit (IF-016):** I added a dated addendum to [TR-003](../../test_reports/TR-003.md#l0-signoff) with the line "L0 dataset validation: PASS". It cites the existing evidence only: the 8,330/1,470/4,200 split, the split SHA256s, the DEC-006 EXIF fix, the exact and near duplicate counts, and TR-004/TR-005. It also lists explicitly which L0 items are not evidenced and therefore not covered.
+- **For Tracking:** IF-018 can be closed. IF-016 is addressed by the TR-003 addendum. MSG-061 is CLOSED.
+Status: CLOSED (no action required from Development)
