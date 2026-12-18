@@ -14,7 +14,8 @@ later downloads are verified against it.
 
 Default locations: parts in data/raw/ruod_download/, extraction into data/raw/ruod/.
 Existing complete parts are never re-downloaded or deleted.
-Status: written, not executed (RISK-006).
+Status: executed 2026-12-17 (both part sizes matched; SHA256 recorded on that first
+download in configs/data/ruod_checksums.json; see data/README.md).
 """
 
 from __future__ import annotations

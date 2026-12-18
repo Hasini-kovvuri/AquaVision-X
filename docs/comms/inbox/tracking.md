@@ -1226,3 +1226,10 @@ Type: FYI
 Links: original in [broadcast.md](../broadcast.md#msg-067) · [TR-009](../../test_reports/TR-009.md) · [IF-016](../../tracking/status.md#if-016) · [RISK-015](../../tracking/risks.md#risk-015) · [TAB-12](../../paper/figures_tables.md#tab-12)
 Body: L0 complete (TR-009 PASS) recorded; G1 fully PASSED; RUOD licence unconfirmed (RISK-015, Low); long-tail table TAB-12; IF-019 process note; download_ruod.py docstring follow-up awaits the user. Full text: [broadcast MSG-067](../broadcast.md#msg-067).
 Status: CLOSED (own message, copy only)
+
+<a id="msg-068"></a>
+### MSG-068 | development → tracking | 2026-12-18 | FYI | thread: [THR-002](../threads/THR-002.md)
+Type: FYI
+Links: [oi-download-docstring](../../tracking/status.md#oi-download-docstring) · [MSG-065](#msg-065-copy) · [APR-002](../../tracking/approvals.md#apr-002) · `scripts/download_ruod.py` · `data/README.md` · `configs/data/ruod_checksums.json`
+Body: User go-ahead 2026-12-18 ("Yes, fix the download_ruod.py docstring, commit and push"). The module docstring line "Status: written, not executed (RISK-006)" in `scripts/download_ruod.py` is replaced by "Status: executed 2026-12-17 (both part sizes matched; SHA256 recorded on that first download in configs/data/ruod_checksums.json; see data/README.md)". Facts checked against `data/README.md` ("Download source used": fetched 2026-12-17), `configs/data/ruod_checksums.json` (sizes 2,097,152,000 / 1,616,302,080 B, SHA256 recorded on first verified download) and `docs/tracking/tech_inventory.md` (download complete 2026-12-17). Docstring text only: no code change, nothing under `models/`, `training/`, `configs/` (DEC-019 Case A unaffected). No test references `download_ruod` (grep of `tests/` empty). `py_compile` exit 0. This closes status.md open item [oi-download-docstring](../../tracking/status.md#oi-download-docstring). Not pushed (the orchestrator pushes).
+Status: OPEN (FYI; Tracking to close the open item)
