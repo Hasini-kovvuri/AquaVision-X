@@ -1,6 +1,6 @@
 # Literature Review — AquaVision-X
 
-**Last updated:** 2026-12-16 · **Version:** 0.2 (Workflow Cycle 2) · **Change summary:** Cycle 2 adds the option-C novelty search (searches S9–S24, 15 candidates). Its records live in [novelty_option_c.md §3](novelty_option_c.md#candidates). Short records are added in §1b, the LSKNet mechanism is now verified, and the Cycle 2 report is in Appendix C. v0.1: initial creation; per-paper records for the four supplied papers plus the official YOLOv13 code; search log; Cycle 1 report; Could-not-verify list.
+**Last updated:** 2026-12-18 · **Version:** 0.3 (Cycle 3) · **Change summary (0.3):** searches S25–S31 (RUOD citation verification; brief search for prior RUOD leakage/duplicate analyses) and the [Cycle 3 report](#cycle3-report). · **Change summary (0.2, 2026-12-16):** Cycle 2 adds the option-C novelty search (searches S9–S24, 15 candidates). Its records live in [novelty_option_c.md §3](novelty_option_c.md#candidates). Short records are added in §1b, the LSKNet mechanism is now verified, and the Cycle 2 report is in Appendix C. v0.1: initial creation; per-paper records for the four supplied papers plus the official YOLOv13 code; search log; Cycle 1 report; Could-not-verify list.
 
 > **Evidence tags** follow the research agent spec §3: `[STATED]`, `[INTERPRETATION]`, `[INFERRED-OPPORTUNITY]`, `[HYPOTHESIS]`, `[UNVERIFIED]`, `[CONTRADICTED]`. No `[AVX-RESULT]` exists yet: no AquaVision-X experiment has been run. Every number below is **reported by the cited paper**, never an AquaVision-X result.
 >
@@ -222,6 +222,16 @@ Short records. The full match analysis (E1–E4 criteria, access level, what mat
 | S7 | 2026-12-16 | WebSearch | `edge-aware boundary attention module lightweight YOLO underwater detection spatial attention` | none | 3 leads | MAW-YOLOv11 (MSEIS edge-selection module), CAR-YOLO (wavelet edge restoration), DPSA (YOLOv10) `[UNVERIFIED]` |
 | S8 | 2026-12-16 | arXiv abs | 1903.06586, 2303.09030, 2301.10051, 2506.17733 | — | 4 | Metadata verified |
 
+| <a id="s25"></a>S25 | 2026-12-18 | WebSearch | `Rethinking general underwater object detection: Datasets, challenges, and solutions Neurocomputing` | none | 1 | RUOD dataset paper located; metadata then checked at the Crossref API (S26) |
+| S26 | 2026-12-18 | Crossref API; Semantic Scholar API; GitHub | `api.crossref.org/works/10.1016/j.neucom.2022.10.039`; S2 `DOI:10.1016/j.neucom.2022.10.039`; `github.com/xiaoDetection/RUOD` | — | 1 | **RUOD citation VERIFIED** (title, 8 authors, Neurocomputing 517:243–256, Jan 2023, Elsevier). S2 lists year 2022 (online date) and DBLP key journals/ijon/FuLFCFYZL23; the RUOD repo BibTeX matches title/authors/journal. Full text not read |
+| <a id="s27"></a>S27 | 2026-12-18 | WebSearch | `RUOD dataset duplicate images train test overlap leakage underwater object detection` | none | 0 RUOD-specific | Only generic leakage work (e.g. Ramos et al., arXiv 2508.17416, which names no underwater dataset on its abstract page) |
+| S28 | 2026-12-18 | WebSearch | `"RUOD" near-duplicate OR "data leakage" OR "duplicated images" test set underwater benchmark` | none | 0 RUOD duplicate audits; 2 related | **RUOD-R** (Awad et al., IEEE Access 14, 2026, DOI 10.1109/ACCESS.2026.3685121, Crossref-verified): a re-annotation of RUOD (annotation quality, not duplicates, per its landing page). Wille et al., arXiv 2607.10575 v2 (domain-aware benchmarking, annotation quality; abstract page does not mention RUOD or duplicates). Snippet-level: the DUO paper (arXiv 2106.05681) reports many near-duplicates in URPC; an AQUA20 duplicate audit (snippet only, `[UNVERIFIED]`) |
+| S29 | 2026-12-18 | WebSearch | `underwater object detection datasets audit duplicates annotation errors DUO URPC RUOD label noise analysis` | none | 0 RUOD duplicate audits | Confirms URPC/DUO dedup history (snippet level); no RUOD audit found |
+| S30 | 2026-12-18 | WebSearch; Crossref; MTU repository; arXiv abs | `"RUOD-R" re-annotated benchmark underwater object detection arXiv`; RUOD-R landing page; arXiv 2607.10575 | — | 1 | RUOD-R landing page/abstract mention no duplicates, overlap or leakage. **RUOD-R full text not read** |
+| S31 | 2026-12-18 | GitHub issues | `github.com/xiaoDetection/RUOD/issues` | all issues | 0 | One issue ("Data format issues", closed 2023); no duplicate or leakage report visible from the titles |
+
+**Step-5 search limitations (S25–S31):** a brief search only (general engine, Crossref, Semantic Scholar metadata, arXiv abstract pages, GitHub). **Not done:** Google Scholar, a forward-citation scan of the RUOD paper (Semantic Scholar lists 349 citing works), IEEE Xplore full text, and the RUOD-R full text. Recorded as [GAP-005](research_gap_analysis.md#gap-005) with status UNCERTAIN.
+
 **Search limitations:** single general-purpose engine plus arXiv. Google Scholar, Semantic Scholar, IEEE Xplore and forward citation search were **not** run in this cycle. The novelty searches S4–S7 are **shallow**. No gap is declared OPEN on their basis (see [research_gap_analysis.md](research_gap_analysis.md)). Re-run before any submission milestone.
 
 ---
@@ -245,6 +255,17 @@ Short records. The full match analysis (E1–E4 criteria, access level, what mat
   - AFRM-style FFT frequency guidance is excluded by DEC-004.
 - **New risks:** the novelty window is closing fast (two degradation-aware underwater detectors were published in Aug 2026). The DE statistics may confound content with degradation. Remapping pretrained weights is required whenever yaml indices shift.
 - **Open questions:** the unresolved leads; UADet's ablation size; whether the YOLOv13 A2C2f attention exports to ONNX without flash-attn.
+
+<a id="cycle3-report"></a>
+## Appendix D — Cycle 3 report (2026-12-18, autonomous-run step 5)
+
+- **Trigger:** [TR-005](../test_reports/TR-005.md) leakage audit ([MSG-051](../comms/inbox/research.md#msg-051)); [IF-010](../tracking/status.md#if-010) (RUOD citation).
+- **New sources:** `fu2023ruod` (RUOD dataset paper, Crossref-verified) and `awad2026ruodr` (RUOD-R re-annotation, Crossref-verified, landing page/abstract only) added to [references.bib](references.bib). Searches S25–S31 above.
+- **Findings `[INTERPRETATION]`:**
+  - No published train/test duplicate or leakage analysis of RUOD was found in a brief search ([GAP-005](research_gap_analysis.md#gap-005), UNCERTAIN). Calling the audit a contribution needs a fuller search first.
+  - RUOD annotation quality **is** already studied: RUOD-R reports many missed instances and imprecise boxes in the original labels (`[STATED]`, landing page). Our TR-005 finding (224/405 byte-identical cross-split pairs carry different labels) is consistent with that, but it is a different measurement; whether RUOD-R reports it was not checked (full text not read).
+- **Consequences:** clean-subset test results ([DEC-016](../tracking/decisions.md#dec-016)) are a **secondary analysis**; the official test split stays primary. The label inconsistency on duplicated images limits how far any mAP gap between duplicated and clean test images can be interpreted.
+- **Open questions:** fuller search (Scholar, forward citations of the RUOD paper, RUOD-R full text) before any contribution claim.
 
 <a id="could-not-verify"></a>
 ## Could not verify (this document)

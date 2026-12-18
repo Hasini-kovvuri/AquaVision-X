@@ -1,6 +1,6 @@
 # Research Gap Analysis (GAP-###)
 
-**Last updated:** 2026-12-16 · **Version:** 0.1 (Cycle 1) · **Change summary:** GAP-001 to GAP-004, derived from author-stated limitations. All follow-up searches so far are shallow, so **no gap is declared OPEN**.
+**Last updated:** 2026-12-18 · **Version:** 0.2 · **Change summary (0.2):** added [GAP-005](#gap-005) (RUOD train/test duplicate leakage; status UNCERTAIN after a brief search). **(0.1, Cycle 1):** GAP-001 to GAP-004, derived from author-stated limitations. All follow-up searches so far are shallow, so **no gap is declared OPEN**.
 
 <a id="gap-001"></a>
 ### GAP-001 : Lightweight input-adaptive context refinement for underwater detection
@@ -32,6 +32,15 @@
 - **Status:** **UNCERTAIN** (search S6 found only sample-level reweighting; snippets only).
 - **Relevance:** V4 (later Stage 1).
 
+<a id="gap-005"></a>
+### GAP-005 : Train/test duplicate leakage in RUOD (dataset-integrity gap)
+- **Original source:** not an author-stated limitation. It comes from our own data audit: [TR-005](../test_reports/TR-005.md) (data facts, not model results). Against the AVX train ∪ val split, **887 of 4,200 official test images (21.1 %)** have a near-duplicate (dHash ≤ 5/64), of which **349 are byte-identical** (all within the 887). **224 of 405 byte-identical cross-split pairs (55.3 %) have different labels.** Clean test subset: 3,313 images, frozen by [DEC-016](../tracking/decisions.md#dec-016).
+- **Why it matters `[INTERPRETATION]`:** published RUOD test scores (ours later, and other papers' on the official split) may be optimistic for duplicated images. The label disagreement on byte-identical images limits how far a score gap between duplicated and clean test images can be read as memorisation.
+- **Follow-up literature check (2026-12-18, brief):** searches S25–S31 in [literature_review.md Appendix A](literature_review.md#s27). **No published RUOD train/test duplicate or leakage analysis was found.** Related but different: RUOD-R (`awad2026ruodr`, IEEE Access 2026) re-annotates RUOD for **annotation quality** (missed instances, box alignment) `[STATED]` (landing page); its full text was not read, so whether it also reports duplicates is unknown. URPC near-duplicates are reported by the DUO paper (snippet level, `[UNVERIFIED]`).
+- **Status:** **UNCERTAIN.** The search was brief: no Google Scholar, no forward-citation scan of the RUOD paper, no RUOD-R full text. Do not call the audit a contribution until that fuller search is done.
+- **Proposed use:** not a hypothesis. A dataset limitation, plus a **secondary** clean-subset analysis at test time (the official test split stays primary).
+- **Cost:** none (data only). **Risks:** prior work may exist that this brief search missed.
+
 ## Links
-- **Depends on:** [literature_review.md](literature_review.md) (search log, Appendix A)
+- **Depends on:** [literature_review.md](literature_review.md) (search log, Appendix A), [TR-005](../test_reports/TR-005.md), [DEC-016](../tracking/decisions.md#dec-016)
 - **Used by:** [research_questions.md](research_questions.md), [future_research_directions.md](future_research_directions.md), Tracking ([traceability.md](../tracking/traceability.md))

@@ -1,10 +1,10 @@
 % AquaVision-X — verified bibliography
-% Last updated: 2026-12-16 | Version: 0.2 | Change summary: Cycle 2 added 9 entries from the option-C novelty search; LSKNet mechanism verified. v0.1: initial Stage 1 entries (Cycle 1)
+% Last updated: 2026-12-18 | Version: 0.3 | Change summary: Cycle 3 added fu2023ruod (RUOD dataset paper, Crossref-verified; resolves IF-010) and awad2026ruodr (RUOD-R). v0.2: Cycle 2 added 9 entries from the option-C novelty search; LSKNet mechanism verified. v0.1: initial Stage 1 entries (Cycle 1)
 % Rule (research.md §8.4): an entry is added only if the source was verified to exist.
 % Unknown fields are omitted, not guessed.
 %
 % PENDING (NOT ADDED, existence/metadata not verified in this cycle):
-%   - RUOD dataset paper (cited by FEAPN and YOLO-CAB; original metadata not checked)
+%   - (RUOD dataset paper: RESOLVED 2026-12-18, see fu2023ruod below)
 %   - BiFPN / EfficientDet, CBAM, FADC (frequency-adaptive dilated conv), FaPN, TOOD
 %   - Any reference mentioned only inside the review (tiwari2026review)
 
@@ -198,6 +198,36 @@
   archivePrefix = {arXiv},
   url           = {https://arxiv.org/abs/2602.18394},
   note          = {arXiv v2; accepted at ACCV 2026 per arXiv page; abstract-level only}
+}
+
+% ---------------------------------------------------------------------------
+% Cycle 3 (2026-12-18): RUOD dataset citation (IF-010) and RUOD prior-work check (GAP-005)
+
+% VERIFIED: 2026-12-18 via Crossref API (api.crossref.org/works/10.1016/j.neucom.2022.10.039); cross-checked with
+% Semantic Scholar (DBLP journals/ijon/FuLFCFYZL23; S2 lists year 2022 = online date) and the BibTeX in github.com/xiaoDetection/RUOD.
+% Full text NOT read: dataset statistics quoted in project docs (14,000 images, 10 classes, 9,800/4,200 split) are not verified from this source.
+@article{fu2023ruod,
+  title   = {Rethinking general underwater object detection: Datasets, challenges, and solutions},
+  author  = {Fu, Chenping and Liu, Risheng and Fan, Xin and Chen, Puyang and Fu, Hao and Yuan, Wanqi and Zhu, Ming and Luo, Zhongxuan},
+  journal = {Neurocomputing},
+  year    = {2023},
+  volume  = {517},
+  pages   = {243--256},
+  doi     = {10.1016/j.neucom.2022.10.039},
+  url     = {https://doi.org/10.1016/j.neucom.2022.10.039},
+  note    = {Introduces the RUOD dataset. Release mirror: https://github.com/xiaoDetection/RUOD}
+}
+
+% VERIFIED: 2026-12-18 via Crossref API (api.crossref.org/works/10.1109/ACCESS.2026.3685121) and the Michigan Tech repository landing page
+% (digitalcommons.mtu.edu/michigantech-p2/2534). Abstract/landing page only; full text NOT read.
+@article{awad2026ruodr,
+  title   = {{RUOD-R}: A High-Fidelity Re-Annotated Benchmark for Underwater Object Detection},
+  author  = {Awad, Ali and Saleem, Ashraf and Aljnadi, Yaman and Lucas, Evan and Paheding, Sidike and Havens, Timothy C.},
+  journal = {IEEE Access},
+  year    = {2026},
+  volume  = {14},
+  pages   = {60030--60046},
+  doi     = {10.1109/ACCESS.2026.3685121}
 }
 
 % Links

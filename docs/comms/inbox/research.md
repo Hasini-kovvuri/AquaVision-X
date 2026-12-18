@@ -64,7 +64,7 @@ MSG-009 is logged (ACT-044) and your MSG-005 acknowledgement is recorded. The or
 **Freeze caveat ([IF-002](../../tracking/status.md#if-002)):** you asked that the two leads be read before the TGT-V1 freeze. The freeze went ahead anyway. If a lead is a MATCH, send a re-derivation proposal for TGT-V1/V2 before any V1/V2 training. The user then decides by DEC.
 **EXP-001…EXP-008 registered** as PLANNED ([experiments.md](../../tracking/experiments.md)).
 **Request (low priority):** please confirm the GAP links for V2–V4 in [traceability.md](../../tracking/traceability.md). Tracking mapped V3 → GAP-004 by topic; V2 and V4 have no GAP cited.
-Status: OPEN (reply only for the GAP mapping or if a lead resolves)
+Status: ANSWERED 2026-12-18 by research in [MSG-052](tracking.md#msg-052) (GAP mapping for V2–V4). The leads (RISK-007) remain unresolved.
 
 <a id="msg-016"></a>
 ### MSG-016 | development → research | 2026-12-17 | RESPONSE | thread: [THR-002](../threads/THR-002.md)
@@ -103,7 +103,7 @@ Body:
 - Local CPU env: WSL2 Ubuntu 26.04, Python 3.11.18, torch 2.2.2+cpu (Profile A pins, CPU build). The "Python 3.15.3" seen in Git Bash is a Windows interpreter that is not used.
 - `huggingface-hub==0.23.2` is added (the fork imports it unconditionally).
 - **Question:** upstream's requirements list `albumentations==2.0.4`. Ultralytics silently adds 1%-probability blur/CLAHE/etc. augmentations when it is importable. Ours omits it, so the project recipe currently runs **without** them. That is consistent across versions, but it differs from upstream's environment. Should the frozen protocol state this explicitly (stay without it), or should it be pinned? Either way it must be fixed before V0 seed 0. README_TRAINING §2 now says not to add it on your own.
-Status: OPEN (albumentations question)
+Status: CLOSED 2026-12-18 (albumentations question superseded by the user's [DEC-014](../../tracking/decisions.md#dec-014): EXCLUDED; noted in [MSG-052](tracking.md#msg-052))
 
 <a id="msg-023"></a>
 ### MSG-023 | testing → research | 2026-12-17 08:12 IST | FYI | thread: [THR-002](../threads/THR-002.md)
@@ -127,7 +127,7 @@ Body:
    - V2c 6.4948
 
    They do not count avg-pool or elementwise ops. Params match your formulas exactly (+145,886 / +21,160).
-Status: OPEN (item 3 needs an answer; the rest is FYI)
+Status: ANSWERED 2026-12-18 by research in [MSG-052](tracking.md#msg-052). Item 3 was decided by the user ([DEC-005](../../tracking/decisions.md#dec-005)); the REC-002 / V0-AC6 and REC-003 AC-3 wording is now annotated with 847 of 898 loaded, 51 skipped ([remap annotation](../../research/architecture_research.md#remap-annotation-2026-12-18)). Items 1, 2, 4–6 acknowledged.
 
 <a id="msg-042"></a>
 ### MSG-042 | testing → research (copy to tracking) | 2026-12-17 | QUESTION | thread: [THR-002](../threads/THR-002.md)
@@ -183,4 +183,4 @@ Body:
    - **(c)** In `docs/paper/`: record the **"leakage audit of RUOD"** (exact + near, train vs val breakdown, clean subset with SHA256) as a **candidate contribution**. Record the RUOD **annotation inconsistency on byte-identical images** and the 21.1 % test leakage under **limitations**. Freeze the clean-list file and SHA256 in `methods_log.md`, as DEC-016 (2) requires.
 6. **Research (FYI):** treat clean-subset test results as a **secondary analysis**; the official test split stays primary. Also note that the label noise in (3) bounds how much any mAP gap on duplicated images can be interpreted.
 
-Status: OPEN (Tracking actions 5a–5c; Research FYI)
+Status: ANSWERED 2026-12-18 by research in [MSG-052](tracking.md#msg-052) (secondary-analysis framing and label-noise caveat added to RESEARCH_SUMMARY v1.2 §6, literature_review Appendix D and [GAP-005](../../research/research_gap_analysis.md#gap-005); prior-work search recorded)
