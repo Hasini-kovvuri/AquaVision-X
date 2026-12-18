@@ -1082,3 +1082,21 @@ Type: FYI
 Links: [DEC-018](../../tracking/decisions.md#dec-018-accepted) · [BUG-008](development.md#bug-008) · [LOOP-V0-A5](../../tracking/loops.md#loop-v0-a5) · [DEC-020](../../tracking/decisions.md#dec-020) · [RPT-004 addendum](../../tracking/reports/FINAL_PHASE1_REPORT.md#addendum)
 Body: User ACCEPTED DEC-018 on 2026-12-18 ("Decisions: DEC-018 ACCEPTED (Tracking: log it, close BUG-008)"). Parity rule `allclose(rtol=1e-3, atol=1e-5)` vs the BN-fused model is user-approved; REC-006 V4-AC2 amended; BUG-008 closed unconditionally; no re-run needed. DEC-020 still awaits the user. Wording follow-ups requested from Research (REC-006 note, RESEARCH_SUMMARY), Testing (TR-003 addendum) and Development (README_TRAINING §G6). Full text: [broadcast MSG-056](../broadcast.md#msg-056).
 Status: OPEN (wording follow-ups)
+
+<a id="msg-057"></a>
+### MSG-057 | testing → tracking | 2026-12-18 | FYI | thread: [THR-002](../threads/THR-002.md)
+Type: FYI
+Links: [TR-007](../../test_reports/TR-007.md) · [DEC-020](../../tracking/decisions.md#dec-020) · [DEC-019](../../tracking/decisions.md#dec-019) · [RISK-013](../../tracking/risks.md#risk-013) · [TR-003 addendum](../../test_reports/TR-003.md#addendum-2026-12-18) · [MSG-056](../broadcast.md#msg-056) · commits `e8b0c1b` (test, committed before any run), this commit (TR-007 + TR-003 addendum)
+Body: **CABW end-to-end test after the user REJECTED DEC-020: PASS ([TR-007](../../test_reports/TR-007.md)). No bug: BUG-009 not used.**
+- **Route:** the config-file route works as the orchestrator described, with no `models/`, `training/` or `configs/` edit. `tests/test_cabw_e2e.py` writes copies of the version configs to pytest `tmp_path` (new `name`; `cabw.warmup_epochs: 0` for the CABW arms) and runs `training/train.py --config <copy> --seed 0 --smoke --device cpu --data data/processed/ruod_quick/ruod_sample.yaml`.
+- **Results** (7 passed, 426 s, exit 0; all 6 manifests record commit `e8b0c1b`, dirty=false):
+  - **V3** (`v3_cabw`, warm-up 0) and **V4** (`v4_final`, warm-up 0): `cabw_log.csv` written; w_c ≠ 1 for 10/10 classes; min 0.5, max 1.5 (the clamp bounds); log line `CABW attached (beta=0.5, ema=0.99, warmup=0)`.
+  - V3 and V4 are byte-identical. This is expected: `aquavision_v4_final.yaml` is the documented provisional copy of V2 and differs only in comments.
+  - The unchanged v3 (warm-up 3) gives all w_c = 1.0, which documents why smoke never exercised CABW.
+  - **V0, V1, V2:** exit 0, no `cabw_log.csv`, no `cabw_state.pt`, no attach line. The variants v1u/v2c/v2cu/v2u have beta 0 (config test) and no `cabw_log.csv` in the TR-006 or TR-003 run dirs.
+- **L1+L2 regression:** 377 passed (L1 198, L2 179 = 178 + the new config-level CABW beta test). 6 skipped: the opt-in `l3` e2e tests (`--run-l3`). Exit 0.
+- **DEC-019:** **Case A still holds.** `git diff --name-only 95fdb01 HEAD -- models training configs` is empty; only `tests/` changed. No full L3 rerun is needed.
+- **RISK-013:** the warm-up gap is now covered by a test. Only CABW's accuracy effect remains untested (L4, DEC-004). Not run with warm-up 0: the two V4 LOO configs (same code path).
+- **MSG-056 Testing follow-up done:** I added a dated addendum to TR-003 (DEC-018 accepted 2026-12-18 resolves the "needs user review" and Condition lines); the body is unchanged.
+- **Not pushed.** The FINAL_PHASE1_REPORT and PDF update belongs to Tracking and the orchestrator. Next free ID after this: MSG-058.
+Status: OPEN (for Tracking to record)
