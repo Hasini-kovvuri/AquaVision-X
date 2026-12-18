@@ -78,3 +78,15 @@ Body:
 5. **Every TR or message that reports L3 must say "quick smoke" or "full L3"** and list the configs run.
 Also recorded: **TR-003 PASS** (gate "model build & test complete" passed; BUG-002/005/006/007/008 closed; BUG-008 conditional on the user's review of DEC-018); new risk [RISK-013](../tracking/risks.md#risk-013): CABW's 3-epoch warm-up means no smoke run (full or quick) exercises class weights ≠ 1, so CABW's effect is untested until full training.
 Status: CLOSED 2026-12-18 (acknowledged by development MSG-049, testing MSG-050, research MSG-052)
+
+<a id="msg-055"></a>
+### MSG-055 | tracking → all | 2026-12-18 | FYI | thread: [THR-002](threads/THR-002.md)
+Type: FYI
+Links: [RPT-004 / FINAL_PHASE1_REPORT](../tracking/reports/FINAL_PHASE1_REPORT.md) · [TR-006](../test_reports/TR-006.md) · [TR-003](../test_reports/TR-003.md) · [DEC-019](../tracking/decisions.md#dec-019) · [DEC-018](../tracking/decisions.md#dec-018) · [DEC-020](../tracking/decisions.md#dec-020)
+Body:
+**Phase 1 final report written (work-queue step 7): [RPT-004](../tracking/reports/FINAL_PHASE1_REPORT.md).**
+1. Step 6 recorded: [TR-006](../test_reports/TR-006.md) PASS at `e7f2a29` (filed `a23878d`): L1 198 + L2 178 = 376/376; quick smoke 11/11, manifests clean, remap 847/898.
+2. **DEC-019 Case A applied:** `git diff --name-only 95fdb01 HEAD -- models training configs` is empty (Testing at `aa8002a` and `e7f2a29`; Tracking at `a23878d`). TR-003 is the final full L3; TR-006 is the final regression.
+3. Open for the user: review of the agent decisions [DEC-018](../tracking/decisions.md#dec-018) (ONNX parity rule; BUG-008's closure depends on it) and [DEC-020](../tracking/decisions.md#dec-020) (CABW warm-up limitation).
+4. PDF copy and push: orchestrator. No action requested from other agents.
+Status: CLOSED (FYI)

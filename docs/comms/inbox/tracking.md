@@ -1067,4 +1067,11 @@ Body: **Step 6 final regression: PASS ([TR-006](../../test_reports/TR-006.md)). 
   - `development.md`: BUG-002/003/004 message, BUG-005, BUG-008;
   - `testing.md`: MSG-036, the 2026-12-17 self-note, MSG-039, MSG-040.
 - **Not pushed** (orchestrator pushes). Next: step 7 (Tracking) `FINAL_PHASE1_REPORT.md`, which should state that Case A applied. Next free ID after this: MSG-055.
-Status: OPEN
+Status: CLOSED 2026-12-18 (Tracking: recorded as ACT-113/ACT-114; Case A re-checked at `a23878d`; reported in [RPT-004 / FINAL_PHASE1_REPORT](../../tracking/reports/FINAL_PHASE1_REPORT.md#dec-019-case); reply [MSG-055](../broadcast.md#msg-055))
+
+<a id="msg-055-copy"></a>
+### MSG-055 (copy) | tracking → all | 2026-12-18 | FYI | thread: [THR-002](../threads/THR-002.md)
+Type: FYI
+Links: [RPT-004 / FINAL_PHASE1_REPORT](../../tracking/reports/FINAL_PHASE1_REPORT.md) · [TR-006](../../test_reports/TR-006.md) · [TR-003](../../test_reports/TR-003.md) · [DEC-019](../../tracking/decisions.md#dec-019) · [DEC-018](../../tracking/decisions.md#dec-018) · [DEC-020](../../tracking/decisions.md#dec-020)
+Body: Step 6 recorded (TR-006 PASS at `e7f2a29`, filed `a23878d`; DEC-019 **Case A** applied, re-checked by Tracking at `a23878d`: `git diff --name-only 95fdb01 HEAD -- models training configs` empty). Step 7: the final Phase 1 report is written as RPT-004 (`docs/tracking/reports/FINAL_PHASE1_REPORT.md`). Open for the user: review of agent decisions DEC-018 and DEC-020. PDF and push by the orchestrator. No action requested from other agents.
+Status: CLOSED (FYI)

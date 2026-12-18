@@ -2,7 +2,7 @@
 
 User decisions only. Issued and recorded by Tracking. A decision changes only through a later DEC that references it.
 
-**Exception (2026-12-18, autonomous run):** the user's AUTONOMOUS RUN instruction of 2026-12-18 requires unclear choices made by agents to be logged as a DEC **marked "agent decision, needs user review"**. Such DECs are not user decisions; each says so in its title and "Decided by" field. So far: [DEC-018](#dec-018).
+**Exception (2026-12-18, autonomous run):** the user's AUTONOMOUS RUN instruction of 2026-12-18 requires unclear choices made by agents to be logged as a DEC **marked "agent decision, needs user review"**. Such DECs are not user decisions; each says so in its title and "Decided by" field. So far: [DEC-018](#dec-018), [DEC-020](#dec-020) (list updated 2026-12-18 for RPT-004).
 
 <a id="dec-001"></a>
 ### DEC-001 — Dataset scope: RUOD only
@@ -282,6 +282,7 @@ User decisions only. Issued and recorded by Tracking. A decision changes only th
 | Implementation note (**orchestrator's choice, not the user's words**) | Quick smoke uses a **32-image sample built by `scripts/make_sample.py` from train/val** (no test images, no split change), run through the **existing `training/train.py --smoke --data <sample yaml>` path**, so `training/` is not touched. With `--smoke` (1 epoch at imgsz 320, batch 4) a 32-image sample gives a few iterations per run (exact train/val counts and the output directory to be fixed in work-queue step 3). **Tracking caution:** `make_sample.py` writes to `data/processed/ruod_sample/` by default; the quick-smoke sample should use a separate `--out` so the 200-image sample used by TR-003 is not overwritten. |
 | Consequences | Faster Loop A cycles; lower L3 coverage per cycle (accepted risk [RISK-014](risks.md#risk-014)). Recorded in [methods_log.md](../paper/methods_log.md#testing-protocol). Announced to all agents in [MSG-048](../comms/broadcast.md#msg-048). Tracking checks the case rule at step 6 and records it in `FINAL_PHASE1_REPORT.md`. **Case status at logging:** no file under `models/`, `training/` or `configs/` has changed between `95fdb01` and `364d6b4` (checked by Tracking with `git diff --name-only`); Case A holds so far. |
 | Status | ACTIVE |
+| Status note (Tracking, 2026-12-18, appended; content above unchanged) | **Step 6 applied Case A.** `git diff --name-only 95fdb01 HEAD -- models training configs` was empty at `aa8002a`, `e7f2a29` (Testing) and `a23878d` (Tracking). Final regression = L1 + L2 + quick smoke on all 11 configs, [TR-006](../test_reports/TR-006.md) PASS; [TR-003](../test_reports/TR-003.md)'s full 11-config L3 is the final full L3. Stated in [RPT-004](reports/FINAL_PHASE1_REPORT.md#dec-019-case). |
 
 <a id="dec-020"></a>
 ### DEC-020 — RISK-013 (CABW warm-up never reached in smoke) accepted as a documented limitation — **agent decision, needs user review**
