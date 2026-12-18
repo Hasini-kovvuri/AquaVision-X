@@ -67,7 +67,7 @@ Full training and the per-version test evaluation run on an **external GPU machi
 | development | Recon, baseline, approved modules, bug fixes, configs, inference, demo (out of scope for now, DEC-007) | `models/`, `configs/`, `training/`, `datasets/`, `inference/`, `app/`, `docs/architecture.md` |
 | testing | Data validation, tests, controlled runs, evaluation, comparison against targets, bug trace-back | `tests/`, `evaluation/`, `runs/`, `docs/test_reports/` |
 
-All agents run Linux commands only through `scripts/wsl.sh` (since FIX-006). Autonomous run since 2026-12-18 (orchestrator keeps [RESUME_HERE.md](RESUME_HERE.md)); agent decisions are logged as DECs marked "needs user review" ([DEC-018](decisions.md#dec-018)).
+All agents run Linux commands only through `scripts/wsl.sh` (since FIX-006). Autonomous run since 2026-12-18 (orchestrator keeps [RESUME_HERE.md](RESUME_HERE.md)); agent decisions are logged as DECs marked "needs user review" ([DEC-018](decisions.md#dec-018), accepted by the user 2026-12-18; [DEC-020](decisions.md#dec-020), still open).
 | tracking | Records activity, messages, loops, decisions, tools, environment, traceability, reports; paper-ready records and the final paper draft ([DEC-009](decisions.md#dec-009)) | `docs/tracking/`, `docs/paper/` |
 
 ## Links

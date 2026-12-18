@@ -209,6 +209,12 @@ Frozen targets in brief (the frozen file governs): V1 must gain ≥ +0.5 mAP50:9
 
 ---
 
+<a id="addendum"></a>
+## Addenda (dated; the body above is unchanged)
+- **2026-12-18 (Tracking):** [DEC-018](../decisions.md#dec-018-accepted) was **ACCEPTED by the user on 2026-12-18** ("Decisions: DEC-018 ACCEPTED (Tracking: log it, close BUG-008)"), and **[BUG-008](../../comms/inbox/development.md#bug-008) is closed unconditionally**. The trained-checkpoint ONNX parity rule (`allclose(rtol=1e-3, atol=1e-5)` against the BN-fused model; REC-006 V4-AC2 amended accordingly) is now user-approved. The body's "REVIEW NEEDED" marks for DEC-018 (§5 table, §8.2 item 1) are superseded by this line. [DEC-020](../decisions.md#dec-020) is still awaiting the user's decision. No code changed ([MSG-056](../../comms/broadcast.md#msg-056)).
+
+---
+
 ## Links
 - **Depends on:** [TR-001](../../test_reports/TR-001.md) · [TR-002](../../test_reports/TR-002.md) · [TR-003](../../test_reports/TR-003.md) · [TR-004](../../test_reports/TR-004.md) · [TR-005](../../test_reports/TR-005.md) · [TR-006](../../test_reports/TR-006.md) · [decisions.md](../decisions.md) · [risks.md](../risks.md) · [loops.md](../loops.md) · [traceability.md](../traceability.md) · [targets_vs_results.md](../targets_vs_results.md) · [tech_inventory.md](../tech_inventory.md) · [status.md](../status.md) · [comms_index.md](../comms_index.md) · [architecture.md](../../architecture.md) · [README_TRAINING.md](../../../README_TRAINING.md) · [performance_targets.md](../../research/performance_targets.md) · [docs/paper/](../../paper/paper_ledger.md) · [MSG-054](../../comms/inbox/tracking.md#msg-054) · git `95fdb01`, `e7f2a29`, `a23878d`
 - **Used by:** the user and the guide; the PDF copy in `handover/for_guide/` (made by the orchestrator); [RESUME_HERE.md](../RESUME_HERE.md); [status.md](../status.md); [reports/README.md](README.md); the later RPT-final and paper draft ([DEC-009](../decisions.md#dec-009))

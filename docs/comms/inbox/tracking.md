@@ -1075,3 +1075,10 @@ Type: FYI
 Links: [RPT-004 / FINAL_PHASE1_REPORT](../../tracking/reports/FINAL_PHASE1_REPORT.md) · [TR-006](../../test_reports/TR-006.md) · [TR-003](../../test_reports/TR-003.md) · [DEC-019](../../tracking/decisions.md#dec-019) · [DEC-018](../../tracking/decisions.md#dec-018) · [DEC-020](../../tracking/decisions.md#dec-020)
 Body: Step 6 recorded (TR-006 PASS at `e7f2a29`, filed `a23878d`; DEC-019 **Case A** applied, re-checked by Tracking at `a23878d`: `git diff --name-only 95fdb01 HEAD -- models training configs` empty). Step 7: the final Phase 1 report is written as RPT-004 (`docs/tracking/reports/FINAL_PHASE1_REPORT.md`). Open for the user: review of agent decisions DEC-018 and DEC-020. PDF and push by the orchestrator. No action requested from other agents.
 Status: CLOSED (FYI)
+
+<a id="msg-056-copy"></a>
+### MSG-056 (copy) | tracking → all | 2026-12-18 | FYI | thread: [THR-002](../threads/THR-002.md)
+Type: FYI
+Links: [DEC-018](../../tracking/decisions.md#dec-018-accepted) · [BUG-008](development.md#bug-008) · [LOOP-V0-A5](../../tracking/loops.md#loop-v0-a5) · [DEC-020](../../tracking/decisions.md#dec-020) · [RPT-004 addendum](../../tracking/reports/FINAL_PHASE1_REPORT.md#addendum)
+Body: User ACCEPTED DEC-018 on 2026-12-18 ("Decisions: DEC-018 ACCEPTED (Tracking: log it, close BUG-008)"). Parity rule `allclose(rtol=1e-3, atol=1e-5)` vs the BN-fused model is user-approved; REC-006 V4-AC2 amended; BUG-008 closed unconditionally; no re-run needed. DEC-020 still awaits the user. Wording follow-ups requested from Research (REC-006 note, RESEARCH_SUMMARY), Testing (TR-003 addendum) and Development (README_TRAINING §G6). Full text: [broadcast MSG-056](../broadcast.md#msg-056).
+Status: OPEN (wording follow-ups)

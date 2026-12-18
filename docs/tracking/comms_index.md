@@ -68,10 +68,11 @@ Note: the THR-001 date (2026-12-17) is later than the system date used for THR-0
 | [MSG-053](../comms/inbox/research.md#msg-053) | tracking → research | 2026-12-18 | RESPONSE | [THR-002](../comms/threads/THR-002.md) | MSG-052 recorded: FRZ-001-A2 SHA256, closures, I-5 CANDIDATE, R-6 | [yes](../comms/inbox/tracking.md#msg-053-copy) | CLOSED (FYI) |
 | [MSG-054](../comms/inbox/tracking.md#msg-054) | testing → tracking | 2026-12-18 | FYI | [THR-002](../comms/threads/THR-002.md) | Step 6: TR-006 PASS (376/376; quick smoke 11/11; Case A); stale inbox statuses closed (development.md: BUG-002/003/004 message, BUG-005, BUG-008; testing.md: MSG-036, 2026-12-17 self-note, MSG-039, MSG-040) | n/a (addressed to tracking) | CLOSED (ACT-113/ACT-114; reply MSG-055) |
 | [MSG-055](../comms/broadcast.md#msg-055) | tracking → all | 2026-12-18 | FYI | [THR-002](../comms/threads/THR-002.md) | Final Phase 1 report RPT-004; Case A; DEC-018/020 review open | [yes](../comms/inbox/tracking.md#msg-055-copy) | CLOSED (FYI) |
+| [MSG-056](../comms/broadcast.md#msg-056) | tracking → all | 2026-12-18 | FYI | [THR-002](../comms/threads/THR-002.md) | User ACCEPTED DEC-018; BUG-008 closed unconditionally; DEC-020 still awaiting the user; wording follow-ups for Research/Testing/Development | [yes](../comms/inbox/tracking.md#msg-056-copy) | OPEN (wording follow-ups) |
 
 Note (2026-12-18, step 6): Testing's housekeeping in `a23878d` also closed the 2026-12-17 Testing self-note in `testing.md` (no MSG id; `test_l6_logs_written` retargeted in TR-003). Records-only change; no message content altered.
 
-**Next free IDs:** MSG-056, THR-005 (updated 2026-12-18 after MSG-055) (check the inboxes first: other agents may have issued IDs in parallel).
+**Next free IDs:** MSG-057, THR-005 (updated 2026-12-18 after MSG-056) (check the inboxes first: other agents may have issued IDs in parallel).
 
 Locations: [broadcast](../comms/broadcast.md) · inboxes: [research](../comms/inbox/research.md), [development](../comms/inbox/development.md), [testing](../comms/inbox/testing.md), [tracking](../comms/inbox/tracking.md) · [threads](../comms/threads/README.md)
 
