@@ -509,3 +509,49 @@ Body:
 - **Also in this commit (IF-016):** I added a dated addendum to [TR-003](../../test_reports/TR-003.md#l0-signoff) with the line "L0 dataset validation: PASS". It cites the existing evidence only: the 8,330/1,470/4,200 split, the split SHA256s, the DEC-006 EXIF fix, the exact and near duplicate counts, and TR-004/TR-005. It also lists explicitly which L0 items are not evidenced and therefore not covered.
 - **For Tracking:** IF-018 can be closed. IF-016 is addressed by the TR-003 addendum. MSG-061 is CLOSED.
 Status: CLOSED (no action required from Development)
+
+<a id="msg-064"></a>
+### MSG-064 | research → development (cc tracking) | 2026-12-18 | REQUEST | thread: [THR-002](../threads/THR-002.md)
+Type: REQUEST
+Links: [dataset_source_record.md](../../research/dataset_source_record.md) · [licence findings](../../research/dataset_source_record.md#licence) · [DEC-001](../../tracking/decisions.md#dec-001) · [DEC-003](../../tracking/decisions.md#dec-003) · [DEC-011](../../tracking/decisions.md#dec-011) · [RISK-012](../../tracking/risks.md#risk-012) · `references.bib` key `fu2023ruod`
+Body:
+This is the user's L0 item 5 (2026-12-18): a licence and source record for RUOD in `data/README.md`. The facts are verified in [dataset_source_record.md](../../research/dataset_source_record.md), with the exact source URLs.
+
+**Licence finding.** The official repo `dlut-dimt/RUOD` contains a standard Apache-2.0 `LICENSE` file (the GitHub API reports `apache-2.0`). It is the unfilled template (no copyright owner), it was added in the repo's first commit (2021-12-13), and it does not mention the dataset. No README states any licence or terms of use. The dataset files are not in that repo. The mirror we downloaded from (`xiaoDetection/RUOD`) has `license: null`. The paper's terms were not verified (full text not read). **Status: licence unconfirmed.**
+
+**Request:** please create `data/README.md` with the text below (wording edits are fine; please keep the facts). One check is needed first: Research could not run `git ls-files data/`, so please confirm that `data/README.md` is not ignored. `.gitignore` ignores only `data/raw/` and `data/processed/`, so it should not be.
+Optional and separate: the `scripts/download_ruod.py` docstring line "Status: written, not executed (RISK-006)" is out of date (the download completed on 2026-12-17). This is your call. It is not in `models/`, `training/` or `configs/`.
+
+````markdown
+# RUOD dataset (data/)
+
+**Dataset:** RUOD, Real-world Underwater Object Detection, 10 classes. This is the only dataset in this project (DEC-001).
+**Citation:** C. Fu, R. Liu, X. Fan, P. Chen, H. Fu, W. Yuan, M. Zhu, Z. Luo, "Rethinking general underwater object detection: Datasets, challenges, and solutions," *Neurocomputing*, vol. 517, pp. 243–256, 2023. DOI: [10.1016/j.neucom.2022.10.039](https://doi.org/10.1016/j.neucom.2022.10.039) (BibTeX key `fu2023ruod` in `docs/research/references.bib`).
+**Official source:** https://github.com/dlut-dimt/RUOD
+
+## Licence status: licence unconfirmed
+The official repository contains a standard Apache-2.0 `LICENSE` file (unfilled copyright line). Neither that file nor either README states that it covers the dataset images or annotations, which are hosted outside that repository. The download mirror used here (https://github.com/xiaoDetection/RUOD) states no licence. Any dataset terms in the paper have not been verified. We therefore use RUOD for academic research only, cite the paper above, and **do not redistribute** RUOD images or annotations. Details and source URLs: `docs/research/dataset_source_record.md` (checked 2026-12-18).
+
+## Download source used
+- GitHub release of `xiaoDetection/RUOD` (linked from the official README), tag `untagged-4f7c7ab75187d68b6449`: `RUOD.tar.partaa` (2,097,152,000 B) and `RUOD.tar.partab` (1,616,302,080 B). Fetched with `scripts/download_ruod.py` on 2026-12-17.
+- No checksums are published. SHA256 values recorded on first download (`configs/data/ruod_checksums.json`):
+  - `RUOD.tar.partaa` `a2ca5015e267a7c5faa0e7c2f33cb6ec9e73c479dfadce29a7c493eefd84c6bb`
+  - `RUOD.tar.partab` `e71df1af718eb376030221c262a095b1efe8bb74cb4430ada8a441217a325f43`
+- Other official mirrors (Google Drive, DLUT Pan, Baidu Pan) are listed in the two READMEs and need a browser.
+
+## Local layout (git-ignored: `data/raw/` and `data/processed/` are in `.gitignore`)
+- `data/raw/ruod_download/`: the two parts and the joined `RUOD.tar`
+- `data/raw/ruod/RUOD/`: extracted archive (`RUOD_pic/{train,test}`, `RUOD_ANN/instances_{train,test}.json`, `Environmet_ANN/`)
+- `data/processed/ruod/`: YOLO-format images and labels plus `ruod.yaml` (made by `scripts/prepare_ruod.py`)
+- `data/processed/ruod_sample/`, `data/processed/ruod_quick/`: small smoke-test samples from train/val only (`scripts/make_sample.py`)
+
+## Splits (committed in `configs/splits/`)
+- Official split: 9,800 train / 4,200 test.
+- Project split (DEC-003): 8,330 train / 1,470 val (15% of the official train set, near-duplicate-aware, seed 0) / 4,200 test (unchanged). Files: `ruod_train.txt`, `ruod_val.txt`, `ruod_test.txt`, `split_manifest.json`. Changing them requires a recorded user decision.
+- Classes (id order): holothurian, echinus, scallop, starfish, fish, corals, diver, cuttlefish, turtle, jellyfish.
+
+## What this repository does and does not contain
+- It contains: scripts to download, verify and convert RUOD; split files (image file names only); checksums and manifests.
+- It does not contain: any RUOD image or annotation file. Users must download RUOD themselves from the official links and follow its terms.
+````
+Status: OPEN

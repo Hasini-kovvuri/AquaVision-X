@@ -1,6 +1,6 @@
 # Research Methodology and Experiment Designs
 
-**Last updated:** 2026-12-16 · **Version:** 0.2 (Stage 1, Cycle 2) · **Change summary:** Protocol rewritten for [DEC-004](../tracking/decisions.md#dec-004) (external GPU trainer; this PC runs CPU-only tests and ONNX benchmarks) and [DEC-003](../tracking/decisions.md#dec-003) (15% val split, COCO init, option C). EXP-001 updated. EXP-002 re-specified for LACFM-DC. New EXP-003 to EXP-008. The EXP-002 v0.1 text is moved to [Superseded](#superseded).
+**Last updated:** 2026-12-18 · **Version:** 0.2.1 · **Change summary:** v0.2.1 (2026-12-18): §1 Dataset row status updated (split confirmed; licence unconfirmed, see [dataset_source_record.md](dataset_source_record.md)). v0.2: Protocol rewritten for [DEC-004](../tracking/decisions.md#dec-004) (external GPU trainer; this PC runs CPU-only tests and ONNX benchmarks) and [DEC-003](../tracking/decisions.md#dec-003) (15% val split, COCO init, option C). EXP-001 updated. EXP-002 re-specified for LACFM-DC. New EXP-003 to EXP-008. The EXP-002 v0.1 text is moved to [Superseded](#superseded).
 
 > **EXP IDs are provisional.** Research proposes; Tracking registers (CLAUDE.md §4). No training is authorised on this PC (DEC-004). Training runs are done by the **external trainer** from the handover package. Scope: RUOD only ([DEC-001](../tracking/decisions.md#dec-001)). Every write-up states that generalisation beyond RUOD is not claimed ([RISK-005](../tracking/risks.md#risk-005)).
 
@@ -9,7 +9,7 @@
 
 | Item | Protocol | Status |
 |---|---|---|
-| Dataset | RUOD (github.com/dlut-dimt/RUOD). 10 classes. Official 9,800 train / 4,200 test (reported by FEAPN p.11; confirm against the official repo) | Licence/split to verify by Testing/Development |
+| Dataset | RUOD (github.com/dlut-dimt/RUOD). 10 classes. Official 9,800 train / 4,200 test (reported by FEAPN p.11; confirmed from the annotation JSONs 2026-12-17, see tech_inventory.md) | Split: confirmed. Licence: **unconfirmed** (2026-12-18, [dataset_source_record.md](dataset_source_record.md#licence)) |
 | Validation split | 15% of official train, fixed split seed, near-duplicate-aware, **split files committed** and shipped in the handover | DEC-003 |
 | Test split | Official 4,200 test images, evaluated **once** per version at close (the trainer runs it only when Tracking requests the close) | CLAUDE.md §5 |
 | Initialisation | COCO `yolov13n.pt` for all versions, loaded with the **remapper** ([REC-002](architecture_research.md#rec-002)). New layers identity-at-init | DEC-003 |

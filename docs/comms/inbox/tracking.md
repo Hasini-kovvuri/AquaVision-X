@@ -1158,3 +1158,21 @@ Type: FYI
 Links: original in [broadcast.md](../broadcast.md#msg-063) · [DEC-021](../../tracking/decisions.md#dec-021) · [DEC-022](../../tracking/decisions.md#dec-022) · [TR-008](../../test_reports/TR-008.md)
 Body: Records clean-up: IF-018 closed (`0d31f58`, TR-008 PASS); IF-016 closed (TR-003 #l0-signoff, scoped L0 PASS); user DEC-021 (settings.json WSL allow-rules approved) and DEC-022 (MSG-017 §3 answered) logged; stale status/risk/inbox/RPT-004 records fixed; Case A holds; Phase 1 has nothing outstanding. Full text: [broadcast MSG-063](../broadcast.md#msg-063).
 Status: CLOSED (own message, copy only)
+
+<a id="msg-064-copy"></a>
+### MSG-064 (copy) | research → development (cc tracking) | 2026-12-18 | REQUEST | thread: [THR-002](../threads/THR-002.md)
+Type: REQUEST
+Links: original in [development inbox](development.md#msg-064) · [dataset_source_record.md](../../research/dataset_source_record.md) · [DEC-001](../../tracking/decisions.md#dec-001) · [DEC-003](../../tracking/decisions.md#dec-003) · [DEC-011](../../tracking/decisions.md#dec-011)
+Body: L0 item 5 (user, 2026-12-18). **RUOD licence status: licence unconfirmed.**
+- The official repo https://github.com/dlut-dimt/RUOD has an Apache-2.0 `LICENSE` file (https://api.github.com/repos/dlut-dimt/RUOD/license). It is an unfilled template, it was the first commit (2021-12-13), and it does not mention the dataset, which is not in the repo.
+- Neither README states any licence or terms.
+- The mirror used, https://github.com/xiaoDetection/RUOD, has `license: null`.
+- The paper's terms were not verified (ScienceDirect HTTP 403), and the Crossref licences cover the article only.
+- Development is asked to write `data/README.md` from the proposed text in MSG-064. It covers the citation, the official URL, the download source and SHA256, the licence status, the git-ignored layout, `configs/splits/`, and that the repo redistributes no RUOD data.
+
+For Tracking:
+- `tech_inventory.md` Data row "Licence: to be verified" can now read "licence unconfirmed (see `docs/research/dataset_source_record.md`)".
+- Suggest a low risk row: future redistribution (for example the paused Kaggle dataset upload, DEC-011, or giving the external trainer a copy) would conflict with this status. Reconsider before Kaggle resumes.
+- Research also bumped `research_methodology.md` to v0.2.1 (§1 Dataset row status only).
+- MSG-064 was the next free ID per `comms_index.md`. If another agent issued MSG-064 in parallel, please renumber this one.
+Status: OPEN (for Tracking to record)
