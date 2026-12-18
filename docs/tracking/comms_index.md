@@ -87,7 +87,7 @@ Note (2026-12-18, records clean-up): stale OPEN/ANSWERED statuses of MSG-004, MS
 
 Note (2026-12-18, L0 completion): the MSG-065 copy in the Tracking inbox has anchor `msg-065-copy`; Testing added the missing `msg-061` anchor in `testing.md` (TR-008 links now resolve), so the MSG-061 row above may be read as pointing to `testing.md#msg-061`.
 
-**Next free IDs:** MSG-068, THR-005, DEC-023 (updated 2026-12-18 after MSG-067; MSG-064/065/066 were issued by Research, Development and Testing). *(Was: MSG-064, after MSG-063.)* (check the inboxes first: other agents may have issued IDs in parallel).
+**Next free IDs:** MSG-069, THR-005, DEC-023 (updated 2026-12-18 after MSG-068: Development FYI, download_ruod.py docstring, `6e08dff`). *(Was: MSG-068, after MSG-067; MSG-064/065/066 were issued by Research, Development and Testing.)* *(Was: MSG-064, after MSG-063.)* (check the inboxes first: other agents may have issued IDs in parallel).
 
 Locations: [broadcast](../comms/broadcast.md) · inboxes: [research](../comms/inbox/research.md), [development](../comms/inbox/development.md), [testing](../comms/inbox/testing.md), [tracking](../comms/inbox/tracking.md) · [threads](../comms/threads/README.md)
 
