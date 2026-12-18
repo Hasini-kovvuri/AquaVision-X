@@ -142,7 +142,7 @@ Run scope (user, 2026-12-18): develop + test only. **Out of scope:** any real tr
 
 ## Next 3 actions
 *(Renumbered 2026-12-18 after the gate status check; completed push items struck, history kept.)*
-1. **Orchestrator:** rebuild the FINAL_PHASE1_REPORT PDF (RPT-004 header/addendum updated 2026-12-18), push the records commit(s) on top of `780f849`, verify GitHub == local and record the hash in [RESUME_HERE.md](RESUME_HERE.md#next-step). Current state: **last orchestrator-verified push: `780f849`; later commits are records/PDF-only and are verified by the orchestrator (see [RESUME_HERE](RESUME_HERE.md#next-step))**.
+1. ~~**Orchestrator:** rebuild the FINAL_PHASE1_REPORT PDF, push on top of `780f849`, verify, record the hash~~ **Done 2026-12-18:** `ae90324` + PDF `07c77bd` pushed, GitHub == local == `07c77bd` (orchestrator-verified; see [RESUME_HERE.md](RESUME_HERE.md#next-step)). Current state: **last orchestrator-verified push: `780f849`; later commits are records/PDF-only and are verified by the orchestrator (see [RESUME_HERE](RESUME_HERE.md#next-step))**.
 2. **User / guide:** no agent decision is pending and nothing is outstanding in Phase 1. Remaining open questions for the next phase ([RPT-004 §8.2](reports/FINAL_PHASE1_REPORT.md)): epochs/batch (DEC-017), campus GPU spec, I-5 prior-work search, RISK-007 access. *(Done 2026-12-18: MSG-017 gating → [DEC-022](decisions.md#dec-022); IF-018 label fix → [TR-008](../test_reports/TR-008.md).)*
 3. **Campus GPU (next phase):** `check_gpu_env.py` → data prep → epochs/batch DEC → wave 1 (V0, V1, V1-u × 3 seeds) → results template → Loop B vs frozen TGTs → test evaluation once per version.
 
