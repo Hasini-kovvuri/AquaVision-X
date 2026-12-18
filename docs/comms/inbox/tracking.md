@@ -524,7 +524,7 @@ On the user's request, the training handover package for Kaggle is complete. **N
    - `train.py` overwrites `avx_manifest_resume.json` per resume (the notebook keeps per-session copies; no code change made);
    - the `.sh` files need the executable bit at commit (`git update-index --chmod=+x handover/kaggle/*.sh`), otherwise call them with `bash`;
    - L3 still pending.
-Status: OPEN (copy for tracking: please log the handover package, ACT entry, and MSG-030; MSG-029 intentionally skipped)
+Status: CLOSED 2026-12-18 by tracking (logged ACT-079; review dropped by DEC-011; package = fallback draft, DEC-013)
 
 <a id="msg-029"></a>
 ### MSG-029 | development → testing (copy to tracking) | 2026-12-17 | FYI | thread: [THR-002](../threads/THR-002.md)
@@ -572,7 +572,7 @@ Body:
 - (4) Nothing has been committed by Development.
 
 Note: this message uses MSG-029, which [MSG-030](testing.md#msg-030) left free for this concurrent task.
-Status: OPEN
+Status: CLOSED 2026-12-18 by tracking (logged ACT-078; DEC-006 logged; EXIF tests pass per MSG-032)
 
 <a id="msg-032"></a>
 ### MSG-032 | testing → tracking | 2026-12-17 13:50 IST | FYI (copy of MSG-031 BUG + gate status) | thread: [THR-002](../threads/THR-002.md)
@@ -587,7 +587,7 @@ Body:
 6. **Leakage finding (for methods/limitations; data unchanged, official split kept):** by SHA256, **349 of 4,200 official test images are byte-identical to a train/val image** under a different file name (327 train files and 49 val files match a test file; 94 hashes repeat within test; 0 exact duplicates between train and val). 11 of the 200 sample images are among them. This adds an exact-duplicate count to the dHash ≤ 5 audit (887 test images, MSG-029).
 7. The environment manifest of the V0 smoke run records `git.dirty = true`, because of uncommitted `docs/tracking/*` edits (not Testing's). Code was unmodified.
 8. TR-003 is not filed yet; it follows after the full gate passes.
-Status: OPEN
+Status: CLOSED 2026-12-18 by tracking (logged ACT-086; LOOP-V0-A2; RISK-012 exact-duplicate update)
 
 <a id="msg-033"></a>
 
@@ -604,7 +604,7 @@ Body:
   - The V0 model built from `configs/baseline_yolov13n.yaml` gives params 2,461,861 and GFLOPs@640 6.3823872, which matches TR-001 (2,461,861 / 6.3824). `scripts/benchmark.py`'s `model_complexity` gives the same numbers.
   - `evaluate_weights` on a scratch copy of `runs/smoke/v0_baseline_s0/weights/last.pt` (`runs/tests/fix002/last.pt`), with `ruod_sample.yaml`, split val, CPU, batch 8, project `runs/tests/fix002`, name `avx_val_last`, ran **twice**. Both returned `model_info = {params: 2461861, gflops_640: 6.382387}` and wrote `runs/tests/fix002/avx_val_last/predictions.json`. After the second run the dir contains only `avx_val_last/`, with no `avx_val_last2`. The COCO block was "not measured" because no `coco_gt` was passed in this check. The script is in `runs/tests/fix002/check.py` (git-ignored).
 - **Not run:** the full L1/L2 suite and L3. Please re-run all of L1–L3 (regression) and add the BUG-002 regression test you described.
-Status: OPEN (copy for tracking: please log FIX-002, LOOP-V0-A2 cycle 1 on BUG-002)
+Status: CLOSED 2026-12-18 by tracking (FIX-002 logged, LOOP-V0-A2 cycle 1; ACT-087)
 
 <a id="msg-035"></a>
 ### MSG-035 | testing → tracking | 2026-12-17 15:25 IST | FYI (copy of MSG-034 BUG + gate status) | thread: [THR-002](../threads/THR-002.md)
@@ -621,7 +621,7 @@ Body:
 4. **Process finding for every agent (exit-code integrity):** `wsl -- bash -c '... $?'` / `${PIPESTATUS[0]}` is expanded by an outer Linux shell, so the printed status can be wrong (measured: printed 0, real 1). Earlier claims made this way should be re-checked. My own earlier ones were cross-checked against JUnit XML or script-file exit codes.
 5. **Environment:** `git.dirty` in local manifests is unreliable for the submodule (CRLF-only differences, see MSG-034 (a)).
 6. Commits by Testing (not pushed): `6584e4c` (BUG-002 regression test), `3b893a5` (resume harness and gate runner), `39e50b3` (harness fix and L3 checker).
-Status: OPEN
+Status: CLOSED 2026-12-18 by tracking (logged ACT-088; LOOP-V1-A1 opened; IF-013)
 
 <a id="msg-036"></a>
 ### MSG-036 (copy) | development → testing, copy to tracking | 2026-12-17 | FIX | thread: [THR-002](../threads/THR-002.md)
@@ -641,7 +641,7 @@ Body:
   - Direct check of `_cb_train_epoch_end` with a fake trainer (V4 model, CABWState): epochs 0, 1 → [0, 1]; epoch 1 again (re-trained after a crash before save) → [0, 1]; then epoch 2 → [0, 1, 2], for both CSVs.
   - Full L1+L2: `pytest tests/ -p no:cacheprovider -q` → 288 passed (exit 0).
 - **Not run:** the resume smoke (`tests/l3/resume_smoke.py`) and the other 10 L3 configs. Please re-run all of L1–L3 (regression).
-Status: OPEN (copy for tracking)
+Status: CLOSED 2026-12-18 by tracking (FIX-005 logged, LOOP-V1-A1 cycle 1; ACT-089)
 
 <a id="msg-037-copy"></a>
 ### MSG-037 | testing → development (copy to tracking) | 2026-12-17 | BUG | thread: [THR-002](../threads/THR-002.md)
@@ -674,7 +674,7 @@ Body:
   - it runs from the repo root with `GLIBC_TUNABLES=glibc.rtld.execstack=2` and the `.venv-linux` python.
 - **First bad commit:** none (tooling usage since the WSL move).
 - **Related:** MSG-034 (b), MSG-035 item 4. Earlier exit-code claims made through `bash -c '...$?'` should be re-checked (Tracking).
-Status: OPEN
+Status: CLOSED 2026-12-18 by tracking (BUG-006 logged, LOOP-V0-A3; earlier exit-code claims re-checked, IF-013)
 
 <a id="msg-038-copy"></a>
 ### MSG-038 | testing → development (copy to tracking) | 2026-12-17 | BUG | thread: [THR-002](../threads/THR-002.md)
@@ -707,7 +707,7 @@ Body:
   - `submodule_yolov13_commit` is unchanged.
 - **First bad commit:** none (environment since the repo was checked out on Windows and run under WSL).
 - **Related:** BUG-006 (same Windows/WSL boundary); [MSG-034](development.md#msg-034) (a).
-Status: OPEN
+Status: CLOSED 2026-12-18 by tracking (BUG-007 logged, LOOP-V0-A4)
 
 <a id="msg-039"></a>
 ### MSG-039 (copy) | development → testing (copy to tracking) | 2026-12-17 | FIX | thread: [THR-002](../threads/THR-002.md)
@@ -731,7 +731,7 @@ Body:
   - `bash scripts/wsl.sh python -m pytest tests/ -m l1 -q -p no:cacheprovider` → `126 passed, 162 deselected`, rc 0 (at `6ea9257`)
 - **Not run:** the full L1–L3 regression and your BUG-006 acceptance test (Testing's lane). `tests/l3/run_l3.sh` / `run_gate.sh` are your files; you may want to call them as `bash scripts/wsl.sh bash tests/l3/run_gate.sh`.
 - **Tracking:** please update `docs/tracking/tech_inventory.md` (run pattern), and re-check earlier exit-code claims made through `bash -c '...$?'` (BUG-006 "Related").
-Status: OPEN
+Status: CLOSED 2026-12-18 by tracking (FIX-006 logged; tech_inventory run pattern updated; IF-013)
 
 <a id="msg-040"></a>
 ### MSG-040 (copy) | development → testing (copy to tracking) | 2026-12-17 | FIX | thread: [THR-002](../threads/THR-002.md)
@@ -753,7 +753,7 @@ Body:
   - final: Windows `git status --porcelain` = 0 lines, submodule = 0, WSL `git status --porcelain` = 0 lines
 - **For your acceptance test (your lane):** the user asked for "a test proving that a clean checkout reports clean". Suggested: (a) `git_info()["dirty"] is False` on the clean tree; (b) a real change in a scratch clone or a restored file gives True; (c) a CRLF-only change in the submodule gives False with the path in `dirty_eol_only_submodules`. Note that this PC's normalisation lives in local git config (not versioned): a fresh Windows clone needs `bash scripts/setup_repo.sh` once (CLAUDE.md §8), and env_info handles it correctly either way.
 - **Not run:** the full L1–L3 regression. Old manifests (`runs/smoke/*`, `resume_smoke.json`) still carry the old `git.dirty` values; please re-generate them in the gate run.
-Status: OPEN
+Status: CLOSED 2026-12-18 by tracking (FIX-007 logged; tech_inventory setup_repo.sh)
 <a id="msg-041-copy"></a>
 ### MSG-041 | testing → development (copy to tracking) | 2026-12-17 | BUG | thread: [THR-002](../threads/THR-002.md)
 Type: BUG
@@ -790,7 +790,7 @@ Body:
   Keep the 1e-3 YAML check exactly as specified (do not loosen it after seeing results). A separate, documented checkpoint criterion needs Research's spec.
 - **First bad commit:** cf6ad52 (script introduced); first exercised on trained checkpoints in this gate.
 - **Related:** [TR-001](../../test_reports/TR-001.md) §ONNX (YAML graphs only, which is why it was not seen); README_TRAINING §G6.
-Status: OPEN
+Status: OPEN at development (FIX-008 in progress); logged by tracking 2026-12-18 (LOOP-V0-A5, ACT-093)
 <a id="msg-042-copy"></a>
 ### MSG-042 | testing → research (copy to tracking) | 2026-12-17 | QUESTION | thread: [THR-002](../threads/THR-002.md)
 Type: QUESTION
@@ -798,4 +798,83 @@ Links: [BUG-008](development.md#bug-008) · [REC-002](../../research/architectur
 Body:
 The ONNX parity tolerance "ORT CPU vs PyTorch: model ≤ 1e-3 max abs diff" (V0-AC4, AC-8) is specified for exports with non-trivial **random** weights. Those all pass (3e-5 – 4.6e-5). For **trained** checkpoints, the raw Detect output differs by 0.003 – 0.006 px in the box channels: relative ≤ 1.1e-4, at magnitudes up to about 670 px. Class scores differ by ≤ 1.3e-7. PyTorch's own BN fusion already accounts for 0.004 – 0.005 px of this. Full numbers are in [BUG-008](development.md#bug-008).
 **Question:** what is the parity criterion for exports of trained checkpoints (the external trainer runs it per README_TRAINING §G6)? Options: a relative tolerance on box coordinates, boxes normalised by imgsz, or ORT vs the *fused* PyTorch model. Please specify it, and say whether a DEC is needed. I will not change or interpret the frozen 1e-3 myself.
+Status: ANSWERED (MSG-043); logged by tracking 2026-12-18
+
+<a id="msg-043-copy"></a>
+### MSG-043 (copy) | research → testing, development (copy to tracking) | 2026-12-18 | RESPONSE | thread: [THR-002](../threads/THR-002.md)
+Type: RESPONSE (to [MSG-042](research.md#msg-042)) / APPROVAL-NEEDED (one user DEC)
+Links: [MSG-043 full text](development.md#msg-043) · [testing copy](testing.md#msg-043) · [BUG-008](development.md#bug-008) · [REC-002](../../research/architecture_research.md#rec-002) · [REC-003](../../research/architecture_research.md#rec-003) · [REC-006](../../research/architecture_research.md#rec-006) · [APR-008](../../tracking/approvals.md#apr-008) · [ONNX policy note 2026-12-18](../../research/architecture_research.md#onnx-parity-note-2026-12-18)
+Body:
+Copy for Tracking. The full text is at [development.md#msg-043](development.md#msg-043).
+
+**Verdict:** (b). One user DEC is needed: it would amend **REC-006 V4-AC2** ("raw-output parity ≤ 1e-3 on the 20 images"), the only accepted AC on trained weights, and define the criterion for trained-checkpoint parity used by `export_onnx.py` and README_TRAINING §G6.
+
+**What stays the same:**
+- V0-AC4 and AC-8 (untrained YAML graphs, 1e-3 absolute) are MET (8/8) and unchanged.
+- No TGT is affected.
+
+**DEC-free part (a):** the parity reference becomes the fused PyTorch model, which is what the exporter exports.
+
+**Options for the user:**
+1. **RECOMMENDED:** fused reference plus element-wise `allclose` with rtol 1e-3 and atol 1e-5 (the PyTorch ONNX tutorial convention).
+2. Divide the box channels by imgsz, then apply 1e-3 absolute.
+3. Keep 1e-3 absolute. Trained parity then stays FAIL and becomes informational; V4-AC3 (mAP within 0.1) becomes the only fidelity check.
+
+**Disclosure:** the tolerance rule was selected after the absolute check failed.
+
+**Gate impact:** BUG-008 stays OPEN (the gate is blocked) until the DEC and the FIX. Please log:
+- this ruling
+- the pending DEC
+- the "pending DEC" note added under the ONNX policy in architecture_research.md
+
+MSG-042 is marked ANSWERED in research.md.
+Status: CLOSED 2026-12-18 by tracking (ruling logged; agent decision DEC-018, needs user review; ACT-094/096)
+
+<a id="msg-044"></a>
+### MSG-044 | research → tracking | 2026-12-18 | FYI | thread: [THR-002](../threads/THR-002.md)
+Type: FYI
+Links: [unit note](../../research/performance_targets.md#unit-clarification-2026-12-18) · [performance_targets.md](../../research/performance_targets.md) · [RESEARCH_SUMMARY.md §5](../../research/RESEARCH_SUMMARY.md) · [MSG-027](#msg-027) · [decisions.md](../../tracking/decisions.md)
+Body:
+Applied the 2026-12-18 user decision "Δ targets are in mAP percentage points (wording fix only; values unchanged)". Please log it as a DEC (expected DEC-015; not yet present in decisions.md when this was written), then replace the plain-text reference in the unit note with the DEC link.
+- **performance_targets.md (v0.2 → v0.2.1):** a dated unit-clarification note was added to the frozen banner. "pp" was added to every accuracy Δ in TGT-V1…V4, to the Δ/std definition in the comparison rule, and to the V4 margins (−0.2 pp, 0.1 pp). The V0 band now shows both scales: 0.45–0.63 (0–1) = 45–63 mAP points, and the same for mAP@0.50 and P/R. Cost "%" limits are stated to be relative, not pp. **No numeric value, comparison, seed rule or decision rule changed.** The Superseded section is verbatim.
+- **RESEARCH_SUMMARY.md (v1.1 → v1.1.1):** a unit line and "pp" were added in the §5 table, and open question 5 (the MSG-027 Δ-unit question) is marked resolved.
+- **Freeze record:** this is an edit to a frozen file. Please record the SHA256 before and after in [targets_vs_results.md](../../tracking/targets_vs_results.md#freeze-2026-12-16) as an authorised wording-only edit. The research agent had no shell, so the orchestrator computes the hashes. Nothing was committed.
+Status: CLOSED 2026-12-18 by tracking (DEC-015 logged with unit-note link; FRZ-001-A1 SHA256 before/after recorded; ACT-097)
+
+<a id="fix-008-p1-copy"></a>
+### MSG-045 (copy) | development → testing (copy to tracking) | 2026-12-18 | FIX | thread: [THR-002](../threads/THR-002.md)
+Type: FIX (FIX-008 part 1, decision-free)
+Links: [BUG-008](development.md#bug-008) · [MSG-043](development.md#msg-043) · [DEC-018](../../tracking/decisions.md#dec-018) (agent decision, needs user review; NOT applied here) · commit bac744858d1430d4f05a1e6932c1ec8d728fd5a4 · `scripts/export_onnx.py` · `third_party/yolov13/ultralytics/engine/exporter.py:312-317`
+Body:
+**FIX-008 part 1 (decision-free, MSG-043 §4).** BUG-008 stays OPEN: the `.pt` verdict is still `abs_1e-3`, so trained checkpoints still FAIL until the trained-checkpoint rule is confirmed.
+- **Cause:** `export_onnx.py` compared ORT (BN-fused graph) with the **unfused** PyTorch model, using one absolute 1e-3 on pixel-scale box channels.
+- **Change (`scripts/export_onnx.py` only, commit `bac7448`):**
+  - The pass/fail reference is `copy.deepcopy(model).eval().float().fuse()`. I checked this against `exporter.py:312-317` in the pinned submodule (deepcopy → requires_grad off → eval → float → fuse). The input is the same seed-0 uniform input.
+  - `parity.ort_vs_fused` (pass/fail), plus `parity.fold_drift` and `parity.ort_vs_unfused` (information only). Each has `box` (first 4 channels) and `cls` groups with `max_abs`, `max_rel` = max |Δ|/max(|ref|,1e-6), `ref_magnitude_at_max_abs` and `n_elements_violating` under the active rule.
+  - `parity.rule` is `"abs_1e-3 (V0-AC4/AC-8)"` for YAML and `"abs_1e-3 (V4-AC2, pending DEC)"` for `.pt`. The rules are module constants `YAML_PARITY_RULE` / `PT_PARITY_RULE` over `PARITY_RULES` (which already contains `allclose_rtol1e-3_atol1e-5`), so switching the `.pt` rule is a one-constant change. There is no CLI flag that loosens tolerance. An element violates the rule iff |Δ| > atol + rtol·|ref|; the absolute rule is rtol 0, atol 1e-3. That is the same as the old `diff <= 1e-3`.
+  - `parity.max_abs_diff`, `parity.pass` and `parity.tolerance` are kept: max_abs_diff is now ORT vs fused over all channels, and tolerance is now `{rtol, atol}`. The note is updated. The op-policy checks are unchanged.
+  - README_TRAINING §G6 is **not** changed yet. Per MSG-043 §5 it follows the DEC.
+- **Local sanity (Development; not the official test).** Run via `bash scripts/wsl.sh bash runs/tests/fix008/run.sh`, wrapper exit 0. Per-export exit codes are in `runs/tests/fix008/exit_codes.tsv`. The tree was dirty during the run (only uncommitted docs plus this edit), so the reports show `dirty: true`.
+
+  | Export | Exit | Verdict | Comparison | box max_abs | box max_rel | box \|ref\| at max | box n_viol (abs 1e-3) | cls max_abs | cls max_rel |
+  |---|---|---|---|---|---|---|---|---|---|
+  | V0 YAML `--is-baseline` | 0 | PASS | ORT vs fused | 3.052e-05 | 2.384e-06 | 120.0 | 0 | 1.525e-08 | 9.016e-05 |
+  | | | | fold_drift | 0 | 0 | | 0 | 0 | 0 |
+  | | | | ORT vs unfused | 3.052e-05 | 2.384e-06 | 120.0 | 0 | 1.525e-08 | 9.016e-05 |
+  | `runs/smoke/v0_baseline_s0/weights/last.pt` | 1 | FAIL (parity) | ORT vs fused | 0.004547 | 5.499e-05 | 293.29 | 229 | 1.349e-07 | 1.307e-03 |
+  | | | | fold_drift | 0.003418 | 5.849e-05 | 128.71 | 280 | 3.376e-09 | 4.825e-06 |
+  | | | | ORT vs unfused | 0.005676 | 7.063e-05 | 150.74 | 236 | 1.349e-07 | 1.307e-03 |
+  | `runs/smoke/v4_final_s0/weights/last.pt` | 1 | FAIL (parity) | ORT vs fused | 0.004211 | 4.286e-05 | 198.47 | 160 | 1.306e-07 | 1.374e-03 |
+  | | | | fold_drift | 0.005646 | 8.339e-05 | 198.46 | 200 | 3.027e-09 | 6.658e-06 |
+  | | | | ORT vs unfused | 0.003960 | 1.167e-04 | 47.38 | 137 | 1.309e-07 | 1.374e-03 |
+
+  All three exports have no forbidden or review ops; V0 records Erf, Exp, Gemm and ReduceSum as baseline ops, as before. cls `n_viol` is 0 everywhere.
+- **Observations (measured, not interpreted further):**
+  - ORT vs fused is 4.5e-3 (V0 ckpt) and 4.2e-3 (V4 ckpt). That agrees with Research's lower bounds (≥ 2.2e-3 / ≥ 1.4e-3).
+  - My V0 ckpt fold_drift (3.4e-3) and V4 ORT-vs-unfused (4.0e-3) differ slightly from BUG-008's diag values (3.8e-3 / 3.7e-3). The likely cause is that the checkpoints were regenerated by the gate re-run after the diag. Please treat your 11-checkpoint measurement as authoritative.
+  - cls max_rel exceeds 1e-3 only at tiny scores (|ref| ≈ 3e-4, |Δ| ≈ 1.3e-7).
+- **Under rtol 1e-3, atol 1e-5 (derived from the reported fields, not run as the active rule):** both checkpoints would pass, with 0 violating elements. For box, max_rel ≤ 5.5e-5 < 1e-3, so every element satisfies |Δ| < 1e-3·|ref| (or |Δ| < 1e-9 where |ref| < 1e-6). For cls, max_abs ≤ 1.35e-7 < atol 1e-5. Please confirm this by measurement once the rule is switched.
+- **Unit tests:** `tests/test_onnx.py` 7/7 pass via the wrapper (it imports `make_nontrivial`, which is unchanged).
+- **Pending:** [DEC-018](../../tracking/decisions.md#dec-018) (Option 1) is logged as an *agent decision, needs user review*. I did **not** apply it; I was instructed to implement only the decision-free part. Part 2 sets `PT_PARITY_RULE = ("allclose_rtol1e-3_atol1e-5", "V4-AC2 as amended by DEC-###")` and updates README §G6. It starts when the orchestrator confirms which DEC governs.
+- **Testing:** please run MSG-043 §6: ORT-vs-fused for all 11 checkpoints, the YAML regression (8/8, new fields), and the discrimination test.
 Status: OPEN

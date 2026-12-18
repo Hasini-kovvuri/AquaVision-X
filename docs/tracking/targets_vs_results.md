@@ -18,6 +18,17 @@ Per version: the frozen TGT (set by Research, frozen by Tracking), then each att
 | How to verify later | `git show <commit>:docs/research/performance_targets.md \| sha256sum` must give the SHA256 above, or `git hash-object docs/research/performance_targets.md` must give the blob hash. `core.autocrlf=true` on this PC, so a fresh Windows checkout has CRLF bytes and a different raw SHA256. Use the blob hash or the committed LF content. Any mismatch without a new DEC is an integrity flag. |
 | Known caveats | (1) Research stated that two unread novelty leads must be read **before** the TGT-V1 freeze ([MSG-009](../comms/inbox/tracking.md#msg-009) §1). The freeze went ahead under the orchestrator's application of DEC-004, and the leads are an open risk ([RISK-007](risks.md#risk-007)). If either lead turns out to be a MATCH, V1–V2 revert to option A, and TGT-V1/TGT-V2 must be re-derived and re-frozen by a **new user DEC before any V1/V2 training**. That is not a post-hoc change, because no results exist. See [IF-002](status.md#if-002). (2) The TGT-V3 hard-class set H₃ is procedural. It is computed from the β = 0 runs and recorded **in this file** ([V3 pre-step](#v3-h3)) before any β = 0.5 run. The TGT text says "freeze DEC"; this freeze record stands in for it. |
 
+<a id="frz-001-a1"></a>
+### FRZ-001-A1 — Authorised wording-only edit to the frozen targets file (2026-12-18)
+| Field | Value |
+|---|---|
+| Authority | User decision [DEC-015](decisions.md#dec-015) (pre-approved in the AUTONOMOUS RUN instruction of 2026-12-18): "Δ targets are in mAP percentage points (wording fix only; values unchanged)" |
+| Edit | `docs/research/performance_targets.md` v0.2 → v0.2.1 by Research ([MSG-044](../comms/inbox/tracking.md#msg-044)): dated [unit clarification note](../research/performance_targets.md#unit-clarification-2026-12-18) in the frozen banner; " pp" appended to every accuracy Δ in TGT-V1…V4, to the Δ/std definition in the comparison rule and to the V4 margins; "(0–1 scale; = … points)" beside the TGT-V0 band; cost "%" limits stated as relative. Superseded section verbatim |
+| SHA256 before (HEAD `ab16f66`) | `d8cdd563a0a5f3a4d841b7550d7120371f43f8981019a8de60215fc87d0f7a59` (git blob `b1881f7dd71f9d2a05580d3d4cb2c8a1b5ce0c36`) |
+| **SHA256 after (working copy)** | **`c1552efc4d254befef7f9a590dbb59fc6dca7dab0fbdc13d514d06a3009eb6f6`** (git blob `2f26b595804b6cbee3a30c245dcae732e111b74c`, 19,307 bytes). Computed by the orchestrator and recomputed by Tracking 2026-12-18 ~07:10 IST. **Not yet committed** |
+| Content check | Word-diff (orchestrator; repeated by Tracking with `git diff --word-diff=porcelain`): every removed token is a target value that reappears identical with " pp" appended (+0.5, +0.8, 0.0 ×2, +0.3 ×2, (+0.3), +0.2, +1.0, −0.1, 0.2, 0.5); other changes are the header, the unit note and the 0–1/points annotations. **No numeric value, comparison, seed rule or decision rule changed.** |
+| Watch value from now | `c1552efc…eb6f6`. Any later change to the file without a DEC is an integrity flag |
+
 <a id="frozen-protocol"></a>
 ## Frozen training protocol (comparisons depend on it)
 
@@ -28,14 +39,16 @@ Source: [research_methodology.md §1](../research/research_methodology.md#protoc
 | Dataset / split | RUOD only ([DEC-001](decisions.md#dec-001)). Val = 15% of the official train set, fixed split seed, split files committed. The official test set (4,200 images, to be confirmed) is used **once per version** at close ([DEC-003](decisions.md#dec-003)) | Decided |
 | Initialisation | COCO `yolov13n.pt`, SHA256 `6653035017b0f111f80ec11ed914874ea85699b104aeac1e46e517d16889d6b7`, loaded via the REC-002 remapper | Decided ([DEC-003](decisions.md#dec-003)) |
 | Input size | 640 × 640 | Frozen (research protocol) |
-| **Epochs** | **300** | **Orchestrator default, pending user confirmation** |
-| **Batch** | **32**. If memory forces a smaller batch, it is reduced for **all** runs | **Orchestrator default, pending user confirmation** |
+| **Epochs** | **300** | **Orchestrator default, placeholder only — DEFERRED until the campus GPU is known ([DEC-017](decisions.md#dec-017), 2026-12-18)** |
+| **Batch** | **32**. If memory forces a smaller batch, it is reduced for **all** runs | **Orchestrator default, placeholder only — DEFERRED until the campus GPU is known ([DEC-017](decisions.md#dec-017))** |
 | Hyperparameters | Repo defaults of YOLOv13 at `7328994` (record the `default.yaml` hash): SGD, lr0 0.01, close_mosaic 10, AMP on, `deterministic=True`. **Identical for every version** | Frozen (research protocol) |
 | Seeds | **0, 1, 2** for every configuration (paired) | Frozen ([research_methodology.md](../research/research_methodology.md#protocol)) |
 | Checkpoint compared | **Final epoch (`last.pt`)**. `best.pt` is secondary only | Frozen (comparison rule) |
 | Attention path | **flash-attn DISABLED** in training, evaluation and export (`USE_FLASH_ATTN = False` via the AVX shim), so that training matches the ONNX graph ([HO-001](../handoffs/HO-001_reconnaissance.md), [MSG-008](../comms/inbox/tracking.md#msg-008), [MSG-006](../comms/inbox/research.md#msg-006)) | Orchestrator default (Development and Research both recommend it) |
 | YOLOv13 code | Submodule `third_party/yolov13` pinned at `73289949533efac82bb5f72ec19b746618656bd2` (AGPL-3.0) | Recorded |
 | Efficiency | Measured on this PC (inference only): `model.info()` @640; ORT CPU EP FP32 batch 1, fixed threads, 50 warm-up + 200 timed iterations, median; ONNX size | Frozen (comparison rule); allowed under DEC-004 ([APR-010](approvals.md#apr-010)) |
+| Augmentation | Ultralytics defaults; **albumentations EXCLUDED** from every environment ([DEC-014](decisions.md#dec-014), 2026-12-18) | Decided |
+| Δ unit | mAP percentage points (pp) ([DEC-015](decisions.md#dec-015), [FRZ-001-A1](#frz-001-a1)) | Decided (wording only) |
 | Tally | MET iff mean Δ ≥ target **and** mean Δ > 1 × max(std_new, std_base) **and** all cost limits hold | Frozen |
 
 ## Per-version targets and results
@@ -49,6 +62,7 @@ Result columns are empty until the external trainer returns results and Testing 
 | V2 | [TGT-V2](../research/performance_targets.md#tgt-v2) | A: Δ mAP50:95 ≥ +0.3 vs base. B: Δ ≥ +0.2 vs V2-u | Δparams ≤ +2%, ΔGFLOPs ≤ +4%, Δlatency ≤ +8%, ΔONNX ≤ +2% | [FRZ-001](#freeze-2026-12-16) | — | — ([EXP-004](experiments.md#exp-004), [EXP-005](experiments.md#exp-005)) | — | — |
 | V3 | [TGT-V3](../research/performance_targets.md#tgt-v3) | H₃-mean AP50:95 Δ ≥ +1.0; overall mAP50:95 Δ ≥ −0.1 | Δparams = 0, ΔGFLOPs = 0, identical ONNX; wall-time ≤ +5% | [FRZ-001](#freeze-2026-12-16) | — | — ([EXP-006](experiments.md#exp-006)) | — | — |
 | V4 | [TGT-V4](../research/performance_targets.md#tgt-v4) | Non-inferiority ≥ best closed − 0.2; leave-one-out descriptive; deployment checks | CPU latency ≤ 1.25 × V0; ONNX size ≤ 1.10 × V0 | [FRZ-001](#freeze-2026-12-16) | — | — ([EXP-007](experiments.md#exp-007), [EXP-008](experiments.md#exp-008)) | — | — |
+
 
 <a id="v3-h3"></a>
 ### V3 pre-step: hard-class set H₃

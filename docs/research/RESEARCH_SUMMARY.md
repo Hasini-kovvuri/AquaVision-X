@@ -1,6 +1,6 @@
 # AquaVision-X: Research Summary for the Academic Guide
 
-**Last updated:** 2026-12-17 · **Version:** 1.1 · **Change summary:** v1.1 trimmed to 2–3 printed pages and added the dataset-leakage note. v1.0 was the first plain-language summary of the research documents. It adds no new findings.
+**Last updated:** 2026-12-18 · **Version:** 1.1.1 · **Change summary:** v1.1.1 states the Δ unit (mAP percentage points, pp) in §5 Table 2 and closes open question 5 (2026-12-18 user decision; wording only, no value changed). v1.1 trimmed to 2–3 printed pages and added the dataset-leakage note. v1.0 was the first plain-language summary of the research documents. It adds no new findings.
 
 > **No AquaVision-X accuracy result exists yet.** Every accuracy figure below is "reported by" the named paper, measured under that paper's own protocol.
 
@@ -63,14 +63,15 @@ The targets were **frozen on 2026-12-16, before any training** ([performance_tar
 - **mAP** (mean Average Precision) is the standard detection accuracy score.
 - **mAP@0.50:0.95** is the primary metric. It averages mAP over strict-to-loose box-overlap thresholds.
 - Every target is a change (Δ) relative to **our own measured baseline**, never relative to a paper's number.
+- **Unit (clarified 2026-12-18, user decision; wording only, values unchanged):** every accuracy Δ is in **mAP percentage points (pp)** on the 0–100 scale, so +0.5 pp = +0.005 on the 0–1 scale that the software prints. Cost limits in "%" are relative to the base model, not pp.
 
 | Version | Compared with | Primary target (validation) | Cost limit |
 |---|---|---|---|
-| V0 | — | Sanity band only: mAP@0.50:0.95 between 0.45 and 0.63 | — |
-| V1 | V0 / V1-u | Δ ≥ +0.5 vs V0; Δ ≥ +0.3 vs V1-u | params ≤ +8%, compute ≤ +10%, CPU latency ≤ +15%, ONNX size ≤ +8% |
-| V2 | V1 (or V0+estimator) / V2-u | Δ ≥ +0.3; Δ ≥ +0.2 vs V2-u | params ≤ +2%, compute ≤ +4%, latency ≤ +8%, size ≤ +2% |
-| V3 | same model without CABW | Hard-class AP Δ ≥ +1.0; overall Δ ≥ −0.1 | no inference cost |
-| V4 | best closed version; V0 | Within 0.2 of the best version; ONNX output matches PyTorch | latency ≤ 1.25 × V0, size ≤ 1.10 × V0 |
+| V0 | — | Sanity band only: mAP@0.50:0.95 between 0.45 and 0.63 (0–1 scale; = 45–63 mAP points) | — |
+| V1 | V0 / V1-u | Δ ≥ +0.5 pp vs V0; Δ ≥ +0.3 pp vs V1-u | params ≤ +8%, compute ≤ +10%, CPU latency ≤ +15%, ONNX size ≤ +8% |
+| V2 | V1 (or V0+estimator) / V2-u | Δ ≥ +0.3 pp; Δ ≥ +0.2 pp vs V2-u | params ≤ +2%, compute ≤ +4%, latency ≤ +8%, size ≤ +2% |
+| V3 | same model without CABW | Hard-class AP Δ ≥ +1.0 pp; overall Δ ≥ −0.1 pp | no inference cost |
+| V4 | best closed version; V0 | Within 0.2 pp of the best version; ONNX output matches PyTorch | latency ≤ 1.25 × V0, size ≤ 1.10 × V0 |
 
 **Decision rule.** Each configuration is trained with **3 seeds**. A target is met only if all three conditions hold:
 
@@ -96,7 +97,7 @@ Comparisons use the validation split only. No significance test is claimed.
 2. **The novelty search is from 2026-12-16** and must be re-run before submission.
 3. **The augmentation recipe is undecided:** we have not yet ruled whether the albumentations library is excluded or pinned ([RISK-011](../tracking/risks.md#risk-011)).
 4. **The training budget is not confirmed** (default 300 epochs, batch 32; [RISK-009](../tracking/risks.md#risk-009)). The YOLOv13 code licence is AGPL-3.0 ([RISK-008](../tracking/risks.md#risk-008)).
-5. **The target deltas have no stated unit.** We read them as mAP percentage points (+0.5 means +0.005 on the 0–1 scale). This needs written confirmation before training.
+5. ~~**The target deltas have no stated unit.**~~ **Resolved 2026-12-18:** the user confirmed that Δ targets are in mAP percentage points (+0.5 pp = +0.005 on the 0–1 scale); wording fix only, no value changed ([performance_targets.md unit note](performance_targets.md#unit-clarification-2026-12-18); Tracking logs the decision in [decisions.md](../tracking/decisions.md)). This closes the question raised in [MSG-027](../comms/inbox/tracking.md#msg-027).
 
 **Guide's input wanted on:**
 

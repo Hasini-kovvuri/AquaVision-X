@@ -40,7 +40,7 @@ Rules:
 
 <a id="experimental-setup"></a>
 ## 4. Experimental setup
-See [methods_log.md](methods_log.md) for the exact, current setup. Key notes: RUOD only (DEC-001); frozen split 8,330 / 1,470 / 4,200 ([data record](../tracking/experiments.md#data-ruod-split)); 3 seeds; targets frozen before code ([FRZ-001](../tracking/targets_vs_results.md#freeze-2026-12-16)); test split touched once per version by the external trainer.
+See [methods_log.md](methods_log.md) for the exact, current setup. Key notes: RUOD only (DEC-001); frozen split 8,330 / 1,470 / 4,200 ([data record](../tracking/experiments.md#data-ruod-split)); 3 seeds; targets frozen before code ([FRZ-001](../tracking/targets_vs_results.md#freeze-2026-12-16)); test split touched once per version by the external trainer. **Added 2026-12-18:** Δ targets in mAP percentage points ([DEC-015](../tracking/decisions.md#dec-015)); albumentations excluded ([DEC-014](../tracking/decisions.md#dec-014)); training on the campus GPU, details TBD ([DEC-013](../tracking/decisions.md#dec-013)); epochs/batch deferred ([DEC-017](../tracking/decisions.md#dec-017)); secondary clean test subset = test minus union of exact + near duplicates of train/val, counts pending ([DEC-016](../tracking/decisions.md#dec-016)); ONNX parity rule for trained checkpoints = allclose rtol 1e-3 / atol 1e-5 vs the BN-fused model, post-hoc agent decision needing user review ([DEC-018](../tracking/decisions.md#dec-018), [N-12](negative_results.md)).
 
 <a id="results"></a>
 ## 5. Results
@@ -64,14 +64,15 @@ See [methods_log.md](methods_log.md) for the exact, current setup. Key notes: RU
 ## 7. Limitations
 | # | Note | Evidence |
 |---|---|---|
-| L-1 | Train/test near-duplicate leakage in the official RUOD split: 887 / 4,200 test images have a train near-duplicate; absolute test numbers may be optimistic (ours and published) | [RISK-012](../tracking/risks.md#risk-012), `runs/prepare_ruod_2026-12-17.log` |
+| L-1 | Train/test leakage in the official RUOD split: 887 / 4,200 test images have a train near-duplicate (dHash) and 349 / 4,200 are byte-identical to a train/val image; union not measured yet. Absolute test numbers may be optimistic (ours and published); a clean test subset is reported as a secondary analysis | [RISK-012](../tracking/risks.md#risk-012), [DEC-016](../tracking/decisions.md#dec-016), `runs/prepare_ruod_2026-12-17.log`, [MSG-032](../comms/inbox/tracking.md#msg-032) |
 | L-2 | RUOD only; no cross-dataset generalisation claim | [DEC-001](../tracking/decisions.md#dec-001), [RISK-005](../tracking/risks.md#risk-005) |
 | L-3 | Published RUOD numbers use other splits/frameworks; not directly comparable | [RISK-002](../tracking/risks.md#risk-002) |
 | L-4 | At nc = 10 the classification branch except `cv3.*.0.0` starts from random init (51 tensors); effect not measured | [DEC-005](../tracking/decisions.md#dec-005) |
 | L-5 | No Raspberry Pi / embedded or real-time claim; no demo | [DEC-007](../tracking/decisions.md#dec-007), [TGT-V4](../research/performance_targets.md#tgt-v4) |
 | L-6 | Contribution is incremental; two novelty leads unread | [RISK-001](../tracking/risks.md#risk-001), [RISK-007](../tracking/risks.md#risk-007) |
-| L-7 | Training on third-party GPU; environment may differ from the smoke-tested one (e.g. albumentations) | [RISK-011](../tracking/risks.md#risk-011), [DEC-004](../tracking/decisions.md#dec-004) |
-| L-8 | One training image (`008431.jpg`) had EXIF-rotated metadata vs raw-frame boxes; corrected in preprocessing | [DEC-006](../tracking/decisions.md#dec-006) (implementation pending verification) |
+| L-7 | Training on an external (campus) GPU; environment may differ from the smoke-tested CPU one (albumentations now excluded by DEC-014) | [DEC-013](../tracking/decisions.md#dec-013), [DEC-014](../tracking/decisions.md#dec-014), [DEC-004](../tracking/decisions.md#dec-004) |
+| L-8 | One training image (`008431.jpg`) had EXIF-rotated metadata vs raw-frame boxes; corrected in preprocessing | [DEC-006](../tracking/decisions.md#dec-006) (regression tests pass, [MSG-032](../comms/inbox/tracking.md#msg-032); formal in TR-003) |
+| L-9 | Trained-checkpoint ONNX parity uses a relative tolerance chosen after an absolute 1e-3 check failed (float32 rounding at pixel scale); user review pending | [DEC-018](../tracking/decisions.md#dec-018), [N-12](negative_results.md) |
 
 ## Links
 - Depends on: [decisions.md](../tracking/decisions.md), [experiments.md](../tracking/experiments.md), [risks.md](../tracking/risks.md), [TR-001](../test_reports/TR-001.md), [TR-002](../test_reports/TR-002.md), [architecture_research.md](../research/architecture_research.md), [architecture_comparison.md](../research/architecture_comparison.md), [novelty_option_c.md](../research/novelty_option_c.md), [performance_targets.md](../research/performance_targets.md), [references.bib](../research/references.bib)

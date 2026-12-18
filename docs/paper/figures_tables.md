@@ -20,6 +20,7 @@ Every figure/table the paper needs, with its source data or run. A figure or tab
 | <a id="tab-10"></a>TAB-10 | Table | Related-work comparison (mechanism-level; paper numbers labelled "reported by <paper>") | Related work | [architecture_comparison.md](../research/architecture_comparison.md) | data available |
 | <a id="fig-3"></a>FIG-3 | Figure | Training curves (val mAP vs epoch), 3 seeds | Results | external trainer logs (results template) | **pending external runs** |
 | <a id="fig-4"></a>FIG-4 | Figure | Qualitative detections V0 vs final on val images | Results | trained checkpoints | **pending external runs** |
+| <a id="tab-11"></a>TAB-11 | Table | RUOD train/val–test leakage audit: exact (SHA256) / near (dHash) / both / union counts, annotation mismatches, clean test subset size ([DEC-016](../tracking/decisions.md#dec-016)) | Experimental setup / Limitations | step-4 leakage audit (Testing/Research; known so far: near 887, exact 349, [MSG-032](../comms/inbox/tracking.md#msg-032)) | **DATA PENDING** |
 
 Out of scope: any Raspberry Pi latency figure and demo screenshots ([DEC-007](../tracking/decisions.md#dec-007)).
 

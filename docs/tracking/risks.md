@@ -2,18 +2,20 @@
 
 | ID | Title | Severity | Status |
 |---|---|---|---|
-| [RISK-001](#risk-001) | Novelty overlap | High | OPEN — option C adopted by DEC-003 rule (2026-12-16, [APR-007](approvals.md#apr-007)); framing INCREMENTAL, never "novel"; mandatory unconditioned controls |
+| [RISK-001](#risk-001) | Novelty overlap | High | OPEN — option C adopted by DEC-003 rule (2026-12-16, [APR-007](approvals.md#apr-007)), confirmed by the guide "for now" ([DEC-012](decisions.md#dec-012), 2026-12-18; keep/drop per module by Loop B); framing INCREMENTAL, never "novel"; mandatory unconditioned controls |
 | [RISK-002](#risk-002) | Baseline comparability | Medium | OPEN |
-| [RISK-003](#risk-003) | Local compute | Medium (residual) | **MITIGATED by [DEC-004](decisions.md#dec-004) (2026-12-16)** — training moves to an external GPU; residual: third-party environment, cross-machine reproducibility |
+| [RISK-003](#risk-003) | Local compute | Medium (residual) | **MITIGATED by [DEC-004](decisions.md#dec-004) (2026-12-16)** — training moves to an external GPU, now the **campus GPU** ([DEC-013](decisions.md#dec-013), 2026-12-18; details unknown); Kaggle = fallback only; residual: unknown GPU/VRAM, cross-machine reproducibility |
 | [RISK-004](#risk-004) | YOLOv13 code stability | Medium | OPEN — repo, commit and licence verified statically (HO-001); execution checks blocked by RISK-006 |
 | [RISK-005](#risk-005) | No cross-dataset evaluation | Accepted | ACCEPTED — consequence of [DEC-001](decisions.md#dec-001) |
 | [RISK-006](#risk-006) | Python not available on this PC | Closed | **RESOLVED 2026-12-17** — WSL2 Ubuntu (user) + uv Python 3.11.18 + `.venv-linux` (CPU torch 2.2.2); import check passed |
 | [RISK-007](#risk-007) | Two unread novelty leads could match option C | Medium | OPEN (2026-12-16) — would revert V1–V2 to option A |
 | [RISK-008](#risk-008) | AGPL-3.0 licence of the YOLOv13 code | Closed | **CLOSED 2026-12-17** — project licence AGPL-3.0 by user decision [DEC-010](decisions.md#dec-010) |
-| [RISK-009](#risk-009) | Frozen protocol rests on unconfirmed epochs/batch | Low | OPEN (2026-12-16) — orchestrator defaults 300 / 32; **decision DEFERRED by [DEC-011](decisions.md#dec-011)** (2026-12-17) |
+| [RISK-009](#risk-009) | Frozen protocol rests on unconfirmed epochs/batch | Low | OPEN (2026-12-16) — 300 / 32 are placeholders; **DEFERRED until the campus GPU is known ([DEC-017](decisions.md#dec-017), 2026-12-18)** |
 | [RISK-010](#risk-010) | OneDrive syncing venv and dataset | Closed | **RESOLVED 2026-12-17** — repo moved out of OneDrive to `C:\Projects\Aquvision-X`; `.venv-linux` rebuilt there |
-| [RISK-011](#risk-011) | albumentations presence changes the augmentation recipe | Medium | OPEN (2026-12-17) — must be settled before V0 seed 0 |
-| [RISK-012](#risk-012) | Train/test near-duplicate leakage in the official RUOD split | Medium | OPEN (2026-12-17) — 887 / 4,200 test images have a train near-duplicate; reported as a limitation, split unchanged |
+| [RISK-011](#risk-011) | albumentations presence changes the augmentation recipe | Closed | **CLOSED 2026-12-18** by [DEC-014](decisions.md#dec-014) (albumentations EXCLUDED); pin/README note owed by Development (work queue step 3) |
+| [RISK-012](#risk-012) | Train/test leakage (exact + near duplicates) in the official RUOD split | Medium | OPEN (2026-12-17) — 887 / 4,200 near-dup (dHash) + 349 / 4,200 exact (SHA256) test images; split unchanged; **mitigation fixed: clean test subset definition [DEC-016](decisions.md#dec-016) (2026-12-18)**, counts from the step-4 audit |
+
+**Update 2026-12-18 07:05 IST (autonomous run, pre-approved user decisions):** RISK-001 note ([DEC-012](decisions.md#dec-012)); RISK-003 → campus GPU, Kaggle fallback ([DEC-013](decisions.md#dec-013)); RISK-009 deferred until the campus GPU is known ([DEC-017](decisions.md#dec-017)); RISK-011 CLOSED ([DEC-014](decisions.md#dec-014)); RISK-012 mitigation = clean test subset ([DEC-016](decisions.md#dec-016)). No Kaggle-specific risk exists in this register; Kaggle-specific items (BUG-003/BUG-004, Kaggle facts marked VERIFY) are fallback-only.
 
 **Update 2026-12-16 (about 21:25 IST):** RISK-001 → option C adopted (incremental framing), see below. RISK-004 → partly resolved by Development recon ([HO-001](../handoffs/HO-001_reconnaissance.md)).
 
@@ -40,6 +42,8 @@ Related verification: [VER-002](../research/ai_research_verification.md#ver-002)
 - Unread leads that could still be a MATCH: [RISK-007](#risk-007).
 *Status: OPEN, severity High (framing risk). Mitigated by the incremental framing and the mandatory controls.*
 
+**Update 2026-12-18 ([DEC-012](decisions.md#dec-012)).** The academic guide approved option C "for now"; keep/drop per module is decided by Loop B against the frozen TGTs. This confirms the architecture choice; it does **not** reduce the framing risk and is **not** evidence that any module works. *Status: OPEN, High (unchanged).*
+
 <a id="risk-002"></a>
 ### RISK-002 Baseline comparability (Medium)
 Published RUOD numbers use different splits and frameworks (FEAPN: TOOD with ResNet-50 in MMDetection; YOLO-CAB: 7:2:1 split with a modified head), so they are not directly comparable to our results.
@@ -60,6 +64,8 @@ Training time and feasible batch size depend on hardware found at G0.
 - Reproducibility across machines: CPU smoke results here and GPU results there may differ (non-determinism, library versions). Mitigation: pinned versions and fixed seeds in the handover package; the results template must capture hardware, versions, commit, config and full logs; metrics enter the registry only from returned logs.
 - Loop B and version close are delayed until results return (schedule risk).
 - The "no Python" part of the original issue is now tracked separately as [RISK-006](#risk-006).
+
+**Update 2026-12-18 ([DEC-013](decisions.md#dec-013)).** The external training machine is now the **campus GPU**; its model, VRAM, CUDA/driver and PyTorch versions are **not yet known**. Development is writing `scripts/check_gpu_env.py` (pre-flight report) and a generic Linux/NVIDIA `README_TRAINING.md`. The Kaggle package is a **fallback draft, untested**; all Kaggle-specific residual risks (Kaggle session limits, account split, RUOD Kaggle dataset, BUG-003/BUG-004) apply **only if the fallback is activated** by a new DEC. Residual: unknown GPU/VRAM (feasible batch, [RISK-009](#risk-009)), cross-machine reproducibility. *Status: MITIGATED, Medium (residual).*
 
 <a id="risk-004"></a>
 ### RISK-004 YOLOv13 code stability (Unknown)
@@ -110,6 +116,7 @@ Opened 2026-12-16. The targets are frozen ([FRZ-001](targets_vs_results.md#freez
 - **Mitigation:** any change before training is a new DEC applied to **all** versions equally, with no per-version changes.
 - *Status: OPEN.*
 - *Status note 2026-12-17:* the epochs/batch decision is **DEFERRED** by user decision [DEC-011](decisions.md#dec-011) (all Kaggle work paused). The risk stays OPEN; the mitigation (any change is one DEC applied to all versions, settled before V0 training) is unchanged. Not a blocker for the current gate (model build & test).
+- *Status note 2026-12-18:* the deferral reason is now "until the campus GPU is known" ([DEC-017](decisions.md#dec-017), [DEC-013](decisions.md#dec-013)); 300 / 32 are placeholders only. Mitigation unchanged: one DEC for all versions, before V0 seed 0. Whether batch 32 at 640 fits the campus GPU is not verified. *Status: OPEN (deferred).*
 
 <a id="risk-010"></a>
 ### RISK-010 OneDrive syncing venv and dataset (Medium)
@@ -127,6 +134,9 @@ Opened 2026-12-17 ([MSG-019](../comms/inbox/tracking.md#msg-019-copy), [MSG-021]
 - *Status: OPEN.*
 - *Status note 2026-12-17:* **not deferred** by [DEC-011](decisions.md#dec-011); still open (Research ruling pending). Not a gate item for "model build & test complete" (smoke tests run without albumentations); must still be settled before V0 seed 0.
 
+**Update 2026-12-18 — RESOLVED by user decision [DEC-014](decisions.md#dec-014):** "albumentations is EXCLUDED (pin this in requirements and README_TRAINING.md)." The recipe is the Ultralytics default without albumentations, which is what every L3 smoke run used. Residual: Development must state the exclusion in `requirements.txt` and `README_TRAINING.md` (work queue step 3); a pre-flight check on the campus GPU should confirm albumentations is not importable.
+- *Status: CLOSED 2026-12-18.*
+
 <a id="risk-012"></a>
 ### RISK-012 Train/test near-duplicate leakage in the official RUOD split (Medium)
 Opened 2026-12-17. The leakage audit in `prepare_ruod.py` (run 1, `runs/prepare_ruod_2026-12-17.log`; dHash 9×8, 64-bit, threshold 5 bits per `configs/splits/split_manifest.json`) found that **887 of the 4,200 official RUOD test images have a near-duplicate in the official train set**. The official split is kept (reported, not changed); train/val are grouped near-duplicate-aware, so val does not leak into train ([DEC-003](decisions.md#dec-003) split).
@@ -135,8 +145,13 @@ Opened 2026-12-17. The leakage audit in `prepare_ruod.py` (run 1, `runs/prepare_
 - **Owner:** Research (analysis and wording; already noted in [RESEARCH_SUMMARY.md](../research/RESEARCH_SUMMARY.md)) / user (any split or metric change needs a DEC).
 - *Status: OPEN.*
 
+**Update 2026-12-17 15:00 ([MSG-032](../comms/inbox/tracking.md#msg-032) item 6, Testing).** Exact duplicates by SHA256: **349 of 4,200 official test images are byte-identical to a train/val image** under a different file name (327 train files and 49 val files match a test file; 94 hashes repeat within test; 0 exact duplicates between train and val). 11 of the 200 smoke-sample images are among them (sample is train/val only; no test image is used).
+
+**Update 2026-12-18 — mitigation fixed by user decision [DEC-016](decisions.md#dec-016):** clean test subset = official test minus the **union** of exact and near-duplicates of train/val, fixed **before** any test-split evaluation; reported as a secondary analysis, official split unchanged. The union, overlap and annotation-mismatch counts come from the leakage audit (work queue step 4) and are **not measured yet**; the earlier "3,313" (= 4,200 − 887) is superseded. *Status: OPEN (mitigation defined; counts pending).*
+
 ## Links
 
 - Depends on: [tracking agent §6](../../.claude/agents/tracking.md), [decisions.md](decisions.md), [PROJECT_DIRECTION.md](../../PROJECT_DIRECTION.md)
 - Depends on (RISK-001 evidence): [architecture_comparison.md](../research/architecture_comparison.md), [MSG-003](../comms/inbox/tracking.md#msg-003)
+- Depends on (2026-12-18): [DEC-012](decisions.md#dec-012), [DEC-013](decisions.md#dec-013), [DEC-014](decisions.md#dec-014), [DEC-016](decisions.md#dec-016), [DEC-017](decisions.md#dec-017), [MSG-032](../comms/inbox/tracking.md#msg-032)
 - Used by: [status.md](status.md), [weekly/](weekly/README.md), [reports/](reports/README.md), [MSG-001](../comms/broadcast.md#msg-001), [traceability.md](traceability.md)

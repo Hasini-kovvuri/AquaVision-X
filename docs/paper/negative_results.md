@@ -2,7 +2,7 @@
 
 **Maintained by:** Tracking ([DEC-009](../tracking/decisions.md#dec-009)) · **Started:** 2026-12-17
 
-Everything that failed or was rejected, and why. No experimental negative result exists yet (no training has run); entries so far are design-stage rejections, a superseded engineering rule and rejected data options.
+Everything that failed or was rejected, and why. No experimental negative result exists yet (no training has run); entries so far are design-stage rejections, superseded engineering rules (N-8, N-12), superseded plans and rejected data options.
 
 | # | Date | What | Outcome | Why | Evidence |
 |---|---|---|---|---|---|
@@ -17,9 +17,12 @@ Everything that failed or was rejected, and why. No experimental negative result
 | N-9 | 2026-12-17 | `008431.jpg` option B: exclude the image | Rejected | Would change the frozen split | [DEC-006](../tracking/decisions.md#dec-006) |
 | N-10 | 2026-12-17 | `008431.jpg` option C: `--allow-size-mismatch` | Rejected | Would accept a mislabelled image | [DEC-006](../tracking/decisions.md#dec-006) |
 | N-11 | 2026-12-17 | Raspberry Pi deployment and demo app | Out of scope for now | User scope decision; ONNX rule kept | [DEC-007](../tracking/decisions.md#dec-007) |
+| <a id="n-12"></a>N-12 | 2026-12-17 / 2026-12-18 | ONNX parity criterion "ORT vs PyTorch raw-output max abs diff ≤ 1e-3" applied to **trained** checkpoints (REC-006 V4-AC2; `export_onnx.py` on `.pt` inputs) | **Failed on all 11 trained smoke checkpoints** (max abs 0.00302–0.00568 px in the box channels; class scores ≤ 1.3e-7; 8/8 untrained YAML graphs passed at 3.05e-5 – 4.58e-5). **Replaced** for trained checkpoints by element-wise `allclose(rtol=1e-3, atol=1e-5)` against the BN-fused model | An absolute limit on pixel-scale box outputs (up to ~670 px) is below float32 rounding: relative error ≤ 1.1e-4; BN folding alone accounts for 0.0038–0.0051 px, and even against the fused reference the bound is ≥ 1.4e-3 – 2.2e-3 px (Research, from Testing's numbers). Diagnosed as rounding, not a conversion fault (graphs, op sets, class scores agree). **Disclosure: the replacement rule (PyTorch ONNX-tutorial convention) was chosen after the absolute check failed; agent decision, needs user review.** Not-taken options: boxes ÷ imgsz then 1e-3; keep 1e-3 as informational only. Untrained-graph checks keep 1e-3 absolute | [BUG-008](../comms/inbox/development.md#bug-008), [MSG-041](../comms/inbox/tracking.md#msg-041-copy), [MSG-043](../comms/inbox/tracking.md#msg-043-copy), [DEC-018](../tracking/decisions.md#dec-018), `runs/onnx_tr003/` |
+| N-13 | 2026-12-18 | Kaggle (T4, multi-account) as the primary training platform | **Superseded**: campus GPU is primary; Kaggle package kept as an untested fallback draft (Kaggle paused) | User/guide decision; Kaggle-package defects BUG-003/BUG-004 left deferred | [DEC-013](../tracking/decisions.md#dec-013), [DEC-011](../tracking/decisions.md#dec-011) |
+| N-14 | 2026-12-18 | Clean test subset as "test minus near-duplicates only" (3,313 images, earlier RISK-012 wording) | Superseded before any test evaluation | Exact duplicates (349, SHA256) found later; the subset is now the union of exact and near-duplicates | [DEC-016](../tracking/decisions.md#dec-016), [MSG-032](../comms/inbox/tracking.md#msg-032) |
 
 Experimental negative results (targets missed, Loop B outcomes) will be added from TRs when the external runs return.
 
 ## Links
-- Depends on: [architecture_comparison.md](../research/architecture_comparison.md), [novelty_option_c.md](../research/novelty_option_c.md), [decisions.md](../tracking/decisions.md), [approvals.md](../tracking/approvals.md), [loops.md](../tracking/loops.md), [TR-001](../test_reports/TR-001.md), [TR-002](../test_reports/TR-002.md)
+- Depends on: [DEC-013](../tracking/decisions.md#dec-013), [DEC-016](../tracking/decisions.md#dec-016), [DEC-018](../tracking/decisions.md#dec-018), [BUG-008](../comms/inbox/development.md#bug-008), [architecture_comparison.md](../research/architecture_comparison.md), [novelty_option_c.md](../research/novelty_option_c.md), [decisions.md](../tracking/decisions.md), [approvals.md](../tracking/approvals.md), [loops.md](../tracking/loops.md), [TR-001](../test_reports/TR-001.md), [TR-002](../test_reports/TR-002.md)
 - Used by: [paper_ledger.md](paper_ledger.md#limitations), the future `draft.md`

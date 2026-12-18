@@ -2,6 +2,8 @@
 
 User decisions only. Issued and recorded by Tracking. A decision changes only through a later DEC that references it.
 
+**Exception (2026-12-18, autonomous run):** the user's AUTONOMOUS RUN instruction of 2026-12-18 requires unclear choices made by agents to be logged as a DEC **marked "agent decision, needs user review"**. Such DECs are not user decisions; each says so in its title and "Decided by" field. So far: [DEC-018](#dec-018).
+
 <a id="dec-001"></a>
 ### DEC-001 — Dataset scope: RUOD only
 
@@ -171,6 +173,98 @@ User decisions only. Issued and recorded by Tracking. A decision changes only th
 | Consequences | The gate can pass without the handover package being reviewed; the package must not be described as tested or ready. Kaggle-specific claims stay "VERIFY / unverified". Hardware for full training becomes "deferred" in [methods_log.md](../paper/methods_log.md). Testing's package review (MSG-030 a–f) is no longer required for the gate. Known blocker at logging time: BUG-002 (v0_baseline L3 smoke, `training/metrics_io.py:78`, see [status.md](status.md#blocked)). |
 | Status | ACTIVE |
 
+<a id="dec-012"></a>
+### DEC-012 — The guide approves option C for now; keep/drop per module is decided later by Loop B against the frozen targets
+
+| Field | Value |
+|---|---|
+| Date | 2026-12-18 (logged by Tracking 2026-12-18 07:05 IST) |
+| Decided by | User (relaying the academic guide's feedback). **Pre-approved user decision** in the user's AUTONOMOUS RUN instruction of 2026-12-18 ("PRE-APPROVED DECISIONS (Tracking: log each as a DEC, then continue)"), relayed by the orchestrator |
+| User's words | Autonomous-run instruction: "DEC-012: the guide approves option C for now; keep/drop per module is decided by Loop B later." Earlier guide-feedback message (same content): "The guide approved the current architecture (option C) for now; the final keep/drop decision depends on measured performance (Loop B against the frozen targets)." |
+| Decision | (1) Option C (V1 Degradation Estimator + LACFM-DC, V2 DC-EP, V3 CABW as labelled replication, V4 consolidation; LBAM dropped) stays the project architecture. (2) Whether each module is **kept or dropped** is decided per module from measured validation performance in **Loop B against the frozen [TGT-V1…V4](../research/performance_targets.md)** ([FRZ-001](targets_vs_results.md#freeze-2026-12-16)), with the user's DEC when Loop B runs out (CLAUDE.md §2). |
+| Relation to earlier records | Confirms, at user level, the orchestrator's rule-based adoption of option C ([APR-007](approvals.md#apr-007), [APR-008](approvals.md#apr-008), under [DEC-003](#dec-003)). Does not change any TGT, REC, the Loop B cap (3 per version) or [DEC-004](#dec-004) (Loop B deferred until external results return). |
+| Options considered | Not recorded by the user (earlier alternatives: option A controlled replication, option B revise; see [negative_results.md N-6](../paper/negative_results.md)) |
+| Consequences | [RISK-001](risks.md#risk-001) framing unchanged (incremental, never "novel"); [RISK-007](risks.md#risk-007) unchanged (an unread-lead MATCH would still need a new DEC before V1/V2 training). No module is described as validated: "approved for now" is not evidence of performance. |
+| Status | ACTIVE |
+
+<a id="dec-013"></a>
+### DEC-013 — Training runs on the campus GPU; the Kaggle package is a fallback draft only
+
+| Field | Value |
+|---|---|
+| Date | 2026-12-18 (logged by Tracking 2026-12-18 07:05 IST) |
+| Decided by | User. **Pre-approved user decision** in the AUTONOMOUS RUN instruction of 2026-12-18 |
+| User's words | Autonomous-run instruction: "DEC-013: training will run on the campus GPU; the Kaggle package is a fallback draft only." Earlier guide-feedback message: "Training will run on the campus GPU, not Kaggle. Keep the Kaggle package as a fallback draft only." |
+| Decision | (1) Full training, L4 and the once-per-version test evaluation will run on a **campus GPU** machine. Its model, VRAM, CUDA/driver and PyTorch versions are **not yet known** (to be captured by `scripts/check_gpu_env.py` and the results template). (2) The Kaggle package (`handover/kaggle/`, README_TRAINING Kaggle sections, commit `a8a967e`) is a **fallback draft, untested**; Development moves Kaggle material into an appendix of a generic Linux/NVIDIA `README_TRAINING.md` (autonomous-run work queue step 3). |
+| Supersedes / amends | Supersedes the **Kaggle-as-primary** assumption of the handover package ([DEC-008](#dec-008) item 4 wording, [MSG-030](../comms/inbox/tracking.md)). [DEC-011](#dec-011)'s **Kaggle pause stays in force** (no Kaggle datasets, kernel pushes or API use). Does not change [DEC-004](#dec-004) (no full training on this PC; the training machine is external to this PC). |
+| Consequences | Deferred Kaggle decisions (Kaggle accounts, RUOD Kaggle dataset) lapse unless the fallback is activated by a new DEC. Kaggle-specific risks become fallback-only ([RISK-003](risks.md#risk-003) note). BUG-003/BUG-004 (Kaggle package) stay DEFERRED. Epochs/batch stay deferred until the campus GPU is known ([DEC-017](#dec-017)). |
+| Status | ACTIVE |
+
+<a id="dec-014"></a>
+### DEC-014 — albumentations is EXCLUDED from every training environment
+
+| Field | Value |
+|---|---|
+| Date | 2026-12-18 (logged by Tracking 2026-12-18 07:05 IST) |
+| Decided by | User. **Pre-approved user decision** in the AUTONOMOUS RUN instruction of 2026-12-18 |
+| User's words | "albumentations is EXCLUDED (pin this in requirements and README_TRAINING.md)." |
+| Decision | albumentations must **not** be installed in any environment that trains, evaluates or exports AquaVision-X models (this PC, campus GPU, fallback Kaggle). The augmentation recipe is the Ultralytics default **without** albumentations transforms, which is what every L3 smoke run used. Development states the exclusion in `requirements.txt` and `README_TRAINING.md` (work queue step 3); `scripts/check_gpu_env.py` may verify it. |
+| Resolves | [RISK-011](risks.md#risk-011) (CLOSED by this DEC; implementation of the pin note still owed by Development); Research question [MSG-019](../comms/inbox/tracking.md#msg-019-copy) (superseded by the user's decision). |
+| Consequences | Frozen protocol unchanged in effect (albumentations was never installed). Recorded in [methods_log.md](../paper/methods_log.md). |
+| Status | ACTIVE |
+
+<a id="dec-015"></a>
+### DEC-015 — Δ targets are in mAP percentage points (wording fix only; values unchanged)
+
+| Field | Value |
+|---|---|
+| Date | 2026-12-18 (logged by Tracking 2026-12-18 07:05 IST) |
+| Decided by | User. **Pre-approved user decision** in the AUTONOMOUS RUN instruction of 2026-12-18 |
+| User's words | "Δ targets are in mAP percentage points (wording fix only; values unchanged)." |
+| Decision | Every accuracy Δ in [TGT-V1…V4](../research/performance_targets.md) (e.g. "Δ mAP50:95 ≥ +0.5 vs V0") is in **mAP percentage points** (pp; +0.5 pp = +0.005 on the 0–1 scale). **No numeric value, comparison, seed rule or decision rule changes.** Answers the open question in [MSG-027](../comms/inbox/tracking.md#msg-027). |
+| Effect on the freeze | Research added a dated **[unit clarification note](../research/performance_targets.md#unit-clarification-2026-12-18)** to `docs/research/performance_targets.md` (v0.2 → v0.2.1; [MSG-044](../comms/inbox/tracking.md#msg-044)). This is an **authorised wording-only edit to the frozen file**; the freeze of 2026-12-16 stands. SHA256 before (HEAD) `d8cdd563a0a5f3a4d841b7550d7120371f43f8981019a8de60215fc87d0f7a59` (git blob `b1881f7d…`); **after (working copy) `c1552efc4d254befef7f9a590dbb59fc6dca7dab0fbdc13d514d06a3009eb6f6`** (git blob `2f26b595…`, 19,307 bytes), recomputed by Tracking 2026-12-18. Word-diff check (orchestrator, re-run by Tracking): every removed token is a target value that reappears identical with " pp" appended; the only other changes are the header, the unit note and "(0–1 scale; = … points)" annotations. No number, comparison, seed rule or decision rule changed. Record: [FRZ-001-A1](targets_vs_results.md#frz-001-a1). |
+| Status | ACTIVE (applied in performance_targets.md v0.2.1; not yet committed) |
+
+<a id="dec-016"></a>
+### DEC-016 — Clean test subset: the official test set minus the union of exact and near-duplicates of train/val, fixed before any test evaluation
+
+| Field | Value |
+|---|---|
+| Date | 2026-12-18 (logged by Tracking 2026-12-18 07:05 IST) |
+| Decided by | User. **Pre-approved user decision** in the AUTONOMOUS RUN instruction of 2026-12-18 |
+| User's words | "Clean test subset = official test set minus the full union of exact and near-duplicates of train/val, fixed now, before any test-split evaluation." |
+| Decision | (1) Definition: **clean test subset = official RUOD test (4,200 images) minus every test image that is an exact duplicate (SHA256) OR a near-duplicate (dHash, the frozen audit setting) of any image in the AVX train or val split.** (2) It is fixed **now**, before any model is evaluated on test; the image list is produced by the leakage audit (work queue step 4) and then frozen (file + SHA256 recorded in [methods_log.md](../paper/methods_log.md)). (3) It is a **secondary analysis**: the official test split stays the primary test set and is **unchanged**. (4) No model is evaluated on test by this project in Phase 1; the external trainer runs the single per-version test evaluation (DEC-004). |
+| Known inputs (not the final counts) | Near-duplicates vs official train: 887 / 4,200 (dHash ≤ 5 bits, `prepare_ruod.py` run 1, [RISK-012](risks.md#risk-012)). Exact duplicates: 349 / 4,200 test images byte-identical to a train/val image (Testing, [MSG-032](../comms/inbox/tracking.md#msg-032) item 6). **The union count, the overlap of both, annotation mismatches and the final subset size are to be filled from the step-4 audit** (not measured yet). The earlier figure "3,313" (= 4,200 − 887) is superseded and must not be quoted as the clean subset. |
+| Relation | Mitigation for [RISK-012](risks.md#risk-012). Does not change the official split ([DEC-003](#dec-003) split) or any TGT. |
+| Status | ACTIVE (counts pending step 4) |
+
+<a id="dec-017"></a>
+### DEC-017 — Epochs and batch size: DEFERRED until the campus GPU is known
+
+| Field | Value |
+|---|---|
+| Date | 2026-12-18 (logged by Tracking 2026-12-18 07:05 IST) |
+| Decided by | User. **Pre-approved user decision** in the AUTONOMOUS RUN instruction of 2026-12-18 |
+| User's words | "Epochs/batch size: DEFERRED until the campus GPU is known." |
+| Decision | Epochs and batch size stay undecided (orchestrator defaults 300 / 32 remain placeholders, not fixed values) until the campus GPU's model and VRAM are known. When decided, it is **one DEC applied to all versions equally**, before V0 seed 0 ([RISK-009](risks.md#risk-009) mitigation). |
+| Amends | Replaces the [DEC-011](#dec-011) deferral reason ("until Kaggle work resumes") with "until the campus GPU is known" ([DEC-013](#dec-013)). |
+| Status | ACTIVE (deferred) |
+
+<a id="dec-018"></a>
+### DEC-018 — ONNX parity rule for trained checkpoints and REC-006 V4-AC2 — **agent decision, needs user review**
+
+| Field | Value |
+|---|---|
+| Date | 2026-12-18 (logged by Tracking 2026-12-18 07:05 IST) |
+| Decided by | **Agent decision (orchestrator), needs user review.** Made under the AUTONOMOUS RUN rule: "Anything else that's unclear: make the most reasonable choice, log it as a DEC marked 'agent decision, needs user review', and keep going." **Not a user decision.** |
+| Trigger | [BUG-008](../comms/inbox/development.md#bug-008) ([MSG-041](../comms/inbox/tracking.md#msg-041-copy)): at gate commit `56b5952` every one of the 11 trained smoke checkpoints FAILED `export_onnx.py` parity (max abs diff 0.00302–0.00568 on pixel-scale box channels vs the 1e-3 absolute limit; class scores ≤ 1.3e-7). Research ruling [MSG-043](../comms/inbox/tracking.md#msg-043-copy): verdict (b), one DEC needed. |
+| Decision | (1) **Reference = the BN-fused PyTorch model** (what the Ultralytics exporter actually exports, `exporter.py:312-317`). Per Research this is a clarification that needs **no DEC** (MSG-043 part (a)); recorded here for completeness. (2) **Tolerance for trained checkpoints and REC-006 V4-AC2 = element-wise `allclose(rtol=1e-3, atol=1e-5)` on the raw Detect output**: pass iff \|ORT − fused\| ≤ 1e-5 + 1e-3·\|fused\| for every element (MSG-043 option 1). Source: the PyTorch ONNX-export tutorial convention (`np.testing.assert_allclose(..., rtol=1e-03, atol=1e-05)`, verified by Research 2026-12-18). (3) **Unchanged:** the YAML-graph checks V0-AC4 and AC-8 (and REC-004 by reference) keep **1e-3 absolute** (already met 8/8); **V4-AC3** (ORT val mAP50:95 within 0.1 of PyTorch) stays as the functional backstop. |
+| Disclosure | **The rule was chosen after the 1e-3 absolute check failed on trained checkpoints.** It is an external convention, not fitted to the observed numbers, but it is a post-hoc choice and is reported as such ([negative_results.md N-12](../paper/negative_results.md)). Whether trained checkpoints pass under it is **not measured** yet (FIX-008 + Testing re-run pending). |
+| Options not taken | Option 2: divide box channels by imgsz, then 1e-3 absolute (loose for small boxes). Option 3: keep 1e-3 absolute; trained parity becomes informational only and fidelity rests on V4-AC3 alone. |
+| Scope | **Amends an accepted acceptance check (REC-006 V4-AC2, accepted with the RECs under [APR-008](approvals.md#apr-008)), not a TGT.** No frozen target changes ([FRZ-001](targets_vs_results.md#freeze-2026-12-16)). Implemented by Development as `PT_PARITY_RULE` in `scripts/export_onnx.py` (FIX-008); README_TRAINING §G6 follows. |
+| Review | **Needs user review.** If the user rejects it, the alternatives above apply and BUG-008 reopens under the chosen rule. Listed in [status.md](status.md#awaiting-user) and in the final Phase 1 report. |
+| Status | ACTIVE — agent decision, needs user review |
+
 <a id="applications"></a>
 ## Applications of standing rules (not new decisions)
 
@@ -183,9 +277,11 @@ These are records of the orchestrator applying an existing DEC's rule. They are 
 | 2026-12-16 | [DEC-004](#dec-004) ("freeze the targets before handover"); [DEC-003](#dec-003) | TGT-V0…TGT-V4 frozen; SHA256 recorded | [APR-009](approvals.md#apr-009), [FRZ-001](targets_vs_results.md#freeze-2026-12-16) |
 | 2026-12-16 | [DEC-004](#dec-004) (forbids only full training here) | Inference-only ONNX export and CPU benchmarking on this PC allowed | [APR-010](approvals.md#apr-010) |
 
-Still open for the user (not decided by any DEC), updated 2026-12-17: **deferred by [DEC-011](#dec-011)**: epochs and batch (orchestrator defaults 300 / 32, [RISK-009](risks.md#risk-009)), Kaggle team accounts, creation of the private RUOD Kaggle dataset. **Open, not deferred:** albumentations exclude/pin ([RISK-011](risks.md#risk-011)), Δ-target unit ([MSG-027](../comms/inbox/tracking.md#msg-027)), institutional access to the two unread leads ([RISK-007](risks.md#risk-007)), optional RISK-012 secondary analysis. (Earlier items RISK-006 and RISK-008 are closed.)
+Still open for the user (not decided by any DEC), updated 2026-12-18 07:05 IST: **resolved since 2026-12-17:** albumentations ([DEC-014](#dec-014)), Δ-target unit ([DEC-015](#dec-015)), the RISK-012 secondary analysis ([DEC-016](#dec-016)). **Deferred:** epochs and batch until the campus GPU is known ([DEC-017](#dec-017)); Kaggle accounts and the RUOD Kaggle dataset lapse with Kaggle as fallback only ([DEC-013](#dec-013)). **Open:** institutional access to the two unread leads ([RISK-007](risks.md#risk-007)). **For user review:** agent decision [DEC-018](#dec-018) (ONNX parity rule for trained checkpoints). *(Previous text, 2026-12-17: albumentations, Δ unit, RISK-012 analysis open; epochs/batch, Kaggle accounts and RUOD Kaggle dataset deferred by DEC-011; RISK-006 and RISK-008 closed.)*
 
 ## Links
+
+- Depends on (DEC-012…DEC-018): the user's AUTONOMOUS RUN instruction of 2026-12-18 (pre-approved decisions) and the guide-feedback message; [MSG-027](../comms/inbox/tracking.md#msg-027), [MSG-032](../comms/inbox/tracking.md#msg-032), [MSG-041](../comms/inbox/tracking.md#msg-041-copy), [MSG-043](../comms/inbox/tracking.md#msg-043-copy). Used by (DEC-012…DEC-018): [status.md](status.md), [risks.md](risks.md), [loops.md](loops.md), [traceability.md](traceability.md), [targets_vs_results.md](targets_vs_results.md#frz-001-a1), [tech_inventory.md](tech_inventory.md), [methods_log.md](../paper/methods_log.md), [negative_results.md](../paper/negative_results.md)
 
 - Depends on: user instructions in chat (2026-12-16 for DEC-003 and DEC-004), [PROJECT_DIRECTION.md](../../PROJECT_DIRECTION.md)
 - Used by (DEC-004): [PROJECT_DIRECTION.md](../../PROJECT_DIRECTION.md), [CLAUDE.md](../../CLAUDE.md), [risks.md](risks.md#risk-003), [loops.md](loops.md), [status.md](status.md), [MSG-005](../comms/broadcast.md#msg-005), [THR-004](../comms/threads/THR-004.md), [RPT-002](reports/RPT-002.md)
