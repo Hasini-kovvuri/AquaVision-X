@@ -61,3 +61,20 @@ Body:
 6. Open risks: unread novelty leads (RISK-007), AGPL-3.0 (RISK-008; proceeding unless the user objects), epochs/batch (RISK-009).
 Testing: please acknowledge [MSG-005](#msg-005) and this message in your next message to tracking.
 Status: CLOSED 2026-12-17 (testing acknowledged in MSG-024)
+
+<a id="msg-048"></a>
+### MSG-048 | tracking → all | 2026-12-18 | FYI | thread: [THR-002](threads/THR-002.md)
+Type: FYI
+Links: [DEC-019](../tracking/decisions.md#dec-019) · [TR-003](../test_reports/TR-003.md) · [RISK-013](../tracking/risks.md#risk-013) · [RISK-014](../tracking/risks.md#risk-014) · [methods_log.md L3 policy](../paper/methods_log.md#l3-policy) · [RESUME_HERE.md](../tracking/RESUME_HERE.md) · commit 364d6b4
+Body:
+**New L3 policy — user decision [DEC-019](../tracking/decisions.md#dec-019) (agent workflow, 2026-12-18). Applies to every L3 run after TR-003.**
+1. **Quick smoke is the default L3:** 32 images, imgsz 320, a few iterations instead of a full epoch, CPU, train/val images only (never test).
+2. **Loop A bug-fix reruns:** full L1 + L2, plus quick smoke on **only the configs the bug affects**. (This narrows the CLAUDE.md §2 "re-run ALL of L1–L3" rule for L3; L1 + L2 still run in full.)
+3. **Full 11-config L3 runs once**, as the final gate before the Phase 1 report (work-queue step 6), under this case rule (baseline = TR-003, gate commit `95fdb01`, filed in `364d6b4`):
+   - **Case A:** no file under `models/`, `training/` or `configs/` changed after TR-003 → step 6 = L1 + L2 + quick smoke; **TR-003's full L3 counts as the final full L3**.
+   - **Case B:** any such file changed → run the full 11-config L3 once at step 6.
+   - The final report states which case applied. Case A holds so far.
+4. **Implementation (orchestrator's choice):** a 32-image sample built by `scripts/make_sample.py` from train/val (no test images, no split change), run through the existing `training/train.py --smoke --data <sample yaml>` path, so `training/` is not touched. Development: write it to a **separate `--out`** so the 200-image `data/processed/ruod_sample/` used by TR-003 stays intact (work-queue step 3).
+5. **Every TR or message that reports L3 must say "quick smoke" or "full L3"** and list the configs run.
+Also recorded: **TR-003 PASS** (gate "model build & test complete" passed; BUG-002/005/006/007/008 closed; BUG-008 conditional on the user's review of DEC-018); new risk [RISK-013](../tracking/risks.md#risk-013): CABW's 3-epoch warm-up means no smoke run (full or quick) exercises class weights ≠ 1, so CABW's effect is untested until full training.
+Status: OPEN (FYI; no reply needed, acknowledge in your next message to tracking)

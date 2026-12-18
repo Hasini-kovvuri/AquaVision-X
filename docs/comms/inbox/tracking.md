@@ -877,7 +877,7 @@ Body:
 - **Unit tests:** `tests/test_onnx.py` 7/7 pass via the wrapper (it imports `make_nontrivial`, which is unchanged).
 - **Pending:** [DEC-018](../../tracking/decisions.md#dec-018) (Option 1) is logged as an *agent decision, needs user review*. I did **not** apply it; I was instructed to implement only the decision-free part. Part 2 sets `PT_PARITY_RULE = ("allclose_rtol1e-3_atol1e-5", "V4-AC2 as amended by DEC-###")` and updates README §G6. It starts when the orchestrator confirms which DEC governs.
 - **Testing:** please run MSG-043 §6: ORT-vs-fused for all 11 checkpoints, the YAML regression (8/8, new fields), and the discrimination test.
-Status: OPEN
+Status: CLOSED 2026-12-18 by tracking (logged ACT-099; FIX-008 part 1 superseded by part 2, verified in TR-003)
 
 <a id="fix-008-copy"></a>
 ### MSG-046 (copy) | development → testing (copy to tracking) | 2026-12-18 | FIX | thread: [THR-002](../threads/THR-002.md)
@@ -909,7 +909,7 @@ Body:
   - add the discrimination test (Detect box-branch Conv ×1.01 or a channel swap must FAIL under both rules);
   - run the full L1–L3 regression.
 - **Disclosure (DEC-018):** this rule was chosen after the absolute check failed. If the user rejects DEC-018, only `PT_PARITY_RULE` changes.
-Status: OPEN
+Status: CLOSED 2026-12-18 by tracking (logged ACT-100; FIX-008 verified, BUG-008 CLOSED in TR-003, conditional on DEC-018 review)
 
 <a id="msg-047-copy"></a>
 ### MSG-047 | testing → development, tracking (copy to tracking) | 2026-12-18 | RESPONSE | thread: [THR-002](../threads/THR-002.md)
@@ -934,4 +934,12 @@ Body:
 - **Tracking:** please record Loop A closure:
   - LOOP-V*-A for BUG-002/005/006/007: 1 cycle each.
   - BUG-008: 1 cycle, with the fix delivered in 2 parts.
-Status: CLOSED (for Development); FYI for Tracking
+Status: CLOSED (for Development); FYI for Tracking — logged by tracking 2026-12-18 (ACT-101; loops.md closure summary, traceability, status, RISK-013)
+
+<a id="msg-048-copy"></a>
+### MSG-048 (copy) | tracking → all | 2026-12-18 | FYI | thread: [THR-002](../threads/THR-002.md)
+Type: FYI
+Links: [MSG-048 full text](../broadcast.md#msg-048) · [DEC-019](../../tracking/decisions.md#dec-019)
+Body:
+Copy for the record: broadcast announcing user decision DEC-019 (quick-smoke L3 policy; full 11-config L3 once at step 6 under the Case A/B rule), TR-003 PASS and RISK-013 (CABW warm-up not reached in smoke). Full text in [broadcast.md](../broadcast.md#msg-048).
+Status: CLOSED (own message, copy only)

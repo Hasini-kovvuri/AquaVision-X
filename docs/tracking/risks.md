@@ -14,6 +14,10 @@
 | [RISK-010](#risk-010) | OneDrive syncing venv and dataset | Closed | **RESOLVED 2026-12-17** — repo moved out of OneDrive to `C:\Projects\Aquvision-X`; `.venv-linux` rebuilt there |
 | [RISK-011](#risk-011) | albumentations presence changes the augmentation recipe | Closed | **CLOSED 2026-12-18** by [DEC-014](decisions.md#dec-014) (albumentations EXCLUDED); pin/README note owed by Development (work queue step 3) |
 | [RISK-012](#risk-012) | Train/test leakage (exact + near duplicates) in the official RUOD split | Medium | OPEN (2026-12-17) — 887 / 4,200 near-dup (dHash) + 349 / 4,200 exact (SHA256) test images; split unchanged; **mitigation fixed: clean test subset definition [DEC-016](decisions.md#dec-016) (2026-12-18)**, counts from the step-4 audit |
+| [RISK-013](#risk-013) | CABW (V3) reweighting never exercised in smoke tests (3-epoch warm-up) | Medium | OPEN (2026-12-18) — v2_dcep = v3_cabw = v4_final checkpoints in 1-epoch smoke ([TR-003](../test_reports/TR-003.md)); effect untested until full training |
+| [RISK-014](#risk-014) | Reduced L3 coverage per Loop A cycle (quick smoke) | Low | OPEN (2026-12-18) — accepted with user decision [DEC-019](decisions.md#dec-019); mitigated by the step-6 case rule |
+
+**Update 2026-12-18 (Tracking, after TR-003):** new RISK-013 (CABW warm-up not reached in smoke) and RISK-014 (quick-smoke coverage, [DEC-019](decisions.md#dec-019)). RISK-004 note: the pinned YOLOv13 code now executes end to end on CPU for all 11 training configs, resume and ONNX export ([TR-003](../test_reports/TR-003.md)); the "blocked by RISK-006" wording in the table row is out of date (RISK-006 closed 2026-12-17); GPU/AMP behaviour is still untested, so the row stays OPEN.
 
 **Update 2026-12-18 07:05 IST (autonomous run, pre-approved user decisions):** RISK-001 note ([DEC-012](decisions.md#dec-012)); RISK-003 → campus GPU, Kaggle fallback ([DEC-013](decisions.md#dec-013)); RISK-009 deferred until the campus GPU is known ([DEC-017](decisions.md#dec-017)); RISK-011 CLOSED ([DEC-014](decisions.md#dec-014)); RISK-012 mitigation = clean test subset ([DEC-016](decisions.md#dec-016)). No Kaggle-specific risk exists in this register; Kaggle-specific items (BUG-003/BUG-004, Kaggle facts marked VERIFY) are fallback-only.
 
@@ -149,9 +153,25 @@ Opened 2026-12-17. The leakage audit in `prepare_ruod.py` (run 1, `runs/prepare_
 
 **Update 2026-12-18 — mitigation fixed by user decision [DEC-016](decisions.md#dec-016):** clean test subset = official test minus the **union** of exact and near-duplicates of train/val, fixed **before** any test-split evaluation; reported as a secondary analysis, official split unchanged. The union, overlap and annotation-mismatch counts come from the leakage audit (work queue step 4) and are **not measured yet**; the earlier "3,313" (= 4,200 − 887) is superseded. *Status: OPEN (mitigation defined; counts pending).*
 
+<a id="risk-013"></a>
+### RISK-013 CABW (V3) reweighting never exercised in smoke tests (Medium)
+Opened 2026-12-18 from [TR-003](../test_reports/TR-003.md) and [MSG-047](../comms/inbox/tracking.md#msg-047-copy) (Testing observation, not a defect). In the 1-epoch L3 smoke runs, `v2_dcep`, `v3_cabw` and `v4_final` produce **identical checkpoints** (and identical ONNX parity numbers), because CABW's `warmup_epochs=3` keeps the class weights at w = 1.0 in epoch 0 (`runs/smoke/v3_cabw_s0/cabw_log.csv`). The CABW loss path is therefore covered by L1/L2 unit and hook tests and by the resume smoke (state save/restore), but **its effect on training (w ≠ 1 after warm-up) has never run end to end**. Testing lists "CABW after warm-up (epochs ≥ 3)" as not tested ([TR-003 verdict](../test_reports/TR-003.md)). Quick smoke under [DEC-019](decisions.md#dec-019) (a few iterations) does not reach warm-up either.
+- **Impact:** a defect that only appears when w ≠ 1 (e.g. weight update, normalisation, interaction with DFL loss) would first surface on the campus GPU in V3/V4 training. No AquaVision-X claim about CABW can be made from smoke tests.
+- **Mitigation options (not decided):** (a) a dedicated CPU check with `warmup_epochs` overridden to 0 through a test-only path (would need Development; must not change the shared recipe); (b) a short pre-flight on the campus GPU that runs ≥ 4 epochs of `v3_cabw` and checks `cabw_log.csv` for w ≠ 1 before the full runs; (c) accept and document as a limitation. Reported in [paper_ledger.md L-10](../paper/paper_ledger.md#limitations).
+- **Owner:** Testing / Development (option a or b); orchestrator to choose (agent decision) or ask the user.
+- *Status: OPEN.*
+
+<a id="risk-014"></a>
+### RISK-014 Reduced L3 coverage per Loop A cycle under the quick-smoke policy (Low)
+Opened 2026-12-18 with user decision [DEC-019](decisions.md#dec-019). After TR-003, L3 runs use a 32-image, few-iteration quick smoke, and bug-fix reruns cover only the affected configs. A regression in an unaffected config, or one that only shows with more images or a full epoch (e.g. epoch-end callbacks, post-training eval, per-epoch logs as in BUG-002/BUG-005), could pass unnoticed until the final regression.
+- **Mitigation:** the DEC-019 step-6 case rule: if any file under `models/`, `training/` or `configs/` changes after TR-003, the full 11-config L3 runs once at step 6 (Case B); otherwise TR-003's full L3 stands (Case A). L1 + L2 still run in full in every cycle. Tracking checks the case at step 6 and records it in the final report.
+- **Owner:** Testing (runs), Tracking (case check).
+- *Status: OPEN (accepted by the user's decision; monitored).*
+
 ## Links
 
 - Depends on: [tracking agent §6](../../.claude/agents/tracking.md), [decisions.md](decisions.md), [PROJECT_DIRECTION.md](../../PROJECT_DIRECTION.md)
 - Depends on (RISK-001 evidence): [architecture_comparison.md](../research/architecture_comparison.md), [MSG-003](../comms/inbox/tracking.md#msg-003)
+- Depends on (RISK-013, RISK-014): [TR-003](../test_reports/TR-003.md), [MSG-047](../comms/inbox/tracking.md#msg-047-copy), [DEC-019](decisions.md#dec-019)
 - Depends on (2026-12-18): [DEC-012](decisions.md#dec-012), [DEC-013](decisions.md#dec-013), [DEC-014](decisions.md#dec-014), [DEC-016](decisions.md#dec-016), [DEC-017](decisions.md#dec-017), [MSG-032](../comms/inbox/tracking.md#msg-032)
 - Used by: [status.md](status.md), [weekly/](weekly/README.md), [reports/](reports/README.md), [MSG-001](../comms/broadcast.md#msg-001), [traceability.md](traceability.md)
