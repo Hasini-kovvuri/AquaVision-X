@@ -59,7 +59,7 @@ testing  ─BUG-###─►  development  ─FIX (new commit)─►  testing
 ```
 - Testing writes a **BUG report with a full trace** (§4): failing test, command, error or stack trace, commit, and the suspected file or line.
 - Development fixes **only** that bug, commits, and replies with `FIX-###` linked to the bug.
-- Testing re-runs **every** L1–L3 test, not just the failed one.
+- Testing re-runs **every** L1–L3 test, not just the failed one. **(DEC-019)** For L3 in bug-fix reruns this means *quick smoke* (32-image sample, imgsz 320, a few iterations) on the affected configs only; the full 11-config L3 runs once, as the final gate (TR-003's full L3 counts as that run if nothing under `models/`, `training/` or `configs/` changes after it).
 - The loop repeats until all tests pass. **After 5 cycles on the same bug**, the orchestrator escalates to the user.
 
 ### LOOP B — Performance loop (target missed)
