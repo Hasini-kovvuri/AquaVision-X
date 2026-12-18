@@ -234,7 +234,9 @@ def git_head() -> str:
 
 def git_dirty() -> bool | None:
     try:
-        out = subprocess.run(["git", "status", "--porcelain", "--", "evaluation", "scripts", "configs"], cwd=REPO_ROOT,
+        # checked before any output is written; the generated clean-subset folder itself is excluded
+        out = subprocess.run(["git", "status", "--porcelain", "--", "evaluation", "scripts", "configs", "tests",
+                              ":(exclude)evaluation/clean_test_subset"], cwd=REPO_ROOT,
                              capture_output=True, text=True, check=True).stdout
         return bool(out.strip())
     except Exception:  # noqa: BLE001
@@ -290,7 +292,7 @@ val union {ps['val']['union']} (exact {ps['val']['exact']}, near {ps['val']['nea
 
 ## Provenance
 - Command: `{meta['command']}`
-- Script commit: `{meta['git_head']}`
+- Script commit: `{meta['git_head']}` (tracked tree under evaluation/scripts/configs/tests dirty at start: {meta['git_dirty_eval_scripts_configs_tests_at_start']})
 - Data root: `{meta['data_root']}`
 - Split files SHA256: {', '.join(f"`{k}` {v}" for k, v in meta['split_sha256'].items())}
 - `scripts/prepare_ruod.py` SHA256: `{meta['prepare_ruod_sha256']}`
@@ -311,6 +313,7 @@ def main(argv=None) -> int:
     p.add_argument("--clean-dir", default=str(REPO_ROOT / "evaluation" / "clean_test_subset"))
     a = p.parse_args(argv)
     t0 = time.time()
+    dirty_at_start = git_dirty()
     data_root, splits_dir = Path(a.data_root), Path(a.splits_dir)
     out_dir, clean_dir = Path(a.out_dir), Path(a.clean_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -345,7 +348,7 @@ def main(argv=None) -> int:
     meta = {
         "command": "bash scripts/wsl.sh python evaluation/leakage_audit.py" + (" " + " ".join(argv) if argv else
                                                                                (" " + " ".join(sys.argv[1:]) if sys.argv[1:] else "")),
-        "git_head": git_head(), "git_dirty_eval_scripts_configs": git_dirty(),
+        "git_head": git_head(), "git_dirty_eval_scripts_configs_tests_at_start": dirty_at_start,
         "data_root": str(data_root), "threshold_bits": thr, "iou_thr": a.iou,
         "dhash_impl": "scripts/prepare_ruod.py::dhash (9x8 grayscale INTER_AREA, 64 bit), hamming_pairs",
         "split_sha256": {f.name: sha256_file(f) for f in [*split_files.values(), splits_dir / "split_manifest.json"]},
