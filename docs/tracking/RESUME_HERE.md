@@ -15,17 +15,17 @@ Develop + test only. Out of scope: real training, Kaggle (DEC-011), Raspberry Pi
 |---|---|---|
 | 1 | Finish the gate: BUG-008 → Loop A; full L1+L2, 11 L3 configs, resume test, ONNX checks, dirty=false on every manifest; file TR-003; push | **DONE** — [TR-003](../test_reports/TR-003.md) PASS at gate commit `95fdb01` (L1+L2 304/304, L3 11/11, resume 26/26, ONNX YAML 8/8 + checkpoints 11/11 under DEC-018, discrimination test OK); BUG-002/005/006/007/008 CLOSED; pushed, GitHub == local == `364d6b4` |
 | 2 | Log DEC-012..018, albumentations EXCLUDED, Δ in pp, clean test subset definition, epochs/batch DEFERRED, ONNX parity rule (agent decision); status board + risks | **DONE** (`422bc2d`, `bd6c72a`) |
-| 3 | README_TRAINING.md generic Linux NVIDIA-GPU (Kaggle → appendix, fallback/untested); albumentations pinned as excluded; scripts/check_gpu_env.py + tests ("no GPU" on CPU); **32-image quick-smoke sample per DEC-019**; L1+L2 | **NEXT** |
-| 4 | RUOD leakage audit (exact/near/both/union, annotation mismatches); clean test subset; docs/paper/ | PENDING |
+| 3 | README_TRAINING.md generic Linux NVIDIA-GPU (Kaggle → appendix, fallback/untested); albumentations pinned as excluded; scripts/check_gpu_env.py + tests ("no GPU" on CPU); **32-image quick-smoke sample per DEC-019**; L1+L2 | **DONE**: `c07e0d9`/`de0313b` (Development), [TR-004](../test_reports/TR-004.md) PASS (L1+L2 368/368 at `5092798`; check_gpu_env exit 2 NO_GPU on this PC; V0 quick smoke exit 0, ~70 s); pushed, GitHub == local == `c2a3c5f` |
+| 4 | RUOD leakage audit (exact/near/both/union, annotation mismatches); clean test subset; docs/paper/ | **NEXT** |
 | 5 | RESEARCH_SUMMARY.md + guide PDFs final status | PENDING |
 | 6 | Final regression on a clean commit per the DEC-019 case rule (Case A: L1+L2+quick smoke; Case B: L1+L2+full 11-config L3); push; verify GitHub == local | PENDING |
 | 7 | FINAL_PHASE1_REPORT.md (+ PDF in handover/for_guide/), stating the DEC-019 case; commit, push | PENDING |
 
 ## Last completed step
-Step 1 (TR-003 PASS at `95fdb01`, filed and pushed at `364d6b4`), with DEC-019 logged by Tracking afterwards. Step 2 was done before it.
+Step 3 (TR-004 PASS, pushed at `c2a3c5f`). DEC-019 Case A still holds (no change under models/, training/, configs/ since `95fdb01`).
 
 ## Next step
-Step 3: Development — generic README_TRAINING.md (Kaggle → appendix, fallback/untested), albumentations exclusion in `requirements.txt` + README_TRAINING, `scripts/check_gpu_env.py` + tests, and the 32-image quick-smoke sample (train/val only, separate output dir; do not overwrite `data/processed/ruod_sample/`). Then Testing: L1+L2 (quick smoke only if a config is affected). Avoid changes under `models/`, `training/`, `configs/` unless needed (they would force Case B at step 6).
+Step 4: Testing runs a committed leakage-audit script (counts of exact / near / both / union duplicates against train+val; annotation mismatches for duplicate pairs) and recomputes the clean test subset (DEC-016: official test minus the full union). The subset is stored outside configs/ to keep DEC-019 Case A. This is a data audit only: no model is evaluated on test. Then Tracking records it in docs/paper/ (candidate contribution + limitations) and logs DEC-020 (RISK-013 handling, agent decision: accept as a documented limitation + the README_TRAINING §G4.2 epoch-3 check).
 
 ## Open issues
 - **DEC-018 user review** (agent decision): ONNX parity rule for trained checkpoints / REC-006 V4-AC2. BUG-008's closure depends on it; if rejected, only `PT_PARITY_RULE` changes and Testing re-runs `tests/l3/run_onnx_all.sh` + the discrimination check.
