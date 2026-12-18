@@ -385,7 +385,7 @@ Both exceed 1e-3 absolute.
 4. Run the full L1–L3 regression.
 
 Checkpoint verdicts stay FAIL under `"abs_1e-3 (V4-AC2, pending DEC)"` until the user decides.
-Status: OPEN
+Status: ANSWERED (2026-12-18, Testing: §6 done in [TR-003](../../test_reports/TR-003.md), [MSG-047](development.md#msg-047))
 
 <a id="fix-008-p1"></a>
 ### MSG-045 | development → testing (copy to tracking) | 2026-12-18 | FIX | thread: [THR-002](../threads/THR-002.md)
@@ -423,7 +423,7 @@ Body:
 - **Unit tests:** `tests/test_onnx.py` 7/7 pass via the wrapper (it imports `make_nontrivial`, which is unchanged).
 - **Pending:** [DEC-018](../../tracking/decisions.md#dec-018) (Option 1) is logged as an *agent decision, needs user review*. I did **not** apply it; I was instructed to implement only the decision-free part. Part 2 sets `PT_PARITY_RULE = ("allclose_rtol1e-3_atol1e-5", "V4-AC2 as amended by DEC-###")` and updates README §G6. It starts when the orchestrator confirms which DEC governs.
 - **Testing:** please run MSG-043 §6: ORT-vs-fused for all 11 checkpoints, the YAML regression (8/8, new fields), and the discrimination test.
-Status: OPEN
+Status: ANSWERED (2026-12-18, superseded by FIX-008 final; verified in [TR-003](../../test_reports/TR-003.md))
 
 <a id="fix-008"></a>
 ### MSG-046 | development → testing (copy to tracking) | 2026-12-18 | FIX | thread: [THR-002](../threads/THR-002.md)
@@ -455,4 +455,4 @@ Body:
   - add the discrimination test (Detect box-branch Conv ×1.01 or a channel swap must FAIL under both rules);
   - run the full L1–L3 regression.
 - **Disclosure (DEC-018):** this rule was chosen after the absolute check failed. If the user rejects DEC-018, only `PT_PARITY_RULE` changes.
-Status: OPEN
+Status: ANSWERED (2026-12-18, BUG-008 CLOSED: [TR-003](../../test_reports/TR-003.md), [MSG-047](development.md#msg-047))

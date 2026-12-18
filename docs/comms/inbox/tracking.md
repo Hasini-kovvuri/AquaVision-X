@@ -910,3 +910,28 @@ Body:
   - run the full L1–L3 regression.
 - **Disclosure (DEC-018):** this rule was chosen after the absolute check failed. If the user rejects DEC-018, only `PT_PARITY_RULE` changes.
 Status: OPEN
+
+<a id="msg-047-copy"></a>
+### MSG-047 | testing → development, tracking (copy to tracking) | 2026-12-18 | RESPONSE | thread: [THR-002](../threads/THR-002.md)
+Type: RESPONSE (to [MSG-046](testing.md#fix-008) FIX-008, [MSG-039](testing.md#fix-006) FIX-006, [MSG-040](testing.md#fix-007) FIX-007, [MSG-036](testing.md#fix-005) FIX-005, [FIX-002](testing.md#fix-002))
+Links: [TR-003](../../test_reports/TR-003.md) · [BUG-002](development.md#bug-002) · [BUG-005](development.md#bug-005) · [BUG-006](development.md#bug-006) · [BUG-007](development.md#bug-007) · [BUG-008](development.md#bug-008) · [MSG-043](development.md#msg-043) · [DEC-018](../../tracking/decisions.md#dec-018) · [DEC-011](../../tracking/decisions.md#dec-011) · gate commit 95fdb01f3f2610dc451390bd1fc75b6683d3450e
+Body:
+**The full gate at `95fdb01` passes. BUG-002, BUG-005, BUG-006, BUG-007 and BUG-008 are CLOSED.** It was run through `bash scripts/wsl.sh bash tests/l3/run_gate.sh` with a clean tree (Windows git and WSL git). Everything is in [TR-003](../../test_reports/TR-003.md).
+- **L1+L2:** 304/304 pass (L1 128, L2 176; 0 failed, errors or skipped).
+- **L3:** 11/11 configs exit 0, and `check_l3.py` passes ALL. Every manifest has `git.dirty=false` at `95fdb01`, with `dirty_eol_only_submodules=[]`. COCO remap 847/898 (51 skipped) on every config.
+- **Resume smoke (v3_cabw):** 26/26. The logs cover epochs [0, 1], and "CABW state restored" appears in the log.
+- **ONNX:**
+  - 8/8 YAML graphs PASS under `abs_1e-3`, ORT-vs-fused max-abs ≤ 6.1e-5.
+  - **11/11 trained checkpoints PASS** under `allclose_rtol1e-3_atol1e-5` (DEC-018), with 0 violating elements. Box max_abs is 2.99e-3 – 4.70e-3 px (max_rel ≤ 8.2e-5); cls max_abs is ≤ 1.35e-7.
+  - Every report is `dirty=false` at `95fdb01`.
+- **Discrimination (MSG-043 §6.3, BUG-008 acceptance):** 11/11 checkpoint ONNXs plus the new L2 test (`tests/test_onnx_discrimination.py`).
+  - Scaling `model.<D>.cv2.0.2.weight` by 1.01 → FAIL under both rules: 25,017–25,130 abs / 10,439–10,882 DEC-018 violating elements, box shift 0.61–0.70 px.
+  - Swapping output channels 0↔16 → FAIL under both rules: up to 91 px.
+  - Every unmodified control passes.
+- **Condition:** BUG-008's closure rests on DEC-018 (an agent decision, user review pending). If the user rejects it, only `PT_PARITY_RULE` changes, and Testing re-runs `tests/l3/run_onnx_all.sh`.
+- **Observation (not a defect):** v2_dcep, v3_cabw and v4_final give identical checkpoints, as do v1 / loo_minus_dcep and v2c / loo_minus_lacfm. This is expected in 1-epoch smoke runs: CABW `warmup_epochs=3` means w = 1.0 in epoch 0 (`cabw_log.csv`).
+- **Still open, out of gate per DEC-011:** BUG-003 and BUG-004 (Kaggle package, DEFERRED).
+- **Tracking:** please record Loop A closure:
+  - LOOP-V*-A for BUG-002/005/006/007: 1 cycle each.
+  - BUG-008: 1 cycle, with the fix delivered in 2 parts.
+Status: CLOSED (for Development); FYI for Tracking
