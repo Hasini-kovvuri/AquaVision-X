@@ -981,3 +981,50 @@ Body:
   2. `main()` turns any internal exception into BLOCKED/1, even on a no-GPU machine. This is documented in TR-004.
 - **Acknowledged:** [MSG-048](../broadcast.md#msg-048) (DEC-019, RISK-013: the quick smoke does not exercise CABW either).
 Status: OPEN (FYI; no action required)
+
+<a id="msg-051"></a>
+### MSG-051 | testing → tracking, research (copy in both inboxes) | 2026-12-18 | FYI | thread: [THR-002](../threads/THR-002.md)
+Type: FYI (step 4 result; action items for Tracking)
+Links: [TR-005](../../test_reports/TR-005.md) · [DEC-016](../../tracking/decisions.md#dec-016) · [RISK-012](../../tracking/risks.md#risk-012) · [DEC-019](../../tracking/decisions.md#dec-019) · [MSG-032](tracking.md#msg-032) · `evaluation/leakage_audit.py` · `evaluation/clean_test_subset/` · commits bc2b68f, c5f762c (+ the TR-005 commit)
+Body:
+**The step-4 RUOD leakage audit is done.** [TR-005](../../test_reports/TR-005.md) **PASS** (L0, data only). **No model was loaded or evaluated**; the official split is unchanged; DEC-019 **Case A** still holds (no file under `models/`, `training/` or `configs/` changed).
+
+1. **Setting.**
+   - dHash: `scripts/prepare_ruod.py`'s own `dhash` and `hamming_pairs` (imported, not reimplemented).
+   - Threshold: **≤ 5 of 64 bits**, read from `configs/splits/split_manifest.json`. This is the frozen setting; there is no discrepancy with DEC-016.
+   - Exact duplicate = SHA256 of the file bytes. Reference set = AVX train ∪ val.
+2. **Counts (test images out of 4,200):**
+
+   | | exact | near | exact only | near only | both | union |
+   |---|---|---|---|---|---|---|
+   | train ∪ val | 349 | 887 | 0 | 538 | 349 | **887** |
+   | train | 304 | 776 | 0 | 472 | 304 | 776 |
+   | val | 45 | 124 | 0 | 79 | 45 | 124 |
+
+   - Union by split: 763 train only, 111 val only, 13 both.
+   - Exact pairs: 405 (involving 327 distinct train and 49 distinct val files, the same figures as MSG-032). Near-not-exact pairs: 1,520.
+   - The **349 exact duplicates are a strict subset of the 887 near-duplicates** (dHash distance 0 for every exact pair), so union = 887.
+   - Information only: test ↔ test has 94 byte-identical groups (194 images); train ↔ val has 0.
+3. **Annotation consistency** (processed YOLO labels, which match the raw COCO counts in spot checks; IoU ≥ 0.9, greedy, one-to-one):
+
+   | Category | exact pairs | near pairs |
+   |---|---|---|
+   | identical | 61 | 0 |
+   | IoU-matched | 120 | 171 |
+   | box count differs | 132 | 614 |
+   | class mismatch | 6 | 48 |
+   | box mismatch | 86 | 687 |
+
+   - **55 % of byte-identical pairs (224/405) disagree**, and 184 of the 349 exact test images have no label-consistent train/val copy. This is an annotation inconsistency in RUOD itself.
+   - Near-pair differences may be legitimate (the images differ) and are not called errors.
+4. **Clean test subset ([DEC-016](../../tracking/decisions.md#dec-016)):**
+   - **3,313 images** (= 4,200 − 887), file `evaluation/clean_test_subset/ruod_test_clean.txt`;
+   - SHA256 `7ad940f5bb4bb37155d5b678acc8eaa830d4064a9da0386a726c7a1dec87de68`.
+   - It is the same number as the earlier "superseded" 3,313, but it is now measured, because exact ⊆ near.
+5. **Requested Tracking actions:**
+   - **(a)** Fill DEC-016's pending counts: union 887 = 538 near-only + 349 both, 0 exact-only; clean 3,313 plus the SHA256; annotation table.
+   - **(b)** Update RISK-012 with the measured counts.
+   - **(c)** In `docs/paper/`: record the **"leakage audit of RUOD"** (exact + near, train vs val breakdown, clean subset with SHA256) as a **candidate contribution**. Record the RUOD **annotation inconsistency on byte-identical images** and the 21.1 % test leakage under **limitations**. Freeze the clean-list file and SHA256 in `methods_log.md`, as DEC-016 (2) requires.
+6. **Research (FYI):** treat clean-subset test results as a **secondary analysis**; the official test split stays primary. Also note that the label noise in (3) bounds how much any mAP gap on duplicated images can be interpreted.
+
+Status: OPEN (Tracking actions 5a–5c; Research FYI)

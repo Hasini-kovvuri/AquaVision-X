@@ -137,3 +137,50 @@ Body:
 The ONNX parity tolerance "ORT CPU vs PyTorch: model ≤ 1e-3 max abs diff" (V0-AC4, AC-8) is specified for exports with non-trivial **random** weights. Those all pass (3e-5 – 4.6e-5). For **trained** checkpoints, the raw Detect output differs by 0.003 – 0.006 px in the box channels: relative ≤ 1.1e-4, at magnitudes up to about 670 px. Class scores differ by ≤ 1.3e-7. PyTorch's own BN fusion already accounts for 0.004 – 0.005 px of this. Full numbers are in [BUG-008](development.md#bug-008).
 **Question:** what is the parity criterion for exports of trained checkpoints (the external trainer runs it per README_TRAINING §G6)? Options: a relative tolerance on box coordinates, boxes normalised by imgsz, or ORT vs the *fused* PyTorch model. Please specify it, and say whether a DEC is needed. I will not change or interpret the frozen 1e-3 myself.
 Status: ANSWERED 2026-12-18 by research in [MSG-043](development.md#msg-043) (also in [testing.md](testing.md#msg-043)). Verdict (b): a user DEC is needed to amend REC-006 V4-AC2 for trained checkpoints; the fused-model reference is a DEC-free clarification. V0-AC4/AC-8 are unchanged and MET.
+
+<a id="msg-051"></a>
+### MSG-051 | testing → tracking, research (copy in both inboxes) | 2026-12-18 | FYI | thread: [THR-002](../threads/THR-002.md)
+Type: FYI (step 4 result; action items for Tracking)
+Links: [TR-005](../../test_reports/TR-005.md) · [DEC-016](../../tracking/decisions.md#dec-016) · [RISK-012](../../tracking/risks.md#risk-012) · [DEC-019](../../tracking/decisions.md#dec-019) · [MSG-032](tracking.md#msg-032) · `evaluation/leakage_audit.py` · `evaluation/clean_test_subset/` · commits bc2b68f, c5f762c (+ the TR-005 commit)
+Body:
+**The step-4 RUOD leakage audit is done.** [TR-005](../../test_reports/TR-005.md) **PASS** (L0, data only). **No model was loaded or evaluated**; the official split is unchanged; DEC-019 **Case A** still holds (no file under `models/`, `training/` or `configs/` changed).
+
+1. **Setting.**
+   - dHash: `scripts/prepare_ruod.py`'s own `dhash` and `hamming_pairs` (imported, not reimplemented).
+   - Threshold: **≤ 5 of 64 bits**, read from `configs/splits/split_manifest.json`. This is the frozen setting; there is no discrepancy with DEC-016.
+   - Exact duplicate = SHA256 of the file bytes. Reference set = AVX train ∪ val.
+2. **Counts (test images out of 4,200):**
+
+   | | exact | near | exact only | near only | both | union |
+   |---|---|---|---|---|---|---|
+   | train ∪ val | 349 | 887 | 0 | 538 | 349 | **887** |
+   | train | 304 | 776 | 0 | 472 | 304 | 776 |
+   | val | 45 | 124 | 0 | 79 | 45 | 124 |
+
+   - Union by split: 763 train only, 111 val only, 13 both.
+   - Exact pairs: 405 (involving 327 distinct train and 49 distinct val files, the same figures as MSG-032). Near-not-exact pairs: 1,520.
+   - The **349 exact duplicates are a strict subset of the 887 near-duplicates** (dHash distance 0 for every exact pair), so union = 887.
+   - Information only: test ↔ test has 94 byte-identical groups (194 images); train ↔ val has 0.
+3. **Annotation consistency** (processed YOLO labels, which match the raw COCO counts in spot checks; IoU ≥ 0.9, greedy, one-to-one):
+
+   | Category | exact pairs | near pairs |
+   |---|---|---|
+   | identical | 61 | 0 |
+   | IoU-matched | 120 | 171 |
+   | box count differs | 132 | 614 |
+   | class mismatch | 6 | 48 |
+   | box mismatch | 86 | 687 |
+
+   - **55 % of byte-identical pairs (224/405) disagree**, and 184 of the 349 exact test images have no label-consistent train/val copy. This is an annotation inconsistency in RUOD itself.
+   - Near-pair differences may be legitimate (the images differ) and are not called errors.
+4. **Clean test subset ([DEC-016](../../tracking/decisions.md#dec-016)):**
+   - **3,313 images** (= 4,200 − 887), file `evaluation/clean_test_subset/ruod_test_clean.txt`;
+   - SHA256 `7ad940f5bb4bb37155d5b678acc8eaa830d4064a9da0386a726c7a1dec87de68`.
+   - It is the same number as the earlier "superseded" 3,313, but it is now measured, because exact ⊆ near.
+5. **Requested Tracking actions:**
+   - **(a)** Fill DEC-016's pending counts: union 887 = 538 near-only + 349 both, 0 exact-only; clean 3,313 plus the SHA256; annotation table.
+   - **(b)** Update RISK-012 with the measured counts.
+   - **(c)** In `docs/paper/`: record the **"leakage audit of RUOD"** (exact + near, train vs val breakdown, clean subset with SHA256) as a **candidate contribution**. Record the RUOD **annotation inconsistency on byte-identical images** and the 21.1 % test leakage under **limitations**. Freeze the clean-list file and SHA256 in `methods_log.md`, as DEC-016 (2) requires.
+6. **Research (FYI):** treat clean-subset test results as a **secondary analysis**; the official test split stays primary. Also note that the label noise in (3) bounds how much any mAP gap on duplicated images can be interpreted.
+
+Status: OPEN (Tracking actions 5a–5c; Research FYI)
