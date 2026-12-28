@@ -8,6 +8,8 @@ Machine: college DGX server (one NVIDIA B200, shared). Setup: `source scripts/gp
 
 **Full training is PRE-APPROVED for the plan in [DEC-024](decisions.md#dec-024)** (100 epochs, batch 32, validation split only, at most ~40 GB). Ask the user only before: deleting data, pushing to GitHub, anything outside the repo folder. Never touch other users' processes. **No test-split evaluation.**
 
+**Pushing:** ask the user before each push (user, 2026-12-28: a push after each completed run is fine, but ask first). Git credentials are cached until about 14:00 on 2026-12-29. Last verified push: GitHub == local == `37ad4dc` (2026-12-28 14:28 IST).
+
 ### After a crash or idle shutdown ([RISK-016](risks.md#risk-016)): do this
 ```bash
 source scripts/gpu_env.sh; git status --short      # commit pending record edits; runs wait for a clean tree
