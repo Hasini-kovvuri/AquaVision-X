@@ -401,6 +401,20 @@ Still open for the user (not decided by any DEC), updated 2026-12-18 07:05 IST: 
 - The frozen rule names the development PC (laptop) as the latency device, so this server value is **not** the official one.
 - **Official laptop value, 2026-12-28 ([TR-012](../test_reports/TR-012.md)): +16.8% and +16.5%, limit +15%: MISSED.** The limit is unchanged. By the selection rule above, LACFM-DC as designed is excluded from V4 whatever its accuracy. User instruction: when V1's accuracy result is in, start Loop B for V1 and present the options (lighter variant or drop) with trade-offs; **the user decides**. Wave 2 waits for that decision.
 
+<a id="dec-025"></a>
+### DEC-025 — Speed up Wave 1: GPU cap ~55 GB, V0 seeds 1 and 2 in parallel
+| Field | Value |
+|---|---|
+| Date | 2026-12-28, 15:30 IST |
+| Decided by | User |
+| User's words | "Raise our GPU memory cap from ~40 GB to ~55 GB, as long as other users still have room"; "Start V0 seeds 1 and 2 NOW, in parallel with the current runs, using identical settings"; "Don't restart or change the 3 running runs." |
+| Changes | Amends the memory limit of [DEC-023](#dec-023) and [DEC-024](#dec-024), and the 3-run limit of DEC-024. Recipe, targets and selection rule unchanged. |
+| Before the start (15:27) | 48,387 MiB free on the GPU; our three runs used 31,478 MiB. |
+| Memory guard | The new runs have a PyTorch cap of 10.5 GB each instead of 12.4 GB. This is not a training setting; the V0 trial's peak need was 9.4 GB ([TR-010](../test_reports/TR-010.md#trials)). |
+| Bottleneck check (15:27) | **Not data loading:** the loader workers used 7–8% of a core each and were asleep in over 90% of samples. GPU use was 95%, shared with other users, and each run's main thread kept one core fully busy. More workers or image caching would not help, so **no data-loading change was made** and all runs keep identical settings. |
+| Fairness | Same recipe, code and data order rule for every run. Running more jobs at once changes speed, not the training computation. Wall-clock times of these runs must not be used as a cost comparison. |
+| Status | ACTIVE |
+
 ## Links
 
 - Depends on (DEC-021, DEC-022, 2026-12-18): the user's message relayed by the orchestrator ("settings.json WSL rule: APPROVED by me (I added it myself). Log it as a DEC." / "MSG-017 §3: answered. …"); `.claude/settings.json` (read-only check; entries since `af5f682`); [MSG-017](../comms/inbox/tracking.md#msg-017); [APR-008](approvals.md#apr-008); [FRZ-001](targets_vs_results.md#freeze-2026-12-16). Used by: [status.md](status.md), [RESUME_HERE.md](RESUME_HERE.md), [risks.md](risks.md#risk-006), [tech_inventory.md](tech_inventory.md), [traceability.md](traceability.md), [RPT-004](reports/FINAL_PHASE1_REPORT.md), [comms_index.md](comms_index.md), [MSG-063](../comms/broadcast.md#msg-063)
