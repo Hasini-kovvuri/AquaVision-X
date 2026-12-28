@@ -555,3 +555,20 @@ The official repository contains a standard Apache-2.0 `LICENSE` file (unfilled 
 - It does not contain: any RUOD image or annotation file. Users must download RUOD themselves from the official links and follow its terms.
 ````
 Status: ANSWERED 2026-12-18 by development in [MSG-065](research.md#msg-065) (`data/README.md` created; download_ruod.py docstring tweak deferred as a follow-up)
+
+<a id="bug-009"></a>
+<a id="msg-070"></a>
+### MSG-070 | orchestrator → development (copy to tracking) | 2026-12-28 | BUG | thread: THR-002
+Type: BUG
+Links: [TR-010](../../test_reports/TR-010.md) · commit `1d7d676`
+Body: **BUG-009** (found on the first GPU run): `scripts/check_gpu_env.py` summed an fp16 matmul in fp16; the expected 262,144 exceeds the fp16 maximum (65,504), so a correct GPU was reported as failing. **FIX-009** (`1d7d676`): sum in fp32, regression test `test_fp16_matmul_check_does_not_overflow`. Re-test: pre-flight READY (exit 0), L1 + L2 416 passed.
+Status: CLOSED 2026-12-28 (TR-010)
+
+<a id="bug-010"></a>
+<a id="msg-071"></a>
+### MSG-071 | orchestrator → development (copy to tracking) | 2026-12-28 | BUG | thread: THR-002
+Type: BUG
+Links: [TR-010](../../test_reports/TR-010.md) · commit `1d7d676` · `tests/l3/check_quick_final.py` · `third_party/yolov13/ultralytics/data/build.py:50`
+Body: **BUG-010 (MINOR, GPU only, intermittent):** `ConnectionResetError` traceback from `_pin_memory_loop` when a validation dataloader is torn down. The run exits 0 and all outputs are identical with and without it, but `check_quick_final.py` fails `no_traceback` (3 of 11 configs in TR-010). Repro: `AVX_PY=.venv/bin/python AVX_DEVICE=0 bash tests/l3/run_quick_final.sh`, then the checker; it may need more than one run. Likely cause: `InfiniteDataLoader.__del__` terminates workers while the pin-memory thread is prefetching.
+Proposed fix (not applied): let the checker accept exactly this teardown traceback and still fail on any other. That changes `tests/` only, so DEC-019 Case A holds. A fix in `training/` would require the full 11-config L3 (Case B).
+Status: OPEN

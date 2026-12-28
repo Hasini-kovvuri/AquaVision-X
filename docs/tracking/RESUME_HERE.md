@@ -11,13 +11,15 @@ Machine: college DGX server (one NVIDIA B200, shared). Setup: `source scripts/gp
 | # | Step | State |
 |---|---|---|
 | 1 | Environment: `.venv`, Python 3.11.18, torch 2.7.1+cu128, torchvision 0.22.1+cu128 (Profile B), other pins unchanged | DONE 2026-12-28 |
-| 2 | `scripts/check_gpu_env.py` passes | GPU works; false failure found in the script (BUG-009), fixed (FIX-009); final pass waits for step 4 |
-| 3 | L1 + L2 + quick smoke on the GPU | IN PROGRESS |
-| 4 | RUOD download, checksums, split hashes | IN PROGRESS (`runs/gpu_setup/download.log`) |
-| 5 | V0 trial, 5 epochs, seed 0; recommend epochs / batch | TODO (`scripts/gpu_trial.py`) |
-| 6 | Tracking records (tech_inventory, methods_log, DEC, BUG-009) | TODO |
+| 2 | `scripts/check_gpu_env.py` passes | DONE 2026-12-28: READY, exit 0 (BUG-009 fixed and closed) |
+| 3 | L1 + L2 + quick smoke on the GPU | DONE 2026-12-28, re-run from the start: 416 passed; 11/11 exit 0; [BUG-010](../comms/inbox/development.md#bug-010) open (harmless traceback, 3 configs fail the checker) |
+| 4 | RUOD download, checksums, split hashes | DONE 2026-12-28: all match |
+| 5 | V0 trial, 5 epochs, seed 0; recommend epochs / batch | DONE 2026-12-28: [TR-010](../test_reports/TR-010.md#trials); recommendation 300 / 32, **user decision pending** |
+| 6 | Tracking records (tech_inventory, methods_log, DEC, BUG-009) | DONE 2026-12-28 (DEC-023, RISK-016, TR-010) |
 
-**Next step:** continue with the first row that is not DONE. Do not start full training: it waits for the user's approval.
+**Next step (user):** decide epochs / batch (one DEC for all versions), approve V0 seed 0, say how to handle BUG-010, and approve the push. Do not start full training before that.
+
+**Idle shutdown ([RISK-016](risks.md#risk-016)):** about 10 min without a browser kills all processes, including tmux. Keep the browser connected; request SSH or a longer timeout from the admin.
 
 ## Run scope (user, 2026-12-18)
 Develop + test only. Out of scope: real training, Kaggle (DEC-011), Raspberry Pi/demo, any model evaluation on the RUOD test split. Ask the user only for: deleting data, actions outside the project folder, system-level installs, or changes to scope, frozen targets or the official split. Anything else: decide, log as a DEC marked "agent decision, needs user review", continue.

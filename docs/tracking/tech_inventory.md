@@ -20,9 +20,18 @@ Full training and the per-version test evaluation run on an **external GPU machi
 ## Training hardware (external; not this PC)
 | Item | Value | Source |
 |---|---|---|
-| Machine | Campus GPU (Linux, NVIDIA assumed by the generic README plan) — **details not yet known** | [DEC-013](decisions.md#dec-013), 2026-12-18 |
+| Machine | Campus GPU (Linux, NVIDIA assumed by the generic README plan) — **known since 2026-12-28: college DGX, NVIDIA B200, see below** | [DEC-013](decisions.md#dec-013), [TR-010](../test_reports/TR-010.md) |
 | Fallback | Kaggle (T4) package, **untested draft**; no Kaggle use while [DEC-011](decisions.md#dec-011) stands | [DEC-013](decisions.md#dec-013) |
-| Epochs / batch | Deferred until the campus GPU is known | [DEC-017](decisions.md#dec-017) |
+| Epochs / batch | GPU now known; 300 / 32 recommended (TR-010), user decision pending | [DEC-017](decisions.md#dec-017) |
+
+### College DGX server (GPU phase, checked 2026-12-28, [TR-010](../test_reports/TR-010.md))
+| Item | Value |
+|---|---|
+| GPU | one NVIDIA B200, 183,359 MiB, driver 580.173.02, **shared** (another user's vLLM process held about 94 GB on 2026-12-28); project limit ~40 GB ([DEC-023](decisions.md#dec-023)) |
+| CPU / RAM / OS | Xeon Platinum 8570, 224 logical CPUs, 2,015 GiB RAM, Ubuntu 24.04.4, glibc 2.39 (no `GLIBC_TUNABLES` needed) |
+| Python stack | `.venv` via uv 0.14.0: Python 3.11.18, torch 2.7.1+cu128, torchvision 0.22.1+cu128, cuDNN 90701; numpy 1.26.4, onnx 1.14.0, onnxruntime 1.15.1, pytest 8.2.2; full list in `runs/gpu_setup/pip_freeze.txt` (git-ignored) |
+| RUOD | downloaded again on the server; SHA256 of both parts and the split-file hashes match the recorded values |
+| Limitation | idle shutdown kills all processes, including tmux ([RISK-016](risks.md#risk-016)) |
 
 ## Software
 | Item | Value | Source |

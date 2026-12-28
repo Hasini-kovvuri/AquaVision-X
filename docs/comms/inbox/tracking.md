@@ -1240,3 +1240,9 @@ Type: FYI
 Links: [STUDY_GUIDE.md](../../STUDY_GUIDE.md)
 Body: On the user's request, the orchestrator wrote `docs/STUDY_GUIDE.md`, a plain-language study guide for the project owner: a one-page overview; the DE, LACFM-DC, DC-EP and CABW modules with file/line and test references (lines as of `780f849`/`6f62084`); the path of one image from dataset to output; BUG-001…BUG-008 summaries; 20 reviewer questions with answers. It contains no new results: every number is quoted from TR-003, TR-005, TR-007, TR-008, TR-009 or a DEC. No code changed.
 Status: CLOSED (FYI; no action needed)
+
+<a id="msg-070-copy"></a>
+### MSG-070, MSG-071 (copies) | orchestrator → development | 2026-12-28 | BUG | thread: THR-002
+Links: [BUG-009](development.md#bug-009) · [BUG-010](development.md#bug-010) · [TR-010](../../test_reports/TR-010.md)
+Body: BUG-009 (pre-flight fp16 overflow) fixed and closed. BUG-010 (harmless GPU dataloader teardown traceback, fails the smoke checker) open.
+Status: CLOSED (recorded, ACT-131)

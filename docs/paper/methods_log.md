@@ -24,6 +24,7 @@ The exact experimental setup as known now. "Pending" items must be fixed before 
 | Input size | 640 (L3 smoke: 320, 1 epoch, ≤ 200 images) | [frozen protocol](../tracking/targets_vs_results.md#frozen-protocol) |
 | Seeds | 0, 1, 2 (mean ± std) | [frozen protocol](../tracking/targets_vs_results.md#frozen-protocol) |
 | Epochs / batch | 300 / 32 are **placeholders only; DEFERRED until the campus GPU is known** ([DEC-017](../tracking/decisions.md#dec-017), 2026-12-18; earlier [DEC-011](../tracking/decisions.md#dec-011)). Must be one DEC for all versions before V0 training | [RISK-009](../tracking/risks.md#risk-009) |
+| Epochs / batch, update 2026-12-28 | Measured at batch 32: 72–150 s per epoch incl. val on the shared B200, about 10–11 GiB reserved. Recommendation 300 / 32 for all versions; **not yet decided** | [TR-010](../test_reports/TR-010.md#trials) |
 | Optimizer / schedule | repo default (SGD; lr0 0.01; close_mosaic 10; AMP; deterministic) — as registered | [experiment_registry.csv](../tracking/experiment_registry.csv) |
 | Checkpoint compared | `last.pt` | [frozen protocol](../tracking/targets_vs_results.md#frozen-protocol) |
 | Initialisation | COCO `yolov13n.pt` (SHA256 `66530350…d6b7`); nc = 10 → 847/898 tensors loaded, 51 nc-dependent Detect cv3 tensors at random init | [DEC-005](../tracking/decisions.md#dec-005), [TR-002](../test_reports/TR-002.md) |
@@ -39,6 +40,7 @@ The exact experimental setup as known now. "Pending" items must be fixed before 
 |---|---|---|
 | Development, L1–L3 CPU smoke, ONNX export, CPU latency | AMD Ryzen 5 7520U (4C/8T), ~16 GB RAM, no NVIDIA GPU; WSL2 Ubuntu 26.04.1 | [tech_inventory.md](../tracking/tech_inventory.md) |
 | Full training, test evaluation | **Campus GPU** ([DEC-013](../tracking/decisions.md#dec-013), 2026-12-18). **Model, VRAM, driver/CUDA, PyTorch build: TBD** (to be recorded per run from `scripts/check_gpu_env.py` and the results template). Kaggle T4 package = fallback draft, untested; Kaggle paused ([DEC-011](../tracking/decisions.md#dec-011)) | [DEC-004](../tracking/decisions.md#dec-004), [DEC-013](../tracking/decisions.md#dec-013) |
+| GPU server (update 2026-12-28; replaces "TBD" above) | NVIDIA B200 (183,359 MiB, shared), driver 580.173.02, Python 3.11.18, **torch 2.7.1+cu128**, torchvision 0.22.1+cu128, cuDNN 90701. Pre-flight, L1 + L2 and quick smoke run there; no full training yet | [TR-010](../test_reports/TR-010.md) |
 
 ## Software (this PC)
 | Item | Version | Evidence |

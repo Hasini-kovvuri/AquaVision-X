@@ -349,6 +349,18 @@ These are records of the orchestrator applying an existing DEC's rule. They are 
 
 Still open for the user (not decided by any DEC), updated 2026-12-18 07:05 IST: **resolved since 2026-12-17:** albumentations ([DEC-014](#dec-014)), Δ-target unit ([DEC-015](#dec-015)), the RISK-012 secondary analysis ([DEC-016](#dec-016)). **Deferred:** epochs and batch until the campus GPU is known ([DEC-017](#dec-017)); Kaggle accounts and the RUOD Kaggle dataset lapse with Kaggle as fallback only ([DEC-013](#dec-013)). **Open:** institutional access to the two unread leads ([RISK-007](risks.md#risk-007)). ~~**For user review:** agent decision [DEC-018](#dec-018) (ONNX parity rule for trained checkpoints; BUG-008's closure in TR-003 depends on it).~~ **Resolved 2026-12-18: DEC-018 ACCEPTED by the user; BUG-008 closed unconditionally.** **Added 2026-12-18:** L3 quick-smoke policy decided by the user ([DEC-019](#dec-019)). **Added 2026-12-18 (step 4):** DEC-016 counts filled in from [TR-005](../test_reports/TR-005.md); agent decision [DEC-020](#dec-020) (RISK-013 handling) ~~for user review~~ **— resolved 2026-12-18: REJECTED by the user; gap closed by [TR-007](../test_reports/TR-007.md) PASS. No agent decision is open for review.** **Resolved 2026-12-18 (user, DEC-021/DEC-022):** the `.claude/settings.json` WSL allow-rules are approved by the user ([DEC-021](#dec-021)); the MSG-017 §3 version-gating question is answered ([DEC-022](#dec-022)). *(Previous text, 2026-12-17: albumentations, Δ unit, RISK-012 analysis open; epochs/batch, Kaggle accounts and RUOD Kaggle dataset deferred by DEC-011; RISK-006 and RISK-008 closed.)*
 
+<a id="dec-023"></a>
+### DEC-023 — GPU phase on the college DGX server: working rules
+| Field | Value |
+|---|---|
+| Date | 2026-12-28 |
+| Decided by | User |
+| User's words | "max ~40 GB GPU memory, ask me before full training, deleting data or pushing." |
+| Decision | Setup, tests and short trials run on the college DGX server (one shared NVIDIA B200) within these limits. Rules in [CLAUDE.md §8 "GPU server"](../../CLAUDE.md). |
+| Environment (technical choice, not a user quote) | Install Profile B (torch 2.7.1+cu128) for **every** run, because torch 2.2.2 has no kernels for the B200 (sm_100). |
+| Not decided here | Epochs and batch size: [DEC-017](#dec-017) stays deferred. Recommendation from [TR-010](../test_reports/TR-010.md#trials): 300 epochs, batch 32, for all versions. |
+| Status | ACTIVE |
+
 ## Links
 
 - Depends on (DEC-021, DEC-022, 2026-12-18): the user's message relayed by the orchestrator ("settings.json WSL rule: APPROVED by me (I added it myself). Log it as a DEC." / "MSG-017 §3: answered. …"); `.claude/settings.json` (read-only check; entries since `af5f682`); [MSG-017](../comms/inbox/tracking.md#msg-017); [APR-008](approvals.md#apr-008); [FRZ-001](targets_vs_results.md#freeze-2026-12-16). Used by: [status.md](status.md), [RESUME_HERE.md](RESUME_HERE.md), [risks.md](risks.md#risk-006), [tech_inventory.md](tech_inventory.md), [traceability.md](traceability.md), [RPT-004](reports/FINAL_PHASE1_REPORT.md), [comms_index.md](comms_index.md), [MSG-063](../comms/broadcast.md#msg-063)

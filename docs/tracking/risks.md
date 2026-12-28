@@ -17,6 +17,9 @@
 | [RISK-013](#risk-013) | CABW (V3) reweighting never exercised in smoke tests (3-epoch warm-up) | **Low** (was Medium) | OPEN (reduced 2026-12-18) — the user REJECTED [DEC-020](decisions.md#dec-020) (accept as limitation); **code path now tested end to end** ([TR-007](../test_reports/TR-007.md) PASS: V3/V4 at warm-up 0, 10/10 class weights ≠ 1; V0–V2 no CABW log). Remaining: **CABW's effect on accuracy** is untested and needs L4 on the GPU; run-time confirmation README_TRAINING §G4.2 item 3 |
 | [RISK-014](#risk-014) | Reduced L3 coverage per Loop A cycle (quick smoke) | Low | OPEN (2026-12-18) — accepted with user decision [DEC-019](decisions.md#dec-019); mitigated by the step-6 case rule |
 | [RISK-015](#risk-015) | RUOD dataset licence unconfirmed (redistribution) | Low | OPEN (2026-12-18) — no redistribution; the trainer downloads from the official links; reconsider before any Kaggle dataset upload ([DEC-011](decisions.md#dec-011) pause) |
+| [RISK-016](#risk-016) | Idle shutdown of the GPU server (~10 min without a browser) kills all processes, including tmux | **High** | OPEN (2026-12-28) — keep the browser connected; request SSH or a longer timeout from the admin |
+
+**Update 2026-12-28 (GPU phase, [TR-010](../test_reports/TR-010.md)):** new RISK-016. RISK-003: the campus GPU is known (one shared NVIDIA B200) and the environment passes the pre-flight. RISK-004: training code now also verified on GPU with AMP (short runs). RISK-009: timing and memory measured; 300 / 32 recommended, **user decision pending**. RISK-013: CABW weights became non-unit from epoch 3 on the GPU in a V4 trial; stays OPEN until the first V3 run.
 
 **Update 2026-12-18 (Tracking, L0 completion, [TR-009](../test_reports/TR-009.md)):** new [RISK-015](#risk-015) (Low): RUOD licence unconfirmed (suggested by Research, [MSG-064](../comms/inbox/tracking.md#msg-064-copy)). [RISK-012](#risk-012) unchanged (TR-009 confirms 0 train–val exact/near pairs, which concerns the train/val side only; train/val → test leakage stays as measured in TR-005). No other severity or status changed.
 
@@ -202,6 +205,14 @@ Opened 2026-12-18 (Tracking, on Research's suggestion in [MSG-064](../comms/inbo
 - **Mitigation:** no redistribution (the repo ignores `data/raw/` and `data/processed/`; only `data/README.md` and the split lists by file name are committed); the external trainer downloads RUOD from the official links (`scripts/download_ruod.py`, SHA256-checked); **reconsider before any Kaggle dataset upload** or other sharing (needs a user DEC); optionally ask the dataset authors for explicit terms.
 - **Owner:** Research (licence status), orchestrator/user (any sharing decision).
 - *Status: OPEN (Low).*
+
+<a id="risk-016"></a>
+### RISK-016 Idle shutdown of the GPU server kills all processes, including tmux (High)
+Opened 2026-12-28 (user's finding). After about 10 minutes without a connected browser, the JupyterHub server is stopped and every process of the user is killed, **including tmux sessions**. It happened on 2026-12-28 and cut off a V4 timing trial. Consistent with this, the session's processes, shells included, belong to the user's Jupyter systemd service (`/proc/self/cgroup`). The 10-minute figure is the user's observation; the server's configuration was not inspected.
+- **Impact:** one 300-epoch run takes an estimated 6 h or more ([TR-010](../test_reports/TR-010.md#trials)), so an unattended run would be killed.
+- **Mitigation (user):** keep the browser connected; request SSH access or a longer timeout from the admin. Also: a killed run can continue from `last.pt` (last finished epoch), as described in [README_TRAINING.md](../../README_TRAINING.md). Resume was tested on CPU (TR-003), not yet on this GPU.
+- **Owner:** user (admin request), orchestrator (resume after a shutdown via [RESUME_HERE](RESUME_HERE.md#gpu-phase)).
+- *Status: OPEN; closes when long runs survive a closed browser.*
 
 ## Links
 
