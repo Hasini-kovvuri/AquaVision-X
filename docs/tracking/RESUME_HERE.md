@@ -10,14 +10,25 @@ Machine: college DGX server (one NVIDIA B200, shared). Setup: `source scripts/gp
 
 **Pushing:** ask the user before each push (user, 2026-12-28: a push after each completed run is fine, but ask first). Git credentials are cached until about 14:00 on 2026-12-29. Last verified push: GitHub == local == `37ad4dc` (2026-12-28 14:28 IST).
 
-### After a crash or idle shutdown ([RISK-016](risks.md#risk-016)): do this
+### RESUME WAVE 1 (also after a crash or idle shutdown, [RISK-016](risks.md#risk-016))
 ```bash
 source scripts/gpu_env.sh; git status --short      # commit pending record edits; runs wait for a clean tree
-nvidia-smi; pgrep -u $(id -u) -af run_queue.py      # if a queue is still running, do NOT start another
-setsid nohup python scripts/run_queue.py --parallel 3 <runs of the current wave> >> runs/queue/queue.log 2>&1 < /dev/null &
-bash runs/queue/progress.sh                         # status
+nvidia-smi; pgrep -u $(id -u) -af "run_queue.py|run_protocol.py"   # if anything is still running, do NOT start another queue
+setsid nohup python scripts/run_queue.py --parallel 5 --max-gb 11 v0_baseline:0 v1_lacfm_dc:0 v2_dcep:0 v0_baseline:1 v0_baseline:2 >> runs/queue/queue.log 2>&1 < /dev/null &
+grep -h "^\[run\]" runs/queue/*_s?.log | tail     # each run must say "resume (<epoch in the table below>/100 epochs done)"
+bash runs/queue/progress.sh                        # status; runs/queue/watch.sh = background alert (update its fixed PIDs first)
 ```
-The same command skips finished runs and resumes the others from their last checkpoint. Wave 1 runs: `v0_baseline:0 v1_lacfm_dc:0 v2_dcep:0 v0_baseline:1 v0_baseline:2`.
+Use `--parallel 5` only if at least 60 GB of GPU memory is free, otherwise `--parallel 3`. Finished runs are skipped. To pause again: `python scripts/stop_runs.py` (stops each run after its next save and checks the checkpoints; takes up to one epoch).
+
+**Paused cleanly 2026-12-28 16:34 IST (user left campus). All five checkpoints load; `last.pt`, backup and `results.csv` agree:**
+
+| Run | Epochs done (of 100) |
+|---|---|
+| `v0_baseline_s0` | **54** |
+| `v1_lacfm_dc_s0` | **52** |
+| `v2_dcep_s0` | **51** |
+| `v0_baseline_s1` | **17** |
+| `v0_baseline_s2` | **17** |
 
 ### State
 | Step | State |
@@ -25,7 +36,7 @@ The same command skips finished runs and resumes the others from their last chec
 | Environment, RUOD checksums and split hashes, trials | DONE ([TR-010](../test_reports/TR-010.md)) |
 | L1 + L2 + quick smoke, BUG-010 fix, crash rehearsal | DONE ([TR-011](../test_reports/TR-011.md)) |
 | Epochs / batch, plan, V4 selection rule | DONE ([DEC-024](decisions.md#dec-024)) |
-| Wave 1 (5 runs) | RUNNING. V0 / V1 / V2 seed 0 since 13:46 (queue). V0 seeds 1 and 2 since 15:30, started directly with `scripts/run_protocol.py --max-gb 10.5` ([DEC-025](decisions.md#dec-025)). To resume all five after a crash, use the command above with `--parallel 5`, only if at least 60 GB of GPU memory is free; otherwise `--parallel 3` |
+| Wave 1 (5 runs) | **PAUSED** at the epochs above; resume with the command above ([DEC-024](decisions.md#dec-024), [DEC-025](decisions.md#dec-025)). At five parallel runs the total was 55.8 GB, accepted by the user on 2026-12-28 |
 | **Loop B for V1** (user instruction) | START when `runs/train/v1_lacfm_dc_s0/avx_val_last.json` exists: explain the cause of the latency miss (+16.8% / +16.5% on the laptop, limit +15%, [TR-012](../test_reports/TR-012.md)) and give the user the options, lighter variant or drop, with trade-offs. **The user decides.** Do not change the target |
 | Choose V4's modules with the rule in DEC-024 | after Wave 1 **and** the user's Loop B decision; LACFM-DC as designed is excluded |
 | Wave 2 (V4 seeds 0, 1, 2; V4 with degradation zeroed, seed 0) | after the choice; CABW is off, so existing configs apply: both modules = `v2_dcep` / `v2u_dcep_uncond`; LACFM-DC only = `v1_lacfm_dc` / `v1u_lacfm_dc_uncond`; DC-EP only = `v2c_v0base_dcep` / `v2cu_v0base_dcep_uncond`; none = ask the user |
