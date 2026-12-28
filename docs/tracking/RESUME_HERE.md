@@ -3,23 +3,34 @@
 Maintained by the orchestrator after every completed step of the user's AUTONOMOUS RUN instruction of 2026-12-18 (this revision written by Tracking on the orchestrator's request, 2026-12-18). If the session was paused or hit a usage limit: read this file first, then continue from **Next step**.
 
 <a id="gpu-phase"></a>
-## CURRENT: GPU phase setup (user instruction, 2026-12-28) — read this first
-Machine: college DGX server (one NVIDIA B200, shared). Setup: `source scripts/gpu_env.sh` from the repo root ([CLAUDE.md §8 "GPU server"](../../CLAUDE.md)). The sections below this one describe Phase 1 on the laptop (history).
+## CURRENT: training phase (user instruction, 2026-12-28) — read this first
+Machine: college DGX server (one NVIDIA B200, shared). Setup: `source scripts/gpu_env.sh` from the repo root ([CLAUDE.md §8 "GPU server"](../../CLAUDE.md)). The sections below this one are Phase 1 history.
 
-**Ask the user only before:** full training runs, deleting data, pushing to GitHub, anything outside the repo folder. **GPU cap: ~40 GB; never touch other users' processes.**
+**Full training is PRE-APPROVED for the plan in [DEC-024](decisions.md#dec-024)** (100 epochs, batch 32, validation split only, at most ~40 GB). Ask the user only before: deleting data, pushing to GitHub, anything outside the repo folder. Never touch other users' processes. **No test-split evaluation.**
 
-| # | Step | State |
-|---|---|---|
-| 1 | Environment: `.venv`, Python 3.11.18, torch 2.7.1+cu128, torchvision 0.22.1+cu128 (Profile B), other pins unchanged | DONE 2026-12-28 |
-| 2 | `scripts/check_gpu_env.py` passes | DONE 2026-12-28: READY, exit 0 (BUG-009 fixed and closed) |
-| 3 | L1 + L2 + quick smoke on the GPU | DONE 2026-12-28, re-run from the start: 416 passed; 11/11 exit 0; [BUG-010](../comms/inbox/development.md#bug-010) open (harmless traceback, 3 configs fail the checker) |
-| 4 | RUOD download, checksums, split hashes | DONE 2026-12-28: all match |
-| 5 | V0 trial, 5 epochs, seed 0; recommend epochs / batch | DONE 2026-12-28: [TR-010](../test_reports/TR-010.md#trials); recommendation 300 / 32, **user decision pending** |
-| 6 | Tracking records (tech_inventory, methods_log, DEC, BUG-009) | DONE 2026-12-28 (DEC-023, RISK-016, TR-010) |
+### After a crash or idle shutdown ([RISK-016](risks.md#risk-016)): do this
+```bash
+source scripts/gpu_env.sh; git status --short      # commit pending record edits; runs wait for a clean tree
+nvidia-smi; pgrep -u $(id -u) -af run_queue.py      # if a queue is still running, do NOT start another
+setsid nohup python scripts/run_queue.py --parallel 3 <runs of the current wave> >> runs/queue/queue.log 2>&1 < /dev/null &
+bash runs/queue/progress.sh                         # status
+```
+The same command skips finished runs and resumes the others from their last checkpoint. Wave 1 runs: `v0_baseline:0 v1_lacfm_dc:0 v2_dcep:0 v0_baseline:1 v0_baseline:2`.
 
-**Next step (user):** decide epochs / batch (one DEC for all versions), approve V0 seed 0, say how to handle BUG-010, and approve the push. Do not start full training before that.
+### State
+| Step | State |
+|---|---|
+| Environment, RUOD checksums and split hashes, trials | DONE ([TR-010](../test_reports/TR-010.md)) |
+| L1 + L2 + quick smoke, BUG-010 fix, crash rehearsal | DONE ([TR-011](../test_reports/TR-011.md)) |
+| Epochs / batch, plan, V4 selection rule | DONE ([DEC-024](decisions.md#dec-024)) |
+| Wave 1 (5 runs) | RUNNING, started 2026-12-28 13:46 at commit `7ae9abb` |
+| Choose V4's modules with the rule in DEC-024 | after Wave 1 |
+| Wave 2 (V4 seeds 0, 1, 2; V4 with degradation zeroed, seed 0) | after the choice; CABW is off, so existing configs apply: both modules = `v2_dcep` / `v2u_dcep_uncond`; LACFM-DC only = `v1_lacfm_dc` / `v1u_lacfm_dc_uncond`; DC-EP only = `v2c_v0base_dcep` / `v2cu_v0base_dcep_uncond`; none = ask the user |
 
-**Idle shutdown ([RISK-016](risks.md#risk-016)):** about 10 min without a browser kills all processes, including tmux. Keep the browser connected; request SSH or a longer timeout from the admin.
+### Finished runs
+<!-- runs:start -->
+None yet.
+<!-- runs:end -->
 
 ## Run scope (user, 2026-12-18)
 Develop + test only. Out of scope: real training, Kaggle (DEC-011), Raspberry Pi/demo, any model evaluation on the RUOD test split. Ask the user only for: deleting data, actions outside the project folder, system-level installs, or changes to scope, frozen targets or the official split. Anything else: decide, log as a DEC marked "agent decision, needs user review", continue.

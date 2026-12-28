@@ -128,7 +128,7 @@ Opened 2026-12-16 (about 21:25 IST). The YOLOv13 code (`third_party/yolov13`, co
 ### RISK-009 Frozen protocol rests on unconfirmed epochs/batch (Low)
 Opened 2026-12-16. The targets are frozen ([FRZ-001](targets_vs_results.md#freeze-2026-12-16)). The training protocol uses orchestrator defaults of **300 epochs and batch 32**, pending user confirmation. TGT-V0's sanity band assumes at least 200 epochs. If the user or the trainer needs fewer than 100 epochs, Research must propose a revised band **before** V0 is trained, through a new DEC.
 - **Mitigation:** any change before training is a new DEC applied to **all** versions equally, with no per-version changes.
-- *Status: OPEN.*
+- *Status: CLOSED 2026-12-28 by [DEC-024](decisions.md#dec-024) (100 epochs, batch 32 for all runs, set before any training). Remaining caveat: the TGT-V0 band assumes at least 200 epochs.*
 - *Status note 2026-12-17:* the epochs/batch decision is **DEFERRED** by user decision [DEC-011](decisions.md#dec-011) (all Kaggle work paused). The risk stays OPEN; the mitigation (any change is one DEC applied to all versions, settled before V0 training) is unchanged. Not a blocker for the current gate (model build & test).
 - *Status note 2026-12-18:* the deferral reason is now "until the campus GPU is known" ([DEC-017](decisions.md#dec-017), [DEC-013](decisions.md#dec-013)); 300 / 32 are placeholders only. Mitigation unchanged: one DEC for all versions, before V0 seed 0. Whether batch 32 at 640 fits the campus GPU is not verified. *Status: OPEN (deferred).*
 

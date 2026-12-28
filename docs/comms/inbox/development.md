@@ -571,4 +571,4 @@ Type: BUG
 Links: [TR-010](../../test_reports/TR-010.md) · commit `1d7d676` · `tests/l3/check_quick_final.py` · `third_party/yolov13/ultralytics/data/build.py:50`
 Body: **BUG-010 (MINOR, GPU only, intermittent):** `ConnectionResetError` traceback from `_pin_memory_loop` when a validation dataloader is torn down. The run exits 0 and all outputs are identical with and without it, but `check_quick_final.py` fails `no_traceback` (3 of 11 configs in TR-010). Repro: `AVX_PY=.venv/bin/python AVX_DEVICE=0 bash tests/l3/run_quick_final.sh`, then the checker; it may need more than one run. Likely cause: `InfiniteDataLoader.__del__` terminates workers while the pin-memory thread is prefetching.
 Proposed fix (not applied): let the checker accept exactly this teardown traceback and still fail on any other. That changes `tests/` only, so DEC-019 Case A holds. A fix in `training/` would require the full 11-config L3 (Case B).
-Status: OPEN
+Status: CLOSED 2026-12-28: FIX-010 (`1a42a5f`, checker only), [TR-011](../../test_reports/TR-011.md) PASS

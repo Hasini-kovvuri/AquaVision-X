@@ -1246,3 +1246,10 @@ Status: CLOSED (FYI; no action needed)
 Links: [BUG-009](development.md#bug-009) · [BUG-010](development.md#bug-010) · [TR-010](../../test_reports/TR-010.md)
 Body: BUG-009 (pre-flight fp16 overflow) fixed and closed. BUG-010 (harmless GPU dataloader teardown traceback, fails the smoke checker) open.
 Status: CLOSED (recorded, ACT-131)
+
+<a id="msg-072"></a>
+### MSG-072 | orchestrator → tracking | 2026-12-28 | FYI | thread: THR-002
+Type: FYI
+Links: [DEC-024](../../tracking/decisions.md#dec-024) · [TR-011](../../test_reports/TR-011.md) · commits `1a42a5f`, `7ae9abb`
+Body: FIX-010 closes BUG-010. DEC-024 logged before training. Wave 1 started 2026-12-28 13:46 IST (V0 seeds 0–2, V1 seed 0, V2 seed 0).
+Status: CLOSED (recorded, ACT-132)
