@@ -388,6 +388,19 @@ Still open for the user (not decided by any DEC), updated 2026-12-18 07:05 IST: 
 - The TGT-V0 band assumes ≥ 200 epochs; a baseline below it at 100 epochs may be under-training, not a fault. The band is not changed.
 - V4 is chosen using validation results and then compared on the same validation split, so V4 vs V0 is optimistic for the seed used in the choice. If V4 equals the V1 or V2 graph, its seed-0 run is the same configuration as the Wave 1 run; seeds 1 and 2 are unaffected by the choice and are also reported separately.
 
+<a id="dec-024-cost"></a>
+**Cost check, measured 2026-12-28 about 13:55 IST, during epochs 1–5 of Wave 1 and before any final result** (random-weight ONNX graphs; costs do not depend on training). Limits are from the frozen targets.
+
+| Comparison | Params | GFLOPs | ONNX size | CPU median latency (two repeats) |
+|---|---|---|---|---|
+| V1 vs V0 | +5.9% (limit 8) | +8.5% (limit 10) | +5.9% (limit 8) | **+18.1%, +18.2% (limit 15): exceeded** |
+| V2 vs V1 | +0.8% (limit 2) | +1.6% (limit 4) | +1.0% (limit 2) | about +2.5%, +3.0% (limit 8) |
+| V2 vs V0 (TGT-V4 limits) | — | — | +6.9% (limit 10) | +21.0%, +21.7% (limit 25) |
+
+- Latency: `scripts/benchmark_paired.py` on the server's Xeon 8570, 4 fixed cores, models interleaved. Separate `scripts/benchmark.py` runs were unusable on the loaded server (V2 measured faster than V1, which it contains). Raw: `runs/bench/`.
+- The frozen rule names the development PC (laptop) as the latency device, so this server value is **not** the official one. The official value is **not measured** yet.
+- Consequence: if the laptop also shows more than +15%, LACFM-DC misses TGT-V1 whatever its accuracy, and the selection rule excludes it from V4. **Open for the user:** measure on the laptop. The limit is not changed.
+
 ## Links
 
 - Depends on (DEC-021, DEC-022, 2026-12-18): the user's message relayed by the orchestrator ("settings.json WSL rule: APPROVED by me (I added it myself). Log it as a DEC." / "MSG-017 §3: answered. …"); `.claude/settings.json` (read-only check; entries since `af5f682`); [MSG-017](../comms/inbox/tracking.md#msg-017); [APR-008](approvals.md#apr-008); [FRZ-001](targets_vs_results.md#freeze-2026-12-16). Used by: [status.md](status.md), [RESUME_HERE.md](RESUME_HERE.md), [risks.md](risks.md#risk-006), [tech_inventory.md](tech_inventory.md), [traceability.md](traceability.md), [RPT-004](reports/FINAL_PHASE1_REPORT.md), [comms_index.md](comms_index.md), [MSG-063](../comms/broadcast.md#msg-063)

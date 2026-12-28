@@ -24,7 +24,7 @@ The same command skips finished runs and resumes the others from their last chec
 | L1 + L2 + quick smoke, BUG-010 fix, crash rehearsal | DONE ([TR-011](../test_reports/TR-011.md)) |
 | Epochs / batch, plan, V4 selection rule | DONE ([DEC-024](decisions.md#dec-024)) |
 | Wave 1 (5 runs) | RUNNING, started 2026-12-28 13:46 at commit `7ae9abb` |
-| Choose V4's modules with the rule in DEC-024 | after Wave 1 |
+| Choose V4's modules with the rule in DEC-024 | after Wave 1. **Needs the laptop CPU latency of V1 vs V0**: +18% on the server, limit +15% ([DEC-024 cost check](decisions.md#dec-024-cost)) |
 | Wave 2 (V4 seeds 0, 1, 2; V4 with degradation zeroed, seed 0) | after the choice; CABW is off, so existing configs apply: both modules = `v2_dcep` / `v2u_dcep_uncond`; LACFM-DC only = `v1_lacfm_dc` / `v1u_lacfm_dc_uncond`; DC-EP only = `v2c_v0base_dcep` / `v2cu_v0base_dcep_uncond`; none = ask the user |
 
 ### Finished runs
