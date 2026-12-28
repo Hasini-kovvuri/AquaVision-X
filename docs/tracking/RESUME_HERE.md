@@ -6,7 +6,7 @@ Maintained by the orchestrator after every completed step of the user's AUTONOMO
 ## CURRENT: training phase (user instruction, 2026-12-28) — read this first
 Machine: college DGX server (one NVIDIA B200, shared). Setup: `source scripts/gpu_env.sh` from the repo root ([CLAUDE.md §8 "GPU server"](../../CLAUDE.md)). The sections below this one are Phase 1 history.
 
-**Full training is PRE-APPROVED for the plan in [DEC-024](decisions.md#dec-024)** (100 epochs, batch 32, validation split only, at most ~40 GB). Ask the user only before: deleting data, pushing to GitHub, anything outside the repo folder. Never touch other users' processes. **No test-split evaluation.**
+**Full training is PRE-APPROVED for the plan in [DEC-024](decisions.md#dec-024)** (100 epochs, batch 32, validation split only, at most ~55 GB in total since [DEC-025](decisions.md#dec-025), if other users still have room). Ask the user only before: deleting data, pushing to GitHub, anything outside the repo folder. Never touch other users' processes. **No test-split evaluation.**
 
 **Pushing:** ask the user before each push (user, 2026-12-28: a push after each completed run is fine, but ask first). Git credentials are cached until about 14:00 on 2026-12-29. Last verified push: GitHub == local == `37ad4dc` (2026-12-28 14:28 IST).
 
@@ -25,7 +25,7 @@ The same command skips finished runs and resumes the others from their last chec
 | Environment, RUOD checksums and split hashes, trials | DONE ([TR-010](../test_reports/TR-010.md)) |
 | L1 + L2 + quick smoke, BUG-010 fix, crash rehearsal | DONE ([TR-011](../test_reports/TR-011.md)) |
 | Epochs / batch, plan, V4 selection rule | DONE ([DEC-024](decisions.md#dec-024)) |
-| Wave 1 (5 runs) | RUNNING, started 2026-12-28 13:46 at commit `7ae9abb` |
+| Wave 1 (5 runs) | RUNNING. V0 / V1 / V2 seed 0 since 13:46 (queue). V0 seeds 1 and 2 since 15:30, started directly with `scripts/run_protocol.py --max-gb 10.5` ([DEC-025](decisions.md#dec-025)). To resume all five after a crash, use the command above with `--parallel 5`, only if at least 60 GB of GPU memory is free; otherwise `--parallel 3` |
 | **Loop B for V1** (user instruction) | START when `runs/train/v1_lacfm_dc_s0/avx_val_last.json` exists: explain the cause of the latency miss (+16.8% / +16.5% on the laptop, limit +15%, [TR-012](../test_reports/TR-012.md)) and give the user the options, lighter variant or drop, with trade-offs. **The user decides.** Do not change the target |
 | Choose V4's modules with the rule in DEC-024 | after Wave 1 **and** the user's Loop B decision; LACFM-DC as designed is excluded |
 | Wave 2 (V4 seeds 0, 1, 2; V4 with degradation zeroed, seed 0) | after the choice; CABW is off, so existing configs apply: both modules = `v2_dcep` / `v2u_dcep_uncond`; LACFM-DC only = `v1_lacfm_dc` / `v1u_lacfm_dc_uncond`; DC-EP only = `v2c_v0base_dcep` / `v2cu_v0base_dcep_uncond`; none = ask the user |
