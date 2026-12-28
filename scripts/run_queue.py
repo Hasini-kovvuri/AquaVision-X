@@ -25,6 +25,7 @@ def main() -> int:
     p.add_argument("runs", nargs="+")
     p.add_argument("--parallel", type=int, default=3)
     p.add_argument("--retries", type=int, default=3)
+    p.add_argument("--max-gb", type=float, default=12.4, help="PyTorch memory cap per run")
     p.add_argument("--stagger", type=float, default=20.0, help="seconds between starts")
     a = p.parse_args()
     items = []
@@ -47,7 +48,7 @@ def main() -> int:
             c, s = pending.pop(0)
             log = open(OUT / f"{c}_s{s}.log", "a", encoding="utf-8")
             proc = subprocess.Popen([sys.executable, "scripts/run_protocol.py", "--config", f"configs/train/{c}.yaml",
-                                     "--seed", s], cwd=ROOT, stdout=log, stderr=subprocess.STDOUT)
+                                     "--seed", s, "--max-gb", str(a.max_gb)], cwd=ROOT, stdout=log, stderr=subprocess.STDOUT)
             st = state[f"{c}:{s}"]
             st.update(status="running", pid=proc.pid, started=time.strftime("%F %T"), attempts=st["attempts"] + 1)
             active[(c, s)] = proc
