@@ -80,3 +80,15 @@ def test_bug010_filter_accepts_only_the_teardown_traceback():
                   NOISE.replace("_pin_memory_loop", "worker"),
                   NOISE.split("\n", 1)[1]):
         assert "Traceback" in Q.strip_teardown_noise(other)[0]
+
+
+def test_compare_rule_uses_target_and_seed_std():
+    import compare_runs as C
+
+    base = {s: {"m": v} for s, v in enumerate((50.0, 50.4, 50.8))}  # mean 50.4, std 0.4
+    assert C.compare(base, {0: {"m": 51.0}}, "m", 0.5)["met"] is True
+    assert C.compare(base, {0: {"m": 51.0}}, "m", 0.5)["indicative"] is True
+    assert C.compare(base, {0: {"m": 50.7}}, "m", 0.2)["met"] is False  # above target, inside the std
+    r = C.compare(base, {s: {"m": v} for s, v in enumerate((51.0, 53.0, 55.0))}, "m", 0.5)
+    assert r["met"] is True and r["indicative"] is False and r["paired"][0] == 1.0
+    assert C.compare({0: {"m": 1.0}}, {0: {"m": 9.0}}, "m", 0.5)["met"] is None  # no std at all
