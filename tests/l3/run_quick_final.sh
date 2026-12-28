@@ -9,7 +9,9 @@
 set -u
 REPO="$(cd "$(dirname "$0")/../.." && pwd)"
 cd "$REPO" || exit 2
-PY="$REPO/.venv-linux/bin/python"
+# Overrides for the GPU server: AVX_PY=.venv/bin/python AVX_DEVICE=0 (defaults: laptop venv, CPU)
+PY="${AVX_PY:-$REPO/.venv-linux/bin/python}"
+DEVICE="${AVX_DEVICE:-cpu}"
 DATA="data/processed/ruod_quick/ruod_sample.yaml"
 OUT="$REPO/runs/smoke_quick_final"
 HOLD="$REPO/runs/smoke_hold_tr006"
@@ -25,7 +27,7 @@ for c in "${CFGS[@]}"; do
   t0=$(date +%s)
   echo "=== $c start $(date -Is) commit $(git rev-parse HEAD)" | tee "$OUT/logs/$c.log"
   set -o pipefail
-  "$PY" training/train.py --config "configs/train/$c.yaml" --seed 0 --smoke --device cpu --data "$DATA" 2>&1 | tee -a "$OUT/logs/$c.log"
+  "$PY" training/train.py --config "configs/train/$c.yaml" --seed 0 --smoke --device "$DEVICE" --data "$DATA" 2>&1 | tee -a "$OUT/logs/$c.log"
   rc=${PIPESTATUS[0]}
   set +o pipefail
   t1=$(date +%s)

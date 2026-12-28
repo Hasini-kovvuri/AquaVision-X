@@ -31,7 +31,8 @@ Exit codes:
 An NVIDIA GPU that torch cannot use (e.g. a CPU-only torch build) is BLOCKED (1), not NO_GPU.
 
 Pure functions + main(argv) so tests can call each check with temporary directories.
-Status: written 2026-12-18 (Development, autonomous-run step 3). Not run on a GPU machine yet.
+Status: written 2026-12-18 (Development, autonomous-run step 3). First run on a GPU machine 2026-12-28
+(NVIDIA B200), which exposed BUG-009 (fixed: fp16_matmul_check).
 """
 
 from __future__ import annotations
@@ -129,6 +130,19 @@ def query_nvidia_smi(runner: Callable[..., tuple[int | None, str]] = _run) -> li
     return gpus
 
 
+def fp16_matmul_check(device: str) -> str:
+    """'ok' if a 64x64 fp16 matmul on `device` is correct, else 'wrong result ...'. May raise.
+
+    FIX-009 (BUG-009): the sum is taken in fp32. The expected total, 64**3 = 262144, exceeds the
+    fp16 maximum (65504), so an fp16 sum is inf on every device even when the matmul is right.
+    """
+    import torch
+
+    a = torch.ones(64, 64, device=device, dtype=torch.float16)
+    val = float((a @ a).float().sum().item())
+    return "ok" if val == 64.0 * 64 * 64 else f"wrong result {val}"
+
+
 def collect_torch_info() -> dict[str, Any]:
     """torch / CUDA / cuDNN facts. Never raises: errors are reported in 'error'."""
     info: dict[str, Any] = {"torch": None, "torch_cuda_build": None, "cuda_available": False,
@@ -150,9 +164,7 @@ def collect_torch_info() -> dict[str, Any]:
                                      "capability": f"{prop.major}.{prop.minor}",
                                      "total_memory_gib": round(prop.total_memory / 2**30, 2)})
             try:  # a tiny fp16 matmul: fails with "no kernel image" if the build lacks this GPU's arch
-                a = torch.ones(64, 64, device="cuda:0", dtype=torch.float16)
-                val = float((a @ a).sum().item())
-                info["kernel_check"] = "ok" if val == 64.0 * 64 * 64 else f"wrong result {val}"
+                info["kernel_check"] = fp16_matmul_check("cuda:0")
             except Exception as e:
                 info["kernel_check"] = f"failed: {e}"
     except Exception as e:

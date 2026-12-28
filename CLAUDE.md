@@ -188,6 +188,19 @@ Details: [docs/architecture.md](docs/architecture.md) (Development's notes), [RE
 - Install order is torch first (CPU or CUDA index), then `pip install -r requirements.txt`, which installs `third_party/yolov13` (a git submodule pinned at `7328994`) in editable mode. Never install `flash-attn`, the PyPI `ultralytics` package, `albumentations` (if it is importable it silently changes the augmentation recipe) or `third_party/yolov13/requirements.txt`.
 - Always run from the repo root: checkpoints pickle `models.modules.*`, and a missing `models` package makes Ultralytics report a misleading "YOLOv5 model" error.
 
+### GPU server (college DGX, from 2026-12-28)
+The WSL notes above describe the laptop only. On the server (Ubuntu 24.04, one NVIDIA B200, **shared with other users**), run Python directly, with **no `scripts/wsl.sh`**:
+```bash
+source scripts/gpu_env.sh      # from the repo root, in every new shell: activates .venv and keeps all caches in .tools/
+python <args>
+```
+- **Environment:** `.venv` (uv, Python 3.11), install Profile B: `torch==2.7.1` / `torchvision==0.22.1` from the cu128 index (the same build for every run), then `uv pip install -r requirements.txt`. All other pins are unchanged. torch 2.2.2 has no kernels for the B200 (sm_100). `uv`, its cache and Python live in the git-ignored `.tools/`; nothing is installed outside the repo.
+- **Pre-flight:** `python scripts/check_gpu_env.py` must exit 0 before any training.
+- **Shared GPU:** run `nvidia-smi` first, use at most ~40 GB, and never stop or change another user's process.
+- **Short trials (≤ 10 epochs, timing and memory only):** `python scripts/gpu_trial.py --config configs/train/<v>.yaml --seed 0 --epochs 5`; output goes to `runs/trial/`. These are not results.
+- **Quick smoke on the GPU:** `AVX_PY=.venv/bin/python AVX_DEVICE=0 bash tests/l3/run_quick_final.sh`.
+- Full training, deleting data, pushing to GitHub and anything outside this folder need the user's approval.
+
 ### Tests (pytest, CPU, synthetic data only)
 ```bash
 bash scripts/wsl.sh python -m pytest tests/ -p no:cacheprovider -rA     # full L1+L2 suite

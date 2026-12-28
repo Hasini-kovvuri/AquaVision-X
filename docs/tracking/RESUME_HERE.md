@@ -2,6 +2,23 @@
 
 Maintained by the orchestrator after every completed step of the user's AUTONOMOUS RUN instruction of 2026-12-18 (this revision written by Tracking on the orchestrator's request, 2026-12-18). If the session was paused or hit a usage limit: read this file first, then continue from **Next step**.
 
+<a id="gpu-phase"></a>
+## CURRENT: GPU phase setup (user instruction, 2026-12-28) — read this first
+Machine: college DGX server (one NVIDIA B200, shared). Setup: `source scripts/gpu_env.sh` from the repo root ([CLAUDE.md §8 "GPU server"](../../CLAUDE.md)). The sections below this one describe Phase 1 on the laptop (history).
+
+**Ask the user only before:** full training runs, deleting data, pushing to GitHub, anything outside the repo folder. **GPU cap: ~40 GB; never touch other users' processes.**
+
+| # | Step | State |
+|---|---|---|
+| 1 | Environment: `.venv`, Python 3.11.18, torch 2.7.1+cu128, torchvision 0.22.1+cu128 (Profile B), other pins unchanged | DONE 2026-12-28 |
+| 2 | `scripts/check_gpu_env.py` passes | GPU works; false failure found in the script (BUG-009), fixed (FIX-009); final pass waits for step 4 |
+| 3 | L1 + L2 + quick smoke on the GPU | IN PROGRESS |
+| 4 | RUOD download, checksums, split hashes | IN PROGRESS (`runs/gpu_setup/download.log`) |
+| 5 | V0 trial, 5 epochs, seed 0; recommend epochs / batch | TODO (`scripts/gpu_trial.py`) |
+| 6 | Tracking records (tech_inventory, methods_log, DEC, BUG-009) | TODO |
+
+**Next step:** continue with the first row that is not DONE. Do not start full training: it waits for the user's approval.
+
 ## Run scope (user, 2026-12-18)
 Develop + test only. Out of scope: real training, Kaggle (DEC-011), Raspberry Pi/demo, any model evaluation on the RUOD test split. Ask the user only for: deleting data, actions outside the project folder, system-level installs, or changes to scope, frozen targets or the official split. Anything else: decide, log as a DEC marked "agent decision, needs user review", continue.
 

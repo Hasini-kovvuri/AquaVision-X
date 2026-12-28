@@ -598,3 +598,12 @@ def test_script_real_run_this_pc_no_gpu():
     assert p.returncode == 2 and rep["verdict"] == "NO_GPU"
     fails = {c["name"] for c in rep["checks"] if c["status"] == cge.FAIL}
     assert fails == {"gpu"}, [c for c in rep["checks"] if c["status"] == cge.FAIL]
+
+
+def test_fp16_matmul_check_does_not_overflow():
+    """BUG-009: a correct fp16 matmul must pass (the old fp16 sum overflowed to inf on every device)."""
+    import torch
+
+    assert cge.fp16_matmul_check("cpu") == "ok"
+    if torch.cuda.is_available():
+        assert cge.fp16_matmul_check("cuda:0") == "ok"
