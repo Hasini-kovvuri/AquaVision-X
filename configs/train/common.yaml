@@ -5,7 +5,7 @@
 # SHA256 of default.yaml is recorded in every run manifest.
 # Per-version files (configs/train/v*.yaml) may NOT override these values (training/config.py enforces it).
 # If memory forces a smaller batch, change it HERE so it changes for all runs (frozen-protocol rule).
-# epochs 300 / batch 32: orchestrator defaults, PENDING USER CONFIRMATION (RISK-009). Single values on purpose.
+# epochs 100 / batch 32: DEC-024 (user rule 2026-12-28: 100-150 epochs, about 2 h per run; TR-010 timing). Same for ALL runs.
 # Status: written, not executed (RISK-006).
 
 data: data/processed/ruod/ruod.yaml   # written by scripts/prepare_ruod.py (absolute paths inside)
@@ -14,7 +14,7 @@ pretrained_sha256: 6653035017b0f111f80ec11ed914874ea85699b104aeac1e46e517d16889d
 project: runs/train
 
 ultralytics:
-  epochs: 300
+  epochs: 100
   batch: 32
   imgsz: 640
   optimizer: SGD

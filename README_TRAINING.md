@@ -12,7 +12,7 @@ AquaVision-X studies small, ONNX-exportable additions to **YOLOv13n** for underw
 
 ## 0. Open items (decide before the first run)
 
-1. **Epochs and batch size are DEFERRED (TBD by DEC).** The values `epochs: 300` and `batch: 32` in `configs/train/common.yaml` are **placeholders**, not decisions ([DEC-017](docs/tracking/decisions.md#dec-017), [RISK-009](docs/tracking/risks.md#risk-009)). They will be set once the campus GPU is known: **one** user DEC applied to **every** version, committed by the project to `configs/train/common.yaml` before V0 seed 0. Do not edit `common.yaml` yourself, and do not start a protocol run before that DEC exists. Whether batch 32 at 640 fits in memory without flash-attn is **not verified**. An out-of-memory error is reported and decided for **all** runs, never worked around for one run.
+1. **Epochs and batch size are decided: 100 epochs, batch 32, for every run** ([DEC-024](docs/tracking/decisions.md#dec-024), 2026-12-28; replaces the 300 / 32 placeholder of [DEC-017](docs/tracking/decisions.md#dec-017)). They are set in `configs/train/common.yaml`; do not change them for a single run. On the GPU server use `scripts/run_queue.py`, which resumes unfinished runs.
 2. **torch / CUDA build:** the exact combination for the campus GPU is **not verified**. Pick it once with §G2.3 and §G4, before V0 seed 0, and use it for every run.
 3. **Version gating:** run **V0, V1 and V1-u** first. V2 and later configs exist, but wait until Tracking closes the previous version (§P).
 4. **Handover commit:** every run of every version uses one 40-hex commit, which Tracking announces.
