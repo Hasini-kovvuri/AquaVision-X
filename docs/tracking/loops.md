@@ -65,7 +65,7 @@
 | Loop ID | GAPR | RCA | Classification | Action | Result | Count vs cap |
 |---|---|---|---|---|---|---|
 
-None yet (deferred).
+None yet. **Pending: LOOP-V1-B1.** V1 misses the TGT-V1 latency limit ([TR-012](../test_reports/TR-012.md)); it starts when V1's accuracy result is in (user, 2026-12-28).
 
 ## Links
 - Depends on: [CLAUDE.md §2](../../CLAUDE.md), [DEC-004](decisions.md#dec-004), [DEC-005](decisions.md#dec-005), [DEC-011](decisions.md#dec-011), [DEC-018](decisions.md#dec-018), [DEC-019](decisions.md#dec-019), [DEC-020](decisions.md#dec-020-rejected), [TR-003](../test_reports/TR-003.md), [TR-007](../test_reports/TR-007.md), [MSG-045](../comms/inbox/tracking.md#fix-008-p1-copy)…[MSG-047](../comms/inbox/tracking.md#msg-047-copy), [MSG-031](../comms/inbox/development.md#msg-031)…[MSG-043](../comms/inbox/tracking.md#msg-043-copy), `runs/tests/l3/`, `runs/onnx_tr003/`, Testing BUG/GAPR reports ([BUG-001](../comms/inbox/development.md#bug-001), [TR-001](../test_reports/TR-001.md), [TR-002](../test_reports/TR-002.md)), Research RCA (none yet), Development FIX messages ([FIX-001](../comms/inbox/testing.md#fix-001))

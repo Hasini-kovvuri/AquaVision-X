@@ -398,8 +398,8 @@ Still open for the user (not decided by any DEC), updated 2026-12-18 07:05 IST: 
 | V2 vs V0 (TGT-V4 limits) | — | — | +6.9% (limit 10) | +21.0%, +21.7% (limit 25) |
 
 - Latency: `scripts/benchmark_paired.py` on the server's Xeon 8570, 4 fixed cores, models interleaved. Separate `scripts/benchmark.py` runs were unusable on the loaded server (V2 measured faster than V1, which it contains). Raw: `runs/bench/`.
-- The frozen rule names the development PC (laptop) as the latency device, so this server value is **not** the official one. The official value is **not measured** yet.
-- Consequence: if the laptop also shows more than +15%, LACFM-DC misses TGT-V1 whatever its accuracy, and the selection rule excludes it from V4. **Open for the user:** measure on the laptop. The limit is not changed.
+- The frozen rule names the development PC (laptop) as the latency device, so this server value is **not** the official one.
+- **Official laptop value, 2026-12-28 ([TR-012](../test_reports/TR-012.md)): +16.8% and +16.5%, limit +15%: MISSED.** The limit is unchanged. By the selection rule above, LACFM-DC as designed is excluded from V4 whatever its accuracy. User instruction: when V1's accuracy result is in, start Loop B for V1 and present the options (lighter variant or drop) with trade-offs; **the user decides**. Wave 2 waits for that decision.
 
 ## Links
 
