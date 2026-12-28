@@ -250,7 +250,7 @@ User decisions only. Issued and recorded by Tracking. A decision changes only th
 | User's words | "Epochs/batch size: DEFERRED until the campus GPU is known." |
 | Decision | Epochs and batch size stay undecided (orchestrator defaults 300 / 32 remain placeholders, not fixed values) until the campus GPU's model and VRAM are known. When decided, it is **one DEC applied to all versions equally**, before V0 seed 0 ([RISK-009](risks.md#risk-009) mitigation). |
 | Amends | Replaces the [DEC-011](#dec-011) deferral reason ("until Kaggle work resumes") with "until the campus GPU is known" ([DEC-013](#dec-013)). |
-| Status | ACTIVE (deferred) |
+| Status | RESOLVED 2026-12-28 by [DEC-024](#dec-024): 100 epochs, batch 32 |
 
 <a id="dec-018"></a>
 ### DEC-018 — ONNX parity rule for trained checkpoints and REC-006 V4-AC2 — **ACCEPTED by the user 2026-12-18** (originally an agent decision, needs user review)
@@ -360,6 +360,33 @@ Still open for the user (not decided by any DEC), updated 2026-12-18 07:05 IST: 
 | Environment (technical choice, not a user quote) | Install Profile B (torch 2.7.1+cu128) for **every** run, because torch 2.2.2 has no kernels for the B200 (sm_100). |
 | Not decided here | Epochs and batch size: [DEC-017](#dec-017) stays deferred. Recommendation from [TR-010](../test_reports/TR-010.md#trials): 300 epochs, batch 32, for all versions. |
 | Status | ACTIVE |
+
+<a id="dec-024"></a>
+### DEC-024 — Minimal training plan on the GPU server; epochs 100, batch 32 (logged BEFORE any protocol training)
+| Field | Value |
+|---|---|
+| Date | 2026-12-28 |
+| Decided by | User (plan, full training pre-approved); epoch value chosen by the orchestrator under the user's rule |
+| User's words | "full training is PRE-APPROVED by me for the plan below"; "100–150 epochs, chosen so one run takes about 2 hours or less; the batch that fits within ~40 GB. Same settings for ALL runs."; "Frozen targets unchanged. Single-seed results are 'indicative'. Main claim: V4 vs V0, 3 seeds." |
+| Epochs / batch | **100 / 32** for all runs (`configs/train/common.yaml`). [TR-010](../test_reports/TR-010.md#trials): about 75 s per epoch, so 100 epochs is about 2.1 h for a run on its own; longer values exceed 2 h. Batch 64 was not faster per epoch and would prevent three parallel runs. Resolves [DEC-017](#dec-017). |
+| Wave 1 | V0 seeds 0, 1, 2; V1 seed 0; V2 seed 0 |
+| Wave 2 | V4 (modules that met their targets) seeds 0, 1, 2; V4 with the degradation input zeroed (`cond: False`, the `-u` configs), seed 0 |
+| Execution | `scripts/run_queue.py`, at most 3 runs at once, about 40 GB in total, validation split only. **No test-split evaluation.** |
+| Frozen targets | Unchanged ([performance_targets.md](../research/performance_targets.md)). |
+| L3 | Quick smoke after the `configs/` change, as the user instructed for today, instead of DEC-019 Case B's full L3. Only the epoch count changed in the recipe. |
+| Status | ACTIVE |
+
+**Module selection rule, fixed before training (agent decision, needs user review).** `last.pt`, mAP@0.50:0.95, validation:
+- LACFM-DC (V1): Δ = V1 seed 0 − mean of V0 seeds 0–2. Kept if Δ ≥ +0.5 pp, Δ > V0's seed std, and the TGT-V1 cost limits hold.
+- DC-EP (V2 contains LACFM-DC + DC-EP): Δ = V2 seed 0 − V1 seed 0. Kept if Δ ≥ +0.3 pp, Δ > V0's seed std (the only std available), and the TGT-V2 cost limits hold.
+- The paired seed-0 differences are reported next to these.
+- V4 = V0 + DE + the kept modules. If no module is kept, V4 is undefined: Wave 2 waits for the user (CLAUDE.md §2, Loop B).
+- CABW (V3) is not trained in this plan, so it cannot have met TGT-V3 and is **not** part of V4.
+
+**Limits to state with every result**
+- With one seed, TGT-V1 and TGT-V2 (3-seed rules) cannot be declared MET or NOT MET. Their outcome is "indicative" only. The V1-u / V2-u claim tests (Part B) are not run at 3 seeds.
+- The TGT-V0 band assumes ≥ 200 epochs; a baseline below it at 100 epochs may be under-training, not a fault. The band is not changed.
+- V4 is chosen using validation results and then compared on the same validation split, so V4 vs V0 is optimistic for the seed used in the choice. If V4 equals the V1 or V2 graph, its seed-0 run is the same configuration as the Wave 1 run; seeds 1 and 2 are unaffected by the choice and are also reported separately.
 
 ## Links
 

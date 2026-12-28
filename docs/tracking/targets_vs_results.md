@@ -50,7 +50,7 @@ Source: [research_methodology.md §1](../research/research_methodology.md#protoc
 | Dataset / split | RUOD only ([DEC-001](decisions.md#dec-001)). Val = 15% of the official train set, fixed split seed, split files committed. The official test set (4,200 images, to be confirmed) is used **once per version** at close ([DEC-003](decisions.md#dec-003)) | Decided |
 | Initialisation | COCO `yolov13n.pt`, SHA256 `6653035017b0f111f80ec11ed914874ea85699b104aeac1e46e517d16889d6b7`, loaded via the REC-002 remapper | Decided ([DEC-003](decisions.md#dec-003)) |
 | Input size | 640 × 640 | Frozen (research protocol) |
-| **Epochs** | **300** | **Orchestrator default, placeholder only — DEFERRED until the campus GPU is known ([DEC-017](decisions.md#dec-017), 2026-12-18)** |
+| **Epochs** | **100** ([DEC-024](decisions.md#dec-024), 2026-12-28, before any training; was 300) | **Before DEC-024: orchestrator default, placeholder only — DEFERRED until the campus GPU is known ([DEC-017](decisions.md#dec-017), 2026-12-18)** |
 | **Batch** | **32**. If memory forces a smaller batch, it is reduced for **all** runs | **Orchestrator default, placeholder only — DEFERRED until the campus GPU is known ([DEC-017](decisions.md#dec-017))** |
 | Hyperparameters | Repo defaults of YOLOv13 at `7328994` (record the `default.yaml` hash): SGD, lr0 0.01, close_mosaic 10, AMP on, `deterministic=True`. **Identical for every version** | Frozen (research protocol) |
 | Seeds | **0, 1, 2** for every configuration (paired) | Frozen ([research_methodology.md](../research/research_methodology.md#protocol)) |
